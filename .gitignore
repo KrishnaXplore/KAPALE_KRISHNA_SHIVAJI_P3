@@ -1,0 +1,7 @@
+# binaries and local artefacts
+/bin/
+*.test
+*.out
+*.prof
+coverage.*
+.env
