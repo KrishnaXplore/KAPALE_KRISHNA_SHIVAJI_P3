@@ -112,7 +112,7 @@ if [ -f "$base/bench.txt" ] && [ "$base" != "$out" ]; then
       if (p + 0 < 0.05) print unit ": " $1 " 0 -> " $4 " (" $7 ")"
     }')
   if [ -n "$regressions" ]; then
-    echo "REGRESSION over ${MAX_REGRESSION}%:" | tee -a "$out/compare.txt"
+    echo "REGRESSION over ${MAX_REGRESSION}% (unconfirmed: repeat the run on this machine to confirm or clear it):" | tee -a "$out/compare.txt"
     echo "$regressions" | tee -a "$out/compare.txt"
     exit 1
   fi

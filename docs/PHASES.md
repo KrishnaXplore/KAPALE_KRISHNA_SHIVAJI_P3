@@ -2,7 +2,7 @@
 
 We are building a promotion and pricing engine a retail chain could run, not a test-passing prototype. Promotions are **fully configurable** through a typed, composable rule language. Every phase must meet a correctness gate **and** a latency/execution gate before it is marked done. "It compiles" is never done.
 
-The earlier phase 1a (six fixed types) was a **prototype**; Phase 1 replaced it with the composable v1 language in `internal/rules`. The prototype lives in `internal/legacy/rules6` until Phase 2 replaces `internal/pricing`, its only user.
+The earlier phase 1a (six fixed types) was a **prototype**; Phase 1 replaced it with the composable v1 language in `internal/rules`. The prototype lived in `internal/legacy/rules6` until Phase 2 replaced `internal/pricing`, its only user; Phase 2 removed it (it remains in git history).
 
 ## Engineering principles (non-negotiable)
 
@@ -44,7 +44,7 @@ Targets: **200 req/s, 500 active promotions, 30-line carts, end-to-end p95 < 50 
 
 **Measurement rules**
 - Every hot-path package ships Go benchmarks reporting ns/op, B/op and allocs/op, with representative **and** adversarial (dense-overlap) cases.
-- `scripts/verify.sh` stores raw results in `docs/results/<phase>/` and compares benchmarks with `benchstat` against `docs/results/baseline/`, failing on a significant regression over 20 % in time, bytes or allocations (or any increase from zero allocations). Each phase ends with a stored run and a new baseline ([docs/results/README.md](results/README.md)).
+- `scripts/verify.sh` stores raw results in `docs/results/<phase>/` and compares benchmarks with `benchstat` against `docs/results/baseline/`, failing on a significant regression over 20 % in time, bytes or allocations (or any increase from zero allocations). A failure is unconfirmed until repeat runs confirm or clear it, and the baseline changes only after the checks pass and the results are reviewed. Each phase ends with a stored run and a new baseline ([docs/results/README.md](results/README.md)).
 - Latency claims come from measured p50/p95/p99, never from estimates. A missed target is reported as unmet with a profile and a fix.
 
 ## Phases

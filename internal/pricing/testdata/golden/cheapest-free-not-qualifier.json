@@ -1,0 +1,77 @@
+{
+ "why": "\u00a73: buy 2 get cheapest free over 100/200/300 in one selector frees 100; 300 cannot be made 'cheapest' by spending 100 as a qualifier.",
+ "rules": [
+  {
+   "id": "B2G1",
+   "pattern": [
+    {
+     "slot": "buy",
+     "select": {
+      "category": {
+       "in": [
+        "a"
+       ]
+      }
+     },
+     "qty": 2,
+     "role": "qualifier",
+     "pick": "any"
+    },
+    {
+     "slot": "get",
+     "select": {
+      "category": {
+       "in": [
+        "a"
+       ]
+      }
+     },
+     "qty": 1,
+     "role": "target",
+     "pick": "cheapest"
+    }
+   ],
+   "benefit": {
+    "type": "percent_off",
+    "slot": "get",
+    "basis_points": 10000
+   },
+   "policy": {
+    "priority": 0
+   }
+  }
+ ],
+ "cart": [
+  [
+   "a1",
+   "a",
+   100,
+   1
+  ],
+  [
+   "a2",
+   "a",
+   200,
+   1
+  ],
+  [
+   "a3",
+   "a",
+   300,
+   1
+  ]
+ ],
+ "total": 500,
+ "applied": "B2G1",
+ "slots": {
+  "B2G1": [
+   [
+    1,
+    2
+   ],
+   [
+    0
+   ]
+  ]
+ }
+}

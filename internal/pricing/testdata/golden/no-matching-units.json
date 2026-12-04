@@ -1,0 +1,44 @@
+{
+ "why": "\u00a75: a rule whose slots cannot be filled is rejected no_matching_units.",
+ "rules": [
+  {
+   "id": "NEED3",
+   "pattern": [
+    {
+     "slot": "i",
+     "select": {
+      "category": {
+       "in": [
+        "a"
+       ]
+      }
+     },
+     "qty": 3,
+     "role": "target",
+     "pick": "any"
+    }
+   ],
+   "benefit": {
+    "type": "percent_off",
+    "slot": "i",
+    "basis_points": 1000
+   },
+   "policy": {
+    "priority": 1
+   }
+  }
+ ],
+ "cart": [
+  [
+   "a1",
+   "a",
+   100,
+   2
+  ]
+ ],
+ "total": 200,
+ "applied": "",
+ "rejected": {
+  "NEED3": "no_matching_units"
+ }
+}

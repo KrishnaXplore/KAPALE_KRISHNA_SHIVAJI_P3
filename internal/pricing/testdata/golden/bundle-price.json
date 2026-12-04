@@ -1,0 +1,63 @@
+{
+ "why": "\u00a71: burger 500 + drink 300 for 600 saves 200, spread 125/75 by price.",
+ "rules": [
+  {
+   "id": "MEAL",
+   "pattern": [
+    {
+     "slot": "b",
+     "select": {
+      "sku": {
+       "in": [
+        "burger"
+       ]
+      }
+     },
+     "qty": 1,
+     "role": "target",
+     "pick": "any"
+    },
+    {
+     "slot": "d",
+     "select": {
+      "category": {
+       "in": [
+        "drinks"
+       ]
+      }
+     },
+     "qty": 1,
+     "role": "target",
+     "pick": "any"
+    }
+   ],
+   "benefit": {
+    "type": "bundle_price",
+    "amount": 600
+   },
+   "policy": {
+    "priority": 1
+   }
+  }
+ ],
+ "cart": [
+  [
+   "burger",
+   "mains",
+   500,
+   1
+  ],
+  [
+   "cola",
+   "drinks",
+   300,
+   1
+  ]
+ ],
+ "total": 600,
+ "applied": "MEAL",
+ "discounts": [
+  125,
+  75
+ ]
+}

@@ -1,0 +1,68 @@
+{
+ "why": "\u00a72: a stackable amount applies to the balance left by the non-stackable 50%: 100 \u2192 50 \u2192 20.",
+ "rules": [
+  {
+   "id": "HALF",
+   "pattern": [
+    {
+     "slot": "i",
+     "select": {
+      "sku": {
+       "in": [
+        "w"
+       ]
+      }
+     },
+     "qty": 1,
+     "role": "target",
+     "pick": "any"
+    }
+   ],
+   "benefit": {
+    "type": "percent_off",
+    "slot": "i",
+    "basis_points": 5000
+   },
+   "policy": {
+    "priority": 1
+   }
+  },
+  {
+   "id": "MINUS30",
+   "pattern": [
+    {
+     "slot": "i",
+     "select": {
+      "sku": {
+       "in": [
+        "w"
+       ]
+      }
+     },
+     "qty": 1,
+     "role": "target",
+     "pick": "any"
+    }
+   ],
+   "benefit": {
+    "type": "amount_off",
+    "slot": "i",
+    "amount": 30
+   },
+   "policy": {
+    "priority": 0,
+    "stackable": true
+   }
+  }
+ ],
+ "cart": [
+  [
+   "w",
+   "w",
+   100,
+   1
+  ]
+ ],
+ "total": 20,
+ "applied": "HALF MINUS30"
+}

@@ -1,0 +1,63 @@
+{
+ "why": "\u00a73: 50% off the most expensive of 100/200/300 must take 300.",
+ "rules": [
+  {
+   "id": "HALF",
+   "pattern": [
+    {
+     "slot": "i",
+     "select": {
+      "category": {
+       "in": [
+        "a"
+       ]
+      }
+     },
+     "qty": 1,
+     "role": "target",
+     "pick": "most_expensive"
+    }
+   ],
+   "benefit": {
+    "type": "percent_off",
+    "slot": "i",
+    "basis_points": 5000
+   },
+   "policy": {
+    "priority": 1,
+    "repeat": {
+     "max": 1
+    }
+   }
+  }
+ ],
+ "cart": [
+  [
+   "a1",
+   "a",
+   100,
+   1
+  ],
+  [
+   "a2",
+   "a",
+   200,
+   1
+  ],
+  [
+   "a3",
+   "a",
+   300,
+   1
+  ]
+ ],
+ "total": 450,
+ "applied": "HALF",
+ "slots": {
+  "HALF": [
+   [
+    2
+   ]
+  ]
+ }
+}

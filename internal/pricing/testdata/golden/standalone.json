@@ -1,0 +1,56 @@
+{
+ "why": "\u00a72: a standalone rule applies alone; 30% alone beats 20% order discount, and they never combine.",
+ "rules": [
+  {
+   "id": "S30",
+   "pattern": [
+    {
+     "slot": "i",
+     "select": {
+      "sku": {
+       "in": [
+        "w"
+       ]
+      }
+     },
+     "qty": 1,
+     "role": "target",
+     "pick": "any"
+    }
+   ],
+   "benefit": {
+    "type": "percent_off",
+    "slot": "i",
+    "basis_points": 3000
+   },
+   "policy": {
+    "priority": 1,
+    "standalone": true
+   }
+  },
+  {
+   "id": "O20",
+   "pattern": [],
+   "benefit": {
+    "type": "order_percent_off",
+    "basis_points": 2000
+   },
+   "policy": {
+    "priority": 0
+   }
+  }
+ ],
+ "cart": [
+  [
+   "w",
+   "w",
+   100,
+   1
+  ]
+ ],
+ "total": 70,
+ "applied": "S30",
+ "rejected": {
+  "O20": "worse_total"
+ }
+}

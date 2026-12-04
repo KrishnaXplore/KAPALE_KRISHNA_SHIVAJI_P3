@@ -25,13 +25,17 @@ Each run folder holds:
 
 | File | What it is |
 |---|---|
-| `runs.csv` | One row per solve: approach, workload, sweep dimension and value, seed, proven, total, time, nodes or states, peak heap, error |
-| `summary.csv` | Per approach and sweep point: median and p95 time to a proven winner, proof rate, peak memory, fitted growth |
-| `complexity.md` | Theoretical complexity next to measured growth |
-| `*.svg` | Time and peak memory against cart size, rule count and overlap density |
-| `env.txt` | Machine, Go and CP-SAT versions, seeds, settings |
+| `runs.csv` | Solver, fixture, seed, sweep point, run mode, result status, stop reason, total, elapsed time, solver-specific counters |
+| `summary.csv` | Supported attempts, unsupported cases, proof rate, latency percentiles, memory per solver and point |
+| `complexity.md` | Derived bounds, assumptions, interpretation of observed scaling |
+| `*.svg` | Time to proof, proof rate and memory across the three sweeps |
+| `env.txt` | Commit, hardware, Go and solver versions, fixtures, seeds, CPU and concurrency settings, budgets |
 
-It fails when the production solver's proof rate drops, or its p95 time or peak memory grows by more than 20 % at any sweep point, against `baseline/solvers/`. Seeds are fixed, so totals and proof status reproduce exactly; only timings vary. CSVs are committed; raw solver logs are not.
+A deterministic work-budget run checks that Go solver outcomes reproduce exactly; separate wall-clock runs measure latency and proof rate, whose cutoffs can vary between runs. CSVs are committed; raw solver logs are not.
+
+## Regressions
+
+Both scripts exit non-zero on a regression against `baseline/`: for `verify.sh`, `sec/op`, `B/op` or `allocs/op` more than 20 % worse with p < 0.05, or any significant increase from zero; for `compare-solvers.sh`, a drop in the production solver's proof rate or a rise above 20 % in p95 latency or peak memory at a comparable point. The failure is **unconfirmed** until repeat runs on the same machine confirm or clear it. The baseline changes only with `--set-baseline`, after the checks pass and the results are reviewed.
 
 ## Workflow
 
@@ -41,7 +45,7 @@ scripts/verify.sh phase-2 --set-baseline   # same, then make this run the new ba
 SAVE_CORPUS=1 scripts/verify.sh phase-2    # also keep new fuzz inputs in testdata/fuzz
 ```
 
-The run fails on any test, vet, schema or fuzz failure, and on a benchmark regression: `sec/op`, `B/op` or `allocs/op` worse than the baseline by more than 20 % with p < 0.05, or any significant increase from a zero baseline (zero-allocation paths). `benchstat` is installed with `go install golang.org/x/perf/cmd/benchstat@latest`; it is a developer tool, not a module dependency.
+The run fails on any test, vet, schema or fuzz failure, and on a benchmark regression (see Regressions). `benchstat` is installed with `go install golang.org/x/perf/cmd/benchstat@latest`; it is a developer tool, not a module dependency.
 
 Compare only runs from the same machine: `env.txt` records it. Set a new baseline at the end of each phase, after its results are recorded, so the next phase is measured against it.
 

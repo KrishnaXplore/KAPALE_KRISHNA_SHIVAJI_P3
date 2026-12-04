@@ -1,0 +1,142 @@
+{
+ "why": "Oracle seed 7 (opt.unitclass): when a qualifier slot and a cheapest-pick target slot draw from one line of identical units, the pick slot must hold the lower position, because the pick key breaks equal prices by position.",
+ "rules": [
+  {
+   "id": "R0",
+   "pattern": [
+    {
+     "slot": "buy",
+     "select": {
+      "category": {
+       "in": [
+        "a"
+       ]
+      }
+     },
+     "qty": 2,
+     "role": "qualifier",
+     "pick": "any"
+    },
+    {
+     "slot": "get",
+     "select": {
+      "all": [
+       {
+        "category": {
+         "in": [
+          "a"
+         ]
+        }
+       },
+       {
+        "unit_price": {
+         "gte": 150
+        }
+       }
+      ]
+     },
+     "qty": 1,
+     "role": "target",
+     "pick": "cheapest"
+    }
+   ],
+   "benefit": {
+    "type": "percent_off",
+    "slot": "get",
+    "basis_points": 10000
+   },
+   "policy": {
+    "priority": 1
+   }
+  },
+  {
+   "id": "R1",
+   "pattern": [
+    {
+     "slot": "t",
+     "select": {
+      "category": {
+       "in": [
+        "a"
+       ]
+      }
+     },
+     "qty": 1,
+     "role": "target",
+     "pick": "any"
+    }
+   ],
+   "benefit": {
+    "type": "amount_off",
+    "slot": "t",
+    "amount": 50
+   },
+   "policy": {
+    "priority": 3
+   }
+  },
+  {
+   "id": "R2",
+   "pattern": [
+    {
+     "slot": "t",
+     "select": {
+      "brand": {
+       "in": [
+        "x"
+       ]
+      }
+     },
+     "qty": 1,
+     "role": "target",
+     "pick": "any"
+    }
+   ],
+   "benefit": {
+    "type": "amount_off",
+    "slot": "t",
+    "amount": 250
+   },
+   "policy": {
+    "priority": 1,
+    "exclusivity_group": "g1"
+   }
+  }
+ ],
+ "cart": [
+  [
+   "a2",
+   "a",
+   0,
+   1,
+   "y"
+  ],
+  [
+   "c1",
+   "c",
+   0,
+   1,
+   "x"
+  ],
+  [
+   "a2",
+   "a",
+   300,
+   2,
+   "y"
+  ]
+ ],
+ "total": 300,
+ "applied": "R0",
+ "slots": {
+  "R0": [
+   [
+    0,
+    3
+   ],
+   [
+    2
+   ]
+  ]
+ }
+}

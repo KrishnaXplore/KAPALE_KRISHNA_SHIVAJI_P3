@@ -1,0 +1,62 @@
+{
+ "why": "\u00a71: cart.qty is a stage-1 count with no consumption; one unit of category a is not enough.",
+ "rules": [
+  {
+   "id": "TWO",
+   "pattern": [
+    {
+     "slot": "i",
+     "select": {
+      "category": {
+       "in": [
+        "b"
+       ]
+      }
+     },
+     "qty": 1,
+     "role": "target",
+     "pick": "any"
+    }
+   ],
+   "benefit": {
+    "type": "percent_off",
+    "slot": "i",
+    "basis_points": 1000
+   },
+   "policy": {
+    "priority": 1
+   },
+   "eligibility": {
+    "cart.qty": {
+     "select": {
+      "category": {
+       "in": [
+        "a"
+       ]
+      }
+     },
+     "gte": 2
+    }
+   }
+  }
+ ],
+ "cart": [
+  [
+   "a1",
+   "a",
+   100,
+   1
+  ],
+  [
+   "b1",
+   "b",
+   200,
+   1
+  ]
+ ],
+ "total": 300,
+ "applied": "",
+ "rejected": {
+  "TWO": "eligibility_false"
+ }
+}

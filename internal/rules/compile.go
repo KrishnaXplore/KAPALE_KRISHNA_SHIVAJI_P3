@@ -147,6 +147,11 @@ func (s *Snapshot) Candidates(lines []Line, sc *Scratch) []int {
 	return s.ix.candidates(lines, sc)
 }
 
+// EligibilityNodes is the size of rule i's compiled eligibility plan: a
+// deterministic upper bound on the nodes one Eligible call evaluates, used
+// for work accounting (docs/ALGORITHM.md §4, Limits).
+func (s *Snapshot) EligibilityNodes(i int) int { return len(s.elig[i]) }
+
 // SlotMatches reports whether the item matches slot j of rule i.
 func (s *Snapshot) SlotMatches(i, j int, it *Item) bool { return s.slots[i][j].match(it) }
 

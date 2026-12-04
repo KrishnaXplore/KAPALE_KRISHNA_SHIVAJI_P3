@@ -1,0 +1,90 @@
+{
+ "why": "ALGORITHM \u00a77.1: exact search pays $34 (Y on both shirts); greedy by priority takes X and pays $40.",
+ "rules": [
+  {
+   "id": "X",
+   "pattern": [
+    {
+     "slot": "buy",
+     "select": {
+      "category": {
+       "in": [
+        "shirts"
+       ]
+      }
+     },
+     "qty": 2,
+     "role": "qualifier",
+     "pick": "any"
+    },
+    {
+     "slot": "get",
+     "select": {
+      "sku": {
+       "in": [
+        "cap"
+       ]
+      }
+     },
+     "qty": 1,
+     "role": "target",
+     "pick": "cheapest"
+    }
+   ],
+   "benefit": {
+    "type": "percent_off",
+    "slot": "get",
+    "basis_points": 10000
+   },
+   "policy": {
+    "priority": 10
+   }
+  },
+  {
+   "id": "Y",
+   "pattern": [
+    {
+     "slot": "item",
+     "select": {
+      "category": {
+       "in": [
+        "shirts"
+       ]
+      }
+     },
+     "qty": 1,
+     "role": "target",
+     "pick": "any"
+    }
+   ],
+   "benefit": {
+    "type": "percent_off",
+    "slot": "item",
+    "basis_points": 4000
+   },
+   "policy": {
+    "priority": 5
+   }
+  }
+ ],
+ "cart": [
+  [
+   "shirt",
+   "shirts",
+   2000,
+   2
+  ],
+  [
+   "cap",
+   "caps",
+   1000,
+   1
+  ]
+ ],
+ "total": 3400,
+ "applied": "Y\u00d72",
+ "rejected": {
+  "X": "worse_total"
+ },
+ "greedy": 4000
+}

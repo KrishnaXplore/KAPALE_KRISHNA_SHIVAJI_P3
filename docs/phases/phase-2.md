@@ -9,96 +9,119 @@
 
 ## Goal and scope
 
-Build the exact Go pricing engine in `internal/pricing`. Given a priced cart, a compiled rule version, and pinned evaluation facts, return the lowest valid total and the canonical promotion applications. Use the Phase 0 pricing contract (`docs/ALGORITHM.md` §2–5), ADR 0004, ADR 0008, and the Phase 1 compiled rules (`internal/rules`).
+Build the exact Go pricing engine in `internal/pricing`. Given a priced cart, a compiled rule version, and pinned evaluation facts, return the lowest valid total and the canonical promotion applications. Follow the Phase 0 pricing contract (`docs/ALGORITHM.md` §2–5), ADR 0004, ADR 0008, and the Phase 1 compiled-rule interfaces (`internal/rules`).
 
-Compare five Go approaches and one external solver in the harness. Use depth-first branch-and-bound as the first production candidate. Make the final choice using correctness, supported rule coverage, latency, memory, and the rate at which each solver proves the optimum within budget.
+Compare five Go approaches and one external solver. Use depth-first branch-and-bound as the first production candidate. Select the production solver based on rule coverage, correctness, time to prove the optimum, proof rate, and memory.
 
-**Code locations.** The production solver lives in `internal/pricing`. The other approaches live in `harness/solvers/<name>` and the exhaustive oracle in `harness/oracle`, so solvers that lose never ship in the pricing package. This phase replaces the prototype draft in `internal/pricing`: keep its checked money helpers (`mulDiv` with 128-bit intermediates, `percentOf`, largest-remainder `allocate`), which have no tests yet, and add them: property tests that nothing overflows at the documented limits, percentages round down, and allocations sum exactly (333/333/334). Delete `internal/legacy/rules6` once nothing imports it.
+Keep the production solver in `internal/pricing`, the alternatives in `harness/solvers/`, and the independent exhaustive oracle in `harness/oracle/`. Move the Phase 1 fixture generator out of `internal/rules/bench_test.go` (test files cannot be imported) into `harness/generator`, and have the Phase 1 benchmarks import it unchanged. Retire `internal/legacy/rules6` after its callers have migrated.
+
+Carry forward the prototype's checked money helpers (`mulDiv` with 128-bit intermediates, `percentOf`, largest-remainder `allocate`). They have no tests yet: add property tests showing that nothing overflows at the documented limits, percentages round down, and allocations sum exactly (333/333/334).
 
 ## 1. Shared pricing contract
 
-- Enforce the cart limits of **100 lines, 99 units per line, and 500 total units**; return `cart_too_large` (HTTP 400) when a cart exceeds one. Use stable per-unit IDs (line, position) in the baseline, with consumption bitsets covering all 500 units. Track unit claims, exclusivity, standalone rules, and repeat limits using the Phase 0 compatibility table.
-- Generate legal applications lazily. Enforce the cheapest-free reward pool and keep qualifying and reward units distinct. Evaluate item discounts with checked integer arithmetic and the documented rounding and stacking order: non-stackable discounts on gross unit prices, then stackable discounts in tie order on remaining balances, percentages rounded down.
-- Evaluate stage-3 conditions and order thresholds on the subtotal after the selected item discounts. Calculate actual order savings in the documented order and cap them at the remaining payable amount.
-- Apply ADR 0008 consistently. Compare total first, then the characteristic vector in rule priority and ID order, then the canonical unit assignment. At equal totals, `[A, B]` beats `[A]` under this tie-break. A rule with zero effective saving is not chosen: it cannot decide a tie and claims no customer limit.
-- Return the winning applications, repeat counts, unit roles, and actual savings for Phase 3. Carry forward stage-1 rejection reasons, and emit `no_matching_units` when the solver has established that an eligible rule has no legal unit assignment. Use `tie_break` only when an equal-price alternative was established, and `worse_total` only when the best valid alternative containing the rule was shown to cost more. Otherwise use `not_selected` (ALGORITHM §5).
-- Every successful response contains a proven winner. Phase 3 builds the serialized trace and line allocations; search diagnostics stay outside the stable pricing result.
+- Enforce the limits of **100 lines, 99 units per line, and 500 total units**. Return `cart_too_large` (HTTP 400) when a cart exceeds a limit.
+- Give each unit a stable ID based on its line and position. Use per-unit state and bitsets covering all 500 units. Track unit claims, exclusivity groups, standalone rules, and repeat limits under the Phase 0 compatibility table.
+- Generate legal assignments lazily. Enforce the documented `pick` pool and cheapest-free behavior. Keep qualifying and reward units distinct.
+- Use checked integer minor-unit arithmetic. Apply non-stackable item discounts to gross prices, then stackable item discounts in tie order to remaining balances. Round percentage savings down.
+- Evaluate Stage 3 requirements against the subtotal after the selected item discounts. Apply order savings in the documented order, capped at the remaining payable amount.
+- Apply ADR 0008. Compare total first, then the characteristic vector in rule priority and ID order, then the canonical unit assignment. At equal totals, `[A, B]` wins over `[A]`.
+- A rule omitted for zero effective savings leaves no unit claim, group occupancy, customer-limit claim, or change to a reward pool. Revalidate the resulting combination before accepting it.
+- Every successful response contains a proven winner.
+- Return winning applications, repeat counts, unit roles, actual savings, and rejection evidence for Phase 3. Carry forward each candidate's Stage 1 reason. Emit `no_matching_units` when the solver has established that an eligible rule has no legal assignment. Use `tie_break` only when an equal-price losing alternative is established. Use `worse_total` only when the best valid alternative containing the rule is shown to cost more. Otherwise use `not_selected` when no more specific reason is established (ALGORITHM §5).
+- Phase 3 builds the serialized trace and line allocations. Search diagnostics stay outside the stable pricing result.
 
 ## 2. Algorithms to implement and compare
 
 | Approach | Implementation and evidence |
 |---|---|
-| Greedy | Select valid applications in a documented, deterministic order. Use the result as an incumbent for branch-and-bound. Measure miss rate and how many extra cents customers would pay. |
-| Exhaustive enumeration | Build an independent small-cart oracle (for example ≤ 8 units and ≤ 6 candidate rules) in `harness/oracle`. Enumerate legal applications and evaluate their totals and ties independently of production search, pruning, bounds, and settlement code. It may use the Phase 1 matcher and stage-1 evaluation, which are already verified against an independent tree evaluator. |
-| Memoized dynamic programming | A separate solver in `harness/solvers/dp`, not the `opt.memo` flag inside branch-and-bound. Cache equivalent subproblems. The state must preserve all facts that affect future decisions, including relevant unit balances, claims, slot assignments, exclusivity, repeat counts, and threshold inputs. Document which rule combinations the DP implementation supports. Report cache hits, states, and peak memory. |
-| Depth-first branch-and-bound | Use the per-unit baseline, a valid greedy incumbent (or the undiscounted cart when greedy fails), lazy assignment generation, and a safe savings bound. Measure nodes, generated assignments, and pruning. |
-| Best-first branch-and-bound | Use the same branching, bounds, and tie-break as depth-first search. Expand the state with the best optimistic price first, with a stable queue order and a memory limit. Measure whether it proves optimality sooner and how large the queue becomes. |
-| CP-SAT | Build an independent integer model in a harness-only adapter. Start with fixed-saving applications and unit/group conflicts, then extend coverage where the model can encode the exact cart semantics. Record unsupported cases, model-build time, solve time, and proof status. Verify the project tie-break separately when needed. |
+| Greedy | Select legal applications in a documented, deterministic order. Use its best valid result to seed branch-and-bound. Measure response time, miss rate, and extra cents paid versus the known optimum. |
+| Exhaustive enumeration | Build an independent small-cart oracle. Enumerate legal combinations and evaluate totals and tie-breaks with independent search and settlement logic. |
+| Memoized dynamic programming | Implement a separate Go solver in `harness/solvers/dp` (distinct from the `opt.memo` flag inside branch-and-bound). Cache equivalent states that preserve all future pricing decisions, including relevant unit balances, claims, slot assignments, exclusivity, repeat counts, and threshold inputs. Report supported rules, states, cache hits, and memory. |
+| Depth-first branch-and-bound | Use the per-unit baseline, lazy application generation, a valid greedy incumbent (or the undiscounted cart when greedy fails), and safe savings bounds. Measure applications generated, nodes visited, and branches pruned. |
+| Best-first branch-and-bound | Use the same branching, bounds, and tie-break. Explore the state with the best optimistic price first using a stable priority queue and a memory cap. Measure time to proof and peak frontier size. |
+| CP-SAT | Build a harness-only integer model. Start with fixed-saving applications and unit/group conflicts. Extend coverage when exact semantics can be encoded. Prove the optimal price first, then apply ADR 0008 through successive objectives or equivalent constraints. Distinguish a proven price from a proven canonical winner. Record model-build time, solve time, worker settings, and unsupported cases. |
+
+Production pricing stays in Go without a native solver dependency or an external solver process.
 
 ### Complexity analysis
 
-For each approach, state and justify its worst-case time and space in terms of *k* candidate rules after stage 1, *n* cart units, *b* legal applications per rule, *g* exclusivity groups, *r* the largest `repeat.max`, and *S* the number of distinct reachable item subtotals. Then check it against the scaling measurements in §5. Starting points, to be confirmed or corrected:
+Derive bounds for the actual implementations. State how cart units, eligible rules, repeat limits, and overlap affect application generation and evaluation. Include work done before the first search node.
 
-| Approach | Time (worst case) | Space | Why it matters |
-|---|---|---|---|
-| Greedy | about *k · n* log *n* | *O(n + k)* | Fast and small, but not exact |
-| Exhaustive | *O(∏ (bᵢ + 1))*, exponential in *k* | *O(k + n)*: one path | Reference only; small carts |
-| Memoized DP | *O(states × b)*; states up to 2ⁿ unit subsets × groups × repeat counts × *S* | *O(states)*: every state is stored | Trades memory for time; feasible only when states stay few |
-| Depth-first B&B | *O(b^k)* unpruned; pruning reduces it in practice | *O(k · n)*: linear, one path at a time | Bounded memory, which suits a latency-bound service |
-| Best-first B&B | *O(b^k)* unpruned | *O(b^k)*: the frontier is stored | May prove sooner, but needs the memory cap |
-| CP-SAT | exponential (the problem is NP-hard); depends on the solver's search | model size *O(k · b + n)* plus solver state | Comparison only |
+| Approach | Analysis to record |
+|---|---|
+| Greedy | Count generated applications, scoring passes, sort cost, and rescans after each selection. Report the storage used by the implementation. |
+| Exhaustive | For `A` concrete binary include/skip choices, up to `2^A` subsets, plus generation and settlement costs. If repeats are represented by separate branching choices, include them explicitly in the bound. |
+| Memoized DP | Bound time by the reachable states, transitions explored, and cost per transition. Bound memory by state count and bytes per stored state. A remaining-unit mask alone may omit state needed by later rules. |
+| Depth-first branch-and-bound | Worst-case search remains exponential. Report visited nodes and per-node work. Account for the active search path, retained candidate data, and working state in memory. |
+| Best-first branch-and-bound | Include search work and priority-queue operations. Memory depends on peak pending states and bytes per state, subject to the configured cap. |
+| CP-SAT | Report model variables, constraints, build time, and solver memory. Record search effort and proof status for the encoded model. |
 
-The problem is weighted set packing with conflicts, which is NP-hard (ALGORITHM §4), so no exact approach is polynomial in the worst case. The comparison decides which one is fastest and smallest on the carts that actually occur, and how each degrades.
-
-**CP-SAT is for comparison only and is ineligible as the production solver.** Pricing must stay pure Go with no native library or external process, multi-threaded CP-SAT is not deterministic enough for exact replay, and it cannot express the ADR 0008 tie-break directly. Its dependency stays out of the production module: use a separate harness module or a script that reads exported fixtures.
+The general pricing problem contains weighted set packing with conflicts. A polynomial-time exact algorithm for that general case would imply P = NP. Label fitted curves as **observed scaling on the tested fixtures**.
 
 ## 3. Exactness, safeguards, and replay
 
-- Bound achievable savings by the fixed savings and safe ceilings on all unresolved item and stackable order savings. For non-monotonic tiers, bound savings across reachable subtotals or use a conservative cap; ALGORITHM §4 (Bound) proves the order term for schema v1. Prune only when the branch cannot match the incumbent total. Continue checking branches that can win an equal-price tie.
-- Keep unit compression (`opt.unitclass`), dominance (`opt.dominance`), decomposition (`opt.decompose`), and additional memoization (`opt.memo`) disabled in the production baseline until their preconditions are documented and their results match the baseline and oracle. Same-line units can have different remaining balances, and a larger item discount can remove eligibility for an order offer.
-- Enforce the **35 ms deadline and 200,000-work-unit guard separately** for the production candidate. Include greedy initialization, candidate generation, search, and evaluation. Check elapsed time at bounded intervals. Return `503 search_budget_exceeded` when a limit is reached before the winner is proven.
-- Version the deterministic search settings, traversal order, and work accounting as `search_version` (ALGORITHM §1). Replay uses the recorded `search_version` and work budget with its configured replay deadline (2 s).
+- Bound achievable savings by fixed savings plus safe ceilings on unresolved item and order savings. Include all order discounts that could stack. For non-monotonic tiers, use a safe maximum over reachable subtotals or a conservative cap; ALGORITHM §4 (Bound) proves the order term for schema v1.
+- Prune only when a branch's best possible total is strictly worse than the incumbent. Keep branches that could win an equal-price tie.
+- Keep unit compression (`opt.unitclass`), dominance (`opt.dominance`), decomposition (`opt.decompose`), and memoization inside branch-and-bound (`opt.memo`) behind flags that default off. Document each precondition and why the optimization preserves feasibility, the total, and the canonical tie-break (ALGORITHM §4).
+- Enforce **35 ms and 200,000 work units as separate guards** for the production candidate. Count filtering, greedy initialization, assignment generation, search, and evaluation. Check elapsed time at bounded intervals. If a guard is reached before the winner is proven, return `503 search_budget_exceeded`.
+- Record `search_version` and the work budget for replay. The search version determines traversal, effective optimization settings, and work accounting. Replay uses the recorded settings with its configured **2 s** deadline.
 
-## 4. Correctness and comparison acceptance
+## 4. Correctness acceptance
 
-- [ ] The worked example returns **$34** with exact search and **$40** with greedy.
-- [ ] Production branch-and-bound matches the independent oracle on **at least 10,000 seeded small carts**. Compare final total, rule IDs and repeat counts, and canonical unit assignments.
-- [ ] Each other exact approach matches the oracle on the cases it supports. Unsupported cases and budget failures appear in the report. A feasible result without proof is recorded separately from a proven optimum.
-- [ ] Fixtures cover every benefit type (`percent_off`, `amount_off`, `unit_price`, `bundle_price`, `order_percent_off`, `order_amount_off`), every pick strategy (`any`, `cheapest`, `most_expensive`), order rules with qualifier slots, `cart.qty` eligibility, cheapest-free conflicts, unequal balances on same-line units, stacked order discounts, non-monotonic tiers, spend thresholds, repeats, exclusivity, standalone rules, zero-saving rules, and ties. Test both budget exhaustion during candidate generation and exhaustion during search.
-- [ ] Post-item threshold: on a $100 cart, a $5 item discount preserves a $30 offer with a $95 threshold and yields **$65**; a $10 item discount misses it and yields **$90**. The solver picks $65.
-- [ ] Tests cover cart limits (`cart_too_large`), a cart crossing a 64-unit bitset word, and deterministic work-budget behavior under the same search settings.
-- [ ] Rejection reasons reflect available evidence (`no_matching_units`, `worse_total`, `tie_break`, `not_selected`).
-- [ ] Each optimization that is enabled (`opt.unitclass`, `opt.dominance`, `opt.decompose`, `opt.memo`) matches the per-unit baseline and the oracle on its own, with its precondition exercised on at least 2,000 of the seeded carts. An optimization without that evidence stays off.
-- [ ] Pruning on and off produce the same winner. Run **1,000 identical evaluations** under the same inputs and search settings, each far below the deadline, and verify identical successful results.
+- [ ] The Aptos example returns **$34** with exact search and **$40** with greedy.
+- [ ] Production branch-and-bound matches the independent oracle on **at least 10,000 seeded small carts**. Compare total, applied rule IDs and counts, and canonical unit assignments.
+- [ ] Each other exact approach matches the oracle on the cases it supports. Report unsupported cases and results returned without proof.
+- [ ] Fixtures cover every supported benefit and pick strategy, qualifier slots, `cart.qty` eligibility, cheapest-free conflicts, unequal balances on same-line units, non-monotonic tiers, stacked order discounts, repeats, exclusivity, standalone rules, and ties.
+- [ ] The $100 threshold counterexample selects **$65**. A $5 item discount preserves a $30 offer with a $95 threshold. A $10 item discount misses it and yields $90.
+- [ ] A zero-saving rule cannot leave a claim, occupy an exclusivity group, or change another offer's reward pool after omission.
+- [ ] Tests cover cart limits, a bitset word boundary, budget exhaustion during generation and search, and evidence-based rejection reasons (`no_matching_units`, `worse_total`, `tie_break`, `not_selected`).
+- [ ] Money-helper property tests pass: no overflow at the limits, percentages round down, allocations sum exactly.
+- [ ] Pruning on and off return the same winner. Each enabled optimization matches the per-unit baseline and oracle, with its precondition exercised on at least **2,000 seeded carts**. Run **1,000 identical evaluations** under the same pinned inputs and settings and verify identical successful results.
 
-## 5. Latency and production solver selection
+## 5. Scaling and latency comparison
 
-- [ ] Run all approaches on the same overlapping sets of fixtures. Use small oracle-verified carts, representative **30-line carts with 500 active rules**, and dense-overlap and adversarial cases (ALGORITHM §4 corpora). Move the Phase 1 fixture generator out of `internal/rules/bench_test.go` (test files cannot be imported) into `harness/generator`, have the Phase 1 benchmarks import it unchanged, and extend it with fixed seeds for carts and the dense-overlap and adversarial corpora. Keep hardware, CPU allocation, seeds, and concurrency comparable.
-- [ ] **Scaling sweeps.** Run every approach while varying one dimension at a time from the representative point (30 lines, 500 rules): cart size 5, 10, 30, 60 and 100 lines; rule count 50, 200, 500, 1,000 and 2,000; overlap density 1, 3, 10 and 20 matching rules per line. Record time to a proven winner (median and p95), proof rate, and peak memory at each point. Plot them in `docs/results/phase-2/` and fit the observed growth (linear, polynomial or exponential, with its exponent or base). Confirm or correct the complexity table in §2. Stop a sweep at the point where an approach exceeds the budget or its memory cap, and report that point.
-- [ ] **Stored, reproducible comparison.** `scripts/compare-solvers.sh <label>` runs every approach, CP-SAT included through its separate harness module, on the fixed-seed fixtures and every sweep point, and writes `docs/results/<label>/solvers/`:
+- [ ] Use shared fixed-seed fixtures from `harness/generator`, including small oracle-verified carts, representative **30-line carts with 500 active rules**, and dense-overlap and adversarial carts.
+- [ ] Vary one dimension at a time. Sweep **5, 10, 30, 60, and 100 lines**, **50, 200, 500, 1,000, and 2,000 rules**, and overlap targets of **1, 3, 10, and 20 matches per line**. Record actual matches, units, and generated applications. Record sweep points that hit the time or memory cap.
+- [ ] Under matched hardware, CPU allocation, and wall-clock budgets, record proof rate, successful solve latency, stop reasons, and memory. Include CP-SAT model preparation and tie-break work in comparison timing.
+- [ ] Count deadline and memory failures in the proof rate. Report latency percentiles among completed proofs with that denominator visible. If fewer than 95% of supported attempts prove the winner within the budget, report that **p95 time to proof was not reached within budget**.
+- [ ] Measure peak memory in a separate instrumented run. Sample Go heap usage during the solve and report the observed peak. Record peak DP states, peak best-first frontier, and CP-SAT child-process peak RSS. Report `B/op` as allocation volume.
+- [ ] Measure the relationship between work units and wall time across workloads for the production candidate. Both guards remain enforced.
+- [ ] The production candidate targets **solver p95 below 5 ms and p99 below 10 ms** on representative carts, from candidate filtering through winner selection. Report proof rate alongside latency. Its Go benchmarks report `ns/op`, `B/op`, and `allocs/op` and run in `scripts/verify.sh`.
+- [ ] Phase 8 verifies **end-to-end p95 below 50 ms at 200 requests/sec, 500 active rules, and 30-line carts**, including quote persistence.
 
-  | File | Contents |
-  |---|---|
-  | `runs.csv` | One row per solve: approach, workload, sweep dimension and value, seed, proven (yes/no), total, time, nodes or states, peak heap, error |
-  | `summary.csv` | Per approach and point: median and p95 time to a proven winner, proof rate, peak memory, fitted growth |
-  | `complexity.md` | The confirmed complexity table, theory next to measured growth |
-  | `*.svg` | Time and peak memory against cart size, rule count and overlap density |
-  | `env.txt` | Machine, Go version, CP-SAT version, seeds, settings |
+## 6. Reproducible evidence and baseline
 
-  The figures in this file and in ADR 0009 are taken from these files and cite them. Re-running the script with the same seeds reproduces every total and proof status; only timings vary.
-- [ ] **Comparison over time.** The script compares a new run with the stored baseline (`docs/results/baseline/solvers/`) and fails when the production solver's proof rate drops, or its p95 time or peak memory grows by more than 20 % at any sweep point. Phase 2 ends by setting that baseline.
-- [ ] **Peak memory.** Measure the peak live heap per solve from `runtime.MemStats` (`HeapInuse`, sampled after a forced GC) or a heap profile, not only `B/op`, which counts allocations rather than the peak. Report peak heap for DP states and the best-first queue in particular.
-- [ ] Compare time to a proven winner under the same wall-clock budget. Report proof rate, errors, p50/p95/p99, and memory. Include nodes or DP states where meaningful. Report the greedy price gap against known optima. Include model preparation in the CP-SAT timing.
-- [ ] The Go production candidate targets **solver p95 below 5 ms and p99 below 10 ms** on the representative workload, from filtering compiled candidates through selecting the winner. Report latency together with successful exact solves and budget errors.
-- [ ] Measure the relationship between work units and wall time across workloads. Both guards remain enforced.
-- [ ] Record hardware, Go version, fixture seeds, concurrency, and sample counts. Report `ns/op`, `B/op`, and `allocs/op` from Go benchmarks and percentiles from per-operation samples.
-- [ ] Record the selected production solver and why it won in **ADR 0009**, using both the complexity table and the measured scaling curves. A specialized DP path is eligible only if its supported inputs can be identified reliably and its outputs match the full solver. If the choice is not depth-first branch-and-bound, amend ADR 0004 and ALGORITHM §4 to match.
-- [ ] Phase 8 verifies the separate **end-to-end p95 below 50 ms** target at **200 requests/sec, 500 active rules, and 30-line carts**, including quote persistence.
+`scripts/compare-solvers.sh <label>` runs the fixed-seed fixtures and writes `docs/results/<label>/solvers/`.
+
+| File | Contents |
+|---|---|
+| `runs.csv` | Solver, fixture, seed, sweep point, run mode, result status, stop reason, total, elapsed time, and solver-specific counters |
+| `summary.csv` | Supported attempts, unsupported cases, proof rate, latency percentiles, and memory measurements per solver and point |
+| `complexity.md` | Derived bounds, assumptions, and interpretation of observed scaling |
+| `*.svg` | Time to proof, proof rate, and memory across the three sweeps |
+| `env.txt` | Commit, hardware, Go and solver versions, fixtures, seeds, CPU and concurrency settings, and budgets |
+
+Use a deterministic work-budget run to verify reproducible Go solver outcomes. Use separate wall-clock runs for latency and proof rates. Wall-clock cutoffs can vary across runs even with the same seeds. Join memory samples to their fixture and solver settings without including instrumentation overhead in latency measurements.
+
+Use `docs/results/baseline/solvers/` for regression comparisons on matching hardware, fixtures, and settings. The script exits non-zero and marks the result **unconfirmed** when the production solver's proof rate drops, or its p95 latency or peak memory rises above **20%** at a comparable point. Confirm or clear it with repeat runs before changing code or the baseline.
+
+Record the production decision in **ADR 0009** and link the stored evidence. If the selected solver changes the original decision, update ADR 0004 and `docs/ALGORITHM.md` to match.
 
 ## Prompt
 
-Implement Phase 2 using this file, the Phase 0 pricing contract, and the Phase 1 compiled rules. Build the production candidate first and verify it against the oracle, then implement and compare the other approaches on the same fixtures, write ADR 0009, and record the results in this file and `docs/PHASES.md`. Finish with `scripts/compare-solvers.sh phase-2 --set-baseline` and `scripts/verify.sh phase-2`: the latter must show no regression against the Phase 1 baseline, then set the new baseline with `--set-baseline`. The project owner commits and adds the commit hash.
+Implement Phase 2 using this file and the Phase 0 and Phase 1 contracts. Verify the production candidate against the oracle, run the comparisons, and write ADR 0009. Run `scripts/compare-solvers.sh phase-2` and `scripts/verify.sh phase-2` before promoting any baseline. Use `--set-baseline` only after the checks pass and the results are reviewed. The project owner records the commit hash.
 
 ## Result
 
-Record the implemented approaches, the stored comparison (`docs/results/phase-2/solvers/`), the confirmed complexity table, the scaling curves with fitted growth, peak memory, model coverage, oracle results, benchmark setup and measurements, production solver decision, unmet targets, and the commit hash (added by the project owner after committing).
+Record the implemented approaches, supported rule coverage, oracle and correctness results, complexity analysis, scaling plots, peak memory, unmet targets, production solver decision, and commit hash. Link the stored comparison in `docs/results/phase-2/solvers/`.
+
+### Interim: production candidate (Phase 2 still open)
+
+Status: production branch-and-bound done; DP, best-first, CP-SAT, the stored comparison and ADR 0009 pending. Measured on one development machine with `go test -bench BenchmarkPrice` and `TestDecomposeMatchesJoint` (not yet a stored `compare-solvers.sh` run).
+
+- **Exactness.** Search versions 1, 2 (unit classes) and 3 (decomposition) match the exhaustive oracle on 18,000 seeded small carts (10,000 general + 8,000 separable), comparing totals, winners, canonical unit assignments and rejection reasons, with pruning on and off; 2,905 carts ran decomposed. On the 200 representative carts, v2 proves 164 within the default budget and v3 returns an identical result on all 164; v3 proves 198.
+- **Order bound.** The search uses a lower bound on the payable total over the reachable subtotal range, never an upper bound on order savings at one subtotal (ALGORITHM §4 Bound; `TestOrderLowerBound`).
+- **Representative corpus, v3** (200 carts, 30 lines, 500 rules): proof rate 198/200. Latency over all 200 attempts p50 0.08 ms, p95 2.5 ms, p99 6.9 ms; over the 198 proven carts p50 0.08 ms, p95 1.5 ms, p99 6.2 ms. Target (p95 < 5 ms, p99 < 10 ms) met on this machine.
+- **Dense and adversarial corpora: unmet.** No cart in either corpus was proven within the work budget under any search version. Dense carts form one component of ~50 rules (a cart-wide exclusivity group and shared drinks couple every category), so decomposition does not apply. This is a real limitation, reported as such. Group-aware decomposition is deferred until the solver comparison is done; it is prioritised if carts with that much overlap are common in the intended workload.
+- **Guards.** Work units are charged per rule scanned by the bound; the highest observed cost is 140 ns per work unit (an observation, not a guarantee), and the 35 ms deadline stays an independent guard.
+- **Default.** New quotes use search version 3 (`DefaultSearchVersion`); every quote records its version and replay runs the recorded one.

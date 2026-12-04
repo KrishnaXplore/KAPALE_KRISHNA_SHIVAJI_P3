@@ -1,0 +1,44 @@
+{
+ "why": "\u00a71: repeat.max 2 caps applications at two units of three.",
+ "rules": [
+  {
+   "id": "TEN",
+   "pattern": [
+    {
+     "slot": "i",
+     "select": {
+      "category": {
+       "in": [
+        "a"
+       ]
+      }
+     },
+     "qty": 1,
+     "role": "target",
+     "pick": "any"
+    }
+   ],
+   "benefit": {
+    "type": "percent_off",
+    "slot": "i",
+    "basis_points": 1000
+   },
+   "policy": {
+    "priority": 1,
+    "repeat": {
+     "max": 2
+    }
+   }
+  }
+ ],
+ "cart": [
+  [
+   "a1",
+   "a",
+   100,
+   3
+  ]
+ ],
+ "total": 280,
+ "applied": "TEN\u00d72"
+}

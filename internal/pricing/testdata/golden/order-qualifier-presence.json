@@ -1,0 +1,72 @@
+{
+ "why": "\u00a71: an order rule's qualifier slot is a presence condition; it consumes nothing, so the item rule still applies.",
+ "rules": [
+  {
+   "id": "DRINK-ORDER",
+   "pattern": [
+    {
+     "slot": "need",
+     "select": {
+      "category": {
+       "in": [
+        "drinks"
+       ]
+      }
+     },
+     "qty": 1,
+     "role": "qualifier",
+     "pick": "any"
+    }
+   ],
+   "benefit": {
+    "type": "order_amount_off",
+    "amount": 50
+   },
+   "policy": {
+    "priority": 0
+   }
+  },
+  {
+   "id": "COLA-HALF",
+   "pattern": [
+    {
+     "slot": "i",
+     "select": {
+      "sku": {
+       "in": [
+        "cola"
+       ]
+      }
+     },
+     "qty": 1,
+     "role": "target",
+     "pick": "any"
+    }
+   ],
+   "benefit": {
+    "type": "percent_off",
+    "slot": "i",
+    "basis_points": 5000
+   },
+   "policy": {
+    "priority": 1
+   }
+  }
+ ],
+ "cart": [
+  [
+   "cola",
+   "drinks",
+   300,
+   1
+  ],
+  [
+   "burger",
+   "mains",
+   500,
+   1
+  ]
+ ],
+ "total": 600,
+ "applied": "COLA-HALF DRINK-ORDER"
+}

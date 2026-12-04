@@ -1,0 +1,78 @@
+{
+ "why": "\u00a71: tiers are rules in one exclusivity group; the optimizer picks the best tier (5 for 20% beats 3 for 10%).",
+ "rules": [
+  {
+   "id": "T3",
+   "pattern": [
+    {
+     "slot": "p",
+     "select": {
+      "category": {
+       "in": [
+        "a"
+       ]
+      }
+     },
+     "qty": 3,
+     "role": "target",
+     "pick": "any"
+    }
+   ],
+   "benefit": {
+    "type": "percent_off",
+    "slot": "p",
+    "basis_points": 1000
+   },
+   "policy": {
+    "priority": 1,
+    "exclusivity_group": "tier",
+    "repeat": {
+     "max": 1
+    }
+   }
+  },
+  {
+   "id": "T5",
+   "pattern": [
+    {
+     "slot": "p",
+     "select": {
+      "category": {
+       "in": [
+        "a"
+       ]
+      }
+     },
+     "qty": 5,
+     "role": "target",
+     "pick": "any"
+    }
+   ],
+   "benefit": {
+    "type": "percent_off",
+    "slot": "p",
+    "basis_points": 2000
+   },
+   "policy": {
+    "priority": 1,
+    "exclusivity_group": "tier",
+    "repeat": {
+     "max": 1
+    }
+   }
+  }
+ ],
+ "cart": [
+  [
+   "a1",
+   "a",
+   100,
+   5
+  ]
+ ],
+ "total": 400,
+ "applied": "T5",
+ "rejected": {
+  "T3": "worse_total"
+ }
+}

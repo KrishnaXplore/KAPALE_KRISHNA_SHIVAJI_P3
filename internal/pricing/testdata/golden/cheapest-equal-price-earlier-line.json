@@ -1,0 +1,77 @@
+{
+ "why": "\u00a73: with equal prices on different lines the earlier line's unit is the reward.",
+ "rules": [
+  {
+   "id": "B2G1",
+   "pattern": [
+    {
+     "slot": "buy",
+     "select": {
+      "category": {
+       "in": [
+        "a"
+       ]
+      }
+     },
+     "qty": 2,
+     "role": "qualifier",
+     "pick": "any"
+    },
+    {
+     "slot": "get",
+     "select": {
+      "category": {
+       "in": [
+        "a"
+       ]
+      }
+     },
+     "qty": 1,
+     "role": "target",
+     "pick": "cheapest"
+    }
+   ],
+   "benefit": {
+    "type": "percent_off",
+    "slot": "get",
+    "basis_points": 10000
+   },
+   "policy": {
+    "priority": 0
+   }
+  }
+ ],
+ "cart": [
+  [
+   "a1",
+   "a",
+   100,
+   1
+  ],
+  [
+   "a2",
+   "a",
+   100,
+   1
+  ],
+  [
+   "a3",
+   "a",
+   300,
+   1
+  ]
+ ],
+ "total": 400,
+ "applied": "B2G1",
+ "slots": {
+  "B2G1": [
+   [
+    1,
+    2
+   ],
+   [
+    0
+   ]
+  ]
+ }
+}

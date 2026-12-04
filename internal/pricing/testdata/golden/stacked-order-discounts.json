@@ -1,0 +1,53 @@
+{
+ "why": "\u00a72: stackable order rules combine (10% then 5 off: 85) and beat the non-stackable 12% (88), which cannot join them.",
+ "rules": [
+  {
+   "id": "O10",
+   "pattern": [],
+   "benefit": {
+    "type": "order_percent_off",
+    "basis_points": 1000
+   },
+   "policy": {
+    "priority": 2,
+    "stackable": true
+   }
+  },
+  {
+   "id": "O5",
+   "pattern": [],
+   "benefit": {
+    "type": "order_amount_off",
+    "amount": 5
+   },
+   "policy": {
+    "priority": 1,
+    "stackable": true
+   }
+  },
+  {
+   "id": "O12",
+   "pattern": [],
+   "benefit": {
+    "type": "order_percent_off",
+    "basis_points": 1200
+   },
+   "policy": {
+    "priority": 3
+   }
+  }
+ ],
+ "cart": [
+  [
+   "w",
+   "w",
+   100,
+   1
+  ]
+ ],
+ "total": 85,
+ "applied": "O10 O5",
+ "rejected": {
+  "O12": "worse_total"
+ }
+}

@@ -1,0 +1,71 @@
+{
+ "why": "\u00a72: after unit_price 0 the stackable 10% saves nothing, so it is not chosen and cannot win the equal-total tie by priority.",
+ "rules": [
+  {
+   "id": "FREE",
+   "pattern": [
+    {
+     "slot": "i",
+     "select": {
+      "sku": {
+       "in": [
+        "w"
+       ]
+      }
+     },
+     "qty": 1,
+     "role": "target",
+     "pick": "any"
+    }
+   ],
+   "benefit": {
+    "type": "unit_price",
+    "slot": "i",
+    "amount": 0
+   },
+   "policy": {
+    "priority": 1
+   }
+  },
+  {
+   "id": "TEN",
+   "pattern": [
+    {
+     "slot": "i",
+     "select": {
+      "sku": {
+       "in": [
+        "w"
+       ]
+      }
+     },
+     "qty": 1,
+     "role": "target",
+     "pick": "any"
+    }
+   ],
+   "benefit": {
+    "type": "percent_off",
+    "slot": "i",
+    "basis_points": 1000
+   },
+   "policy": {
+    "priority": 5,
+    "stackable": true
+   }
+  }
+ ],
+ "cart": [
+  [
+   "w",
+   "w",
+   100,
+   1
+  ]
+ ],
+ "total": 0,
+ "applied": "FREE",
+ "rejected": {
+  "TEN": "worse_total"
+ }
+}

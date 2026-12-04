@@ -1,0 +1,41 @@
+{
+ "why": "\u00a71: unit_price sets each target unit to the price: 150 \u2192 99.",
+ "rules": [
+  {
+   "id": "P99",
+   "pattern": [
+    {
+     "slot": "i",
+     "select": {
+      "sku": {
+       "in": [
+        "w"
+       ]
+      }
+     },
+     "qty": 1,
+     "role": "target",
+     "pick": "any"
+    }
+   ],
+   "benefit": {
+    "type": "unit_price",
+    "slot": "i",
+    "amount": 99
+   },
+   "policy": {
+    "priority": 1
+   }
+  }
+ ],
+ "cart": [
+  [
+   "w",
+   "w",
+   150,
+   2
+  ]
+ ],
+ "total": 198,
+ "applied": "P99\u00d72"
+}

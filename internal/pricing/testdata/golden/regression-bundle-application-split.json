@@ -1,0 +1,186 @@
+{
+ "why": "Oracle seed 42701 (opt.unitclass): units of one slot in different bundle applications get different shares of the saving, so a unit class must split at application boundaries.",
+ "rules": [
+  {
+   "id": "R0",
+   "pattern": [
+    {
+     "slot": "p",
+     "select": {
+      "tags": {
+       "any": [
+        "new"
+       ]
+      }
+     },
+     "qty": 1,
+     "role": "target",
+     "pick": "any"
+    },
+    {
+     "slot": "q",
+     "select": {
+      "tags": {
+       "any": [
+        "new"
+       ]
+      }
+     },
+     "qty": 1,
+     "role": "target",
+     "pick": "any"
+    }
+   ],
+   "benefit": {
+    "type": "bundle_price",
+    "amount": 100
+   },
+   "policy": {
+    "priority": 2
+   }
+  },
+  {
+   "id": "R1",
+   "pattern": [
+    {
+     "slot": "p",
+     "select": {
+      "tags": {
+       "any": [
+        "new"
+       ]
+      }
+     },
+     "qty": 1,
+     "role": "target",
+     "pick": "any"
+    },
+    {
+     "slot": "q",
+     "select": {
+      "category": {
+       "in": [
+        "b"
+       ]
+      }
+     },
+     "qty": 1,
+     "role": "target",
+     "pick": "most_expensive"
+    }
+   ],
+   "benefit": {
+    "type": "bundle_price",
+    "amount": 400
+   },
+   "policy": {
+    "priority": 1,
+    "stackable": true,
+    "repeat": {
+     "max": 2
+    }
+   }
+  },
+  {
+   "id": "R2",
+   "pattern": [
+    {
+     "slot": "t",
+     "select": {
+      "category": {
+       "in": [
+        "c"
+       ]
+      }
+     },
+     "qty": 1,
+     "role": "target",
+     "pick": "most_expensive"
+    }
+   ],
+   "benefit": {
+    "type": "percent_off",
+    "slot": "t",
+    "basis_points": 1000
+   },
+   "policy": {
+    "priority": 0
+   }
+  },
+  {
+   "id": "R3",
+   "pattern": [
+    {
+     "slot": "p",
+     "select": {
+      "category": {
+       "in": [
+        "b"
+       ]
+      }
+     },
+     "qty": 1,
+     "role": "target",
+     "pick": "any"
+    },
+    {
+     "slot": "q",
+     "select": {
+      "brand": {
+       "in": [
+        "x"
+       ]
+      }
+     },
+     "qty": 1,
+     "role": "target",
+     "pick": "any"
+    }
+   ],
+   "benefit": {
+    "type": "bundle_price",
+    "amount": 100
+   },
+   "policy": {
+    "priority": 1,
+    "stackable": true,
+    "exclusivity_group": "g1"
+   }
+  }
+ ],
+ "cart": [
+  [
+   "b1",
+   "b",
+   1000,
+   3,
+   "x",
+   [
+    "hot",
+    "new"
+   ]
+  ],
+  [
+   "b2",
+   "b",
+   150,
+   1,
+   "y",
+   [
+    "new"
+   ]
+  ],
+  [
+   "b2",
+   "b",
+   500,
+   2,
+   "y",
+   [
+    "new"
+   ]
+  ]
+ ],
+ "total": 210,
+ "applied": "R0\u00d72 R1\u00d72 R3"
+}

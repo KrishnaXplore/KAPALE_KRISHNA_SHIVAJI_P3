@@ -1,0 +1,86 @@
+{
+ "why": "Phase 2 \u00a74: a $5 item discount keeps the $95 threshold for $30 off ($65); the $10 discount misses it ($90).",
+ "rules": [
+  {
+   "id": "OFF10",
+   "pattern": [
+    {
+     "slot": "i",
+     "select": {
+      "sku": {
+       "in": [
+        "a"
+       ]
+      }
+     },
+     "qty": 1,
+     "role": "target",
+     "pick": "any"
+    }
+   ],
+   "benefit": {
+    "type": "amount_off",
+    "slot": "i",
+    "amount": 1000
+   },
+   "policy": {
+    "priority": 9
+   }
+  },
+  {
+   "id": "OFF5",
+   "pattern": [
+    {
+     "slot": "i",
+     "select": {
+      "sku": {
+       "in": [
+        "a"
+       ]
+      }
+     },
+     "qty": 1,
+     "role": "target",
+     "pick": "any"
+    }
+   ],
+   "benefit": {
+    "type": "amount_off",
+    "slot": "i",
+    "amount": 500
+   },
+   "policy": {
+    "priority": 8
+   }
+  },
+  {
+   "id": "SPEND95",
+   "pattern": [],
+   "benefit": {
+    "type": "order_amount_off",
+    "amount": 3000
+   },
+   "policy": {
+    "priority": 1
+   },
+   "requires": {
+    "items_subtotal": {
+     "gte": 9500
+    }
+   }
+  }
+ ],
+ "cart": [
+  [
+   "a",
+   "x",
+   10000,
+   1
+  ]
+ ],
+ "total": 6500,
+ "applied": "OFF5 SPEND95",
+ "rejected": {
+  "OFF10": "worse_total"
+ }
+}

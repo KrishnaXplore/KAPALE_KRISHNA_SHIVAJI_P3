@@ -1,0 +1,78 @@
+{
+ "why": "\u00a74: an item discount lowers S below the $5-off threshold but into the $30-off band (S \u2264 90): 60 beats 95.",
+ "rules": [
+  {
+   "id": "ITEM10",
+   "pattern": [
+    {
+     "slot": "i",
+     "select": {
+      "sku": {
+       "in": [
+        "w"
+       ]
+      }
+     },
+     "qty": 1,
+     "role": "target",
+     "pick": "any"
+    }
+   ],
+   "benefit": {
+    "type": "percent_off",
+    "slot": "i",
+    "basis_points": 1000
+   },
+   "policy": {
+    "priority": 1
+   }
+  },
+  {
+   "id": "HIGH",
+   "pattern": [],
+   "benefit": {
+    "type": "order_amount_off",
+    "amount": 5
+   },
+   "policy": {
+    "priority": 0,
+    "exclusivity_group": "spend"
+   },
+   "requires": {
+    "items_subtotal": {
+     "gte": 100
+    }
+   }
+  },
+  {
+   "id": "LOW",
+   "pattern": [],
+   "benefit": {
+    "type": "order_amount_off",
+    "amount": 30
+   },
+   "policy": {
+    "priority": 0,
+    "exclusivity_group": "spend"
+   },
+   "requires": {
+    "items_subtotal": {
+     "lt": 91
+    }
+   }
+  }
+ ],
+ "cart": [
+  [
+   "w",
+   "w",
+   100,
+   1
+  ]
+ ],
+ "total": 60,
+ "applied": "ITEM10 LOW",
+ "rejected": {
+  "HIGH": "worse_total"
+ }
+}
