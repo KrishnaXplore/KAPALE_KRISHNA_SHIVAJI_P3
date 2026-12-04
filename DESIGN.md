@@ -5,8 +5,8 @@ This document is the design submission. Search, rule semantics, trace, allocatio
 
 ## 1. The hard core
 
-1. **Exact best price within 50 ms.** Stacking is weighted set packing with conflicts, and greedy is wrong ($40 vs $34). We run one exact branch-and-bound search over compiled rules. Its first answer to beat is the greedy price, and its bound never underestimates the remaining savings. Ties are never pruned, so the stated tie order holds. If the search cannot prove the optimum within 200k nodes or 35 ms, the quote **fails explicitly**; it never returns a non-optimal price.
-2. **Pricing never blocks on the database.** The *calculation* reads only in-memory inputs: all versions are compiled before a replica takes traffic, and customer facts are updated through `LISTEN/NOTIFY`. The *response* then waits for the quote's PostgreSQL insert to commit, and the p95 we report includes it.
+1. **Exact best price within 50 ms.** Stacking is weighted set packing with conflicts, and greedy is wrong ($40 vs $34). We run one exact branch-and-bound search over compiled rules. Its first answer to beat is the greedy price, and its bound never underestimates the remaining savings. Ties are never pruned, so the stated tie order holds. If the search cannot prove the optimum within 200k nodes or 35 ms, the quote **fails explicitly**; it never returns a non-optimal price. The 35 ms is a *guard* on one search; the 50 ms end-to-end p95 is a *measured target*.
+2. **Pricing never blocks on the database.** The *calculation* reads only in-memory inputs: all versions are compiled before a replica takes traffic, and customer facts are refreshed through `LISTEN/NOTIFY`. The *response* then waits for the quote's PostgreSQL insert to commit, and the p95 we report includes it.
 3. **Claim timing.** Quoting is read-only. The once-per-30-days claim is made at redeem with one atomic statement. A losing checkout commits nothing and gets a revised quote. An abandoned order never claimed anything.
 4. **No lost cent.** Order discounts are allocated rule by rule against each line's *remaining* capacity (largest remainder, ties to the last line). The split is stored per unit, and refunds read the stored split.
 5. **One version per quote.** A version becomes active only after both replicas have compiled it. New quotes are stamped with the active version; replay and redeem use the version saved on the quote.
@@ -55,7 +55,7 @@ Rule versions, quotes and allocations are **write-once**. Redemptions and visits
 
   A quote cannot mix versions, even when a publish happens mid-load.
 - **Durability.** A quote and its allocations are committed before the response is sent, so a quote ID the client has received can always be replayed.
-- **Replay** re-prices the stored cart under the stored version, `evaluated_at` and facts snapshot, never live state. It compares totals and `trace_hash`.
+- **Replay** re-prices the stored cart under the stored version, `evaluated_at` and facts snapshot, never live state. It compares totals and `trace_hash`. Replay has **no 35 ms guard**: it uses the same 200k node budget, which the original search passed and which gives the same result, plus a separate 2 s deadline. So a quote that was accepted once can always be reproduced, even under load.
 - **Quote = optimistic read.** In-memory facts may be a moment stale; redeem is the authority.
 - **Redeem = one transaction** on the quote's saved version. Locks are always taken in the same order, **visits row first, then redemption rows in `rule_id` order**, so two redeems for the same customer cannot deadlock:
   ```sql
@@ -67,7 +67,7 @@ Rule versions, quotes and allocations are **write-once**. Redemptions and visits
     WHERE redemptions.last_redeemed_at <= $now - interval '720 hours'
   RETURNING order_id;         -- no row ⇒ claim lost (also correct for a first-ever claim)
   ```
-  Then insert the order and run `NOTIFY facts_changed` with absolute values. Postgres delivers it only on commit.
+  Then insert the order and run `NOTIFY facts_changed, '<customer_id>'`. Postgres delivers it only on commit. The payload is a **refresh signal, not data**.
   - **Any claim lost ⇒ the whole transaction rolls back**; no order, claim or visit is written. **Then a second transaction stores a revised quote**, so the client can redeem or replay it. Its inputs are the original quote's **version**, **fresh facts read from Postgres** (so they include the winning claim) and a **new `evaluated_at`**. The trace shows `limit_used` (winning order, branch and time), or `outside_window` if the new time ended a promotion. The response is **409** with that quote. Redeeming it re-checks everything.
 - **Abandoned order:** nothing was claimed. After 15 minutes the quote can no longer be **redeemed**, but it stays stored and **replayable forever**. A full cancel releases the claim (if it still belongs to that order) and decrements that month's visit count. Orders already placed are not repriced. A partial refund keeps both.
 
@@ -79,14 +79,14 @@ Every row is exercised by a script in `harness/`, with the invariant checker run
 |---|---|---|
 | Replica killed mid-load | The gateway stops routing to it and retries the quote on the other replica | load report: achieved rps, failures, p95 |
 | Replica killed during `prepare` | Publish aborts; the version stays `prepared`; the old version stays active | no quote stamped with an unactivated version |
-| Replica restarts | Starts `LISTEN` **first**, then loads all versions and the facts snapshot, then applies queued notifications (absolute values, so repeats are harmless), then reports `/ready` | no missed commit; replay matches |
+| Replica restarts | Starts `LISTEN` **first**, then loads all versions and the facts snapshot, then reports `/ready`. Each notification, queued or new, makes one listener goroutine **re-read that customer's facts** from Postgres, one at a time and in order. A re-read always returns current committed state, so the cache never moves backward (snapshot says 6 visits, an old event can't set it to 5) | no missed commit; facts never regress |
 | `LISTEN` connection dropped | Replica leaves `/ready` and repeats the same steps: `LISTEN`, snapshot, apply queue | limits hold (enforced at redeem) |
 | Redeem response lost, client retries | Idempotency key returns the original result | exactly one persisted claim |
 | Postgres restarted during the race | Transactions abort; clients retry with the same key | exactly one persisted claim |
-| 200 concurrent redeems, distinct quotes and keys | The row conflict serializes them: one commits, 199 roll back with 409 | 1 committed order with the offer (= the claim row), 199 × 409, nothing written for them |
+| 200 concurrent redeems, distinct quotes and keys | The row conflict serializes them: one commits, 199 roll back with 409 | 1 committed order with the offer (= the claim row); 199 × 409, each with a stored revised quote; no orders, claims or visits for the 199 |
 | Two redeems for one customer sharing two limited rules | Fixed lock order: visits row, then rules by id | no deadlock; one wins |
 | Postgres down | Quotes return 503 (no unstored quote); redeem writes nothing | no partial order |
-| Search hits 200k nodes or 35 ms | Explicit 503 `search_budget_exceeded`, counted in the load report | 0 on golden and load carts |
+| Search hits 200k nodes or the 35 ms guard | Explicit 503 `search_budget_exceeded`, counted in the load report | 0 on golden and load carts; p95 < 50 ms is reported separately |
 | Allocation sum ≠ discount, or allocation > unit price | Quote rejected (500) and logged | checked on every quote |
 
 **Live invariants:** one claim per (customer, rule) per 720 hours; allocations sum exactly and never exceed a unit's price; one version per quote; replay matches; 1,000 identical runs give an identical trace.

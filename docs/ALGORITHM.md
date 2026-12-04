@@ -78,6 +78,10 @@ Each version compiles into an immutable `CompiledRuleSet` at publish, and at rep
    Go map iteration is never used for ordering.
 7. **Search budget:** 200k nodes **and** 35 ms of wall time, whichever comes first. If either runs out before the optimum is proven, the quote fails with `search_budget_exceeded` (HTTP 503) and is counted. It never returns a price it hasn't proved optimal. A successful answer is still fully deterministic. A time-limit failure is an error, never a different price, and the harness asserts that budget failures are 0 on golden and load carts.
 
+   **Guard vs target:** the 35 ms limit is a *guard* that stops one search from running away. The 50 ms end-to-end p95 is a *target* that k6 measures.
+
+   **Replay is exempt from the 35 ms guard.** It runs the same deterministic 200k node budget, which the original search passed, so the same answer is reached. Its only time limit is a separate 2 s deadline. A quote accepted once can therefore always be reproduced, even under load.
+
    **Expected panel question:** "Why does a till get a 503 instead of a valid greedy price flagged non-optimal?" **Answer:** the brief requires the lowest valid total, and the complaint it describes is exactly a till charging more than the app. A flagged greedy price would reproduce that bug silently. The measured count on load carts is 0, and the budget sits well above the measured p99 node count and time.
 
 **Latency argument.**
@@ -127,7 +131,7 @@ Each saving is stored **per unit**: `(line, unit, rule, amount)`. A unit's **cap
 | Publish | Replicas poll the DB · NOTIFY · gateway stamps | **Gateway stamps:** the only option with no window in which replicas price under different versions. |
 | Redemption guard | `FOR UPDATE` · SERIALIZABLE · Redis · reserve at quote · conditional upsert | **Upsert:** handles the first claim, needs no retry loop and no second store, and abandoned carts lock nothing. |
 | Losing checkout | Commit the repriced order · roll back and return a revised quote | **Roll back + 409:** the customer must accept a new total before anything commits. |
-| Customer facts | DB read per quote · in-memory + NOTIFY | **In memory:** pricing must not block on the database. |
+| Customer facts | DB read per quote · in-memory updated from NOTIFY payloads · in-memory refreshed on NOTIFY signals | **In memory, refreshed on signal:** pricing doesn't block on the database. A notification only names the customer; one listener re-reads that customer's facts in order, so an older payload can never overwrite a newer snapshot. |
 | Split | Proportional floor · largest remainder on remaining capacity | **Largest remainder on remaining capacity:** sums exactly and never over-discounts a unit. |
 
 ## 7. Verification
@@ -138,8 +142,8 @@ Each saving is stored **per unit**: `(line, unit, rule, amount)`. A unit's **cap
 - **Metamorphic:**
   - Shuffling line order doesn't change the total.
   - In a rule set **with no order-level rules**, adding an item that no rule targets raises the total by exactly its price. (With order rules, a new item can legitimately trigger a threshold.)
-- **Replay under load:** a publish mid-load, then 200 replays of old quotes.
-- **Redemption race:** 200 **distinct quotes with distinct idempotency keys**, all for the same customer and the same limited offer, redeemed concurrently across both replicas. Distinct quotes are needed so that `UNIQUE(quote_id)` and the idempotency key cannot produce the single winner by themselves; only the 720-hour guard can. Expected: exactly **one committed order whose applied rules include the offer**, and its ID matches the one claim row. 199 responses are 409 with a revised quote, with no order, claim or visit written for them. The checker queries `orders` joined with `quotes.trace`, not just `redemptions`.
+- **Replay under load:** a publish mid-load, then 200 replays of old quotes while load continues. All 200 must match; none may fail on time.
+- **Redemption race:** 200 **distinct quotes with distinct idempotency keys**, all for the same customer and the same limited offer, redeemed concurrently across both replicas. Distinct quotes are needed so that `UNIQUE(quote_id)` and the idempotency key cannot produce the single winner by themselves; only the 720-hour guard can. Expected: exactly **one committed order whose applied rules include the offer**, and its ID matches the one claim row. 199 responses are 409, each carrying a **stored** revised quote (stored on purpose, so it can be redeemed or replayed). No order, claim or visit is written for the 199. The checker queries `orders` joined with `quotes.trace`, not just `redemptions`.
 - **Chaos:** the scripts in DESIGN §5.
 - **Refunds:** concurrent and retried refunds of the same unit return its amount exactly once.
 - **Property tests (Level 3, `pgregory.net/rapid`):**
