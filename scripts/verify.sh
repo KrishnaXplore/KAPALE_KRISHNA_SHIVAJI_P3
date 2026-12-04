@@ -17,6 +17,8 @@
 # measurement rules). --set-baseline copies this run to docs/results/baseline.
 #
 # Settings (environment): COUNT=6 BENCHTIME=1s FUZZTIME=60s MAX_REGRESSION=20
+# TEST_TIMEOUT=30m (per test binary: the oracle sweeps exceed go test's
+# default 10m under -race)
 # SAVE_CORPUS=1 copies the fuzzer's new interesting inputs into
 # testdata/fuzz/<Target>, so plain `go test` replays them from then on.
 
@@ -28,6 +30,7 @@ COUNT=${COUNT:-6}
 BENCHTIME=${BENCHTIME:-1s}
 FUZZTIME=${FUZZTIME:-60s}
 MAX_REGRESSION=${MAX_REGRESSION:-20}
+TEST_TIMEOUT=${TEST_TIMEOUT:-30m}
 
 root=$(cd "$(dirname "$0")/.." && pwd)
 cd "$root"
@@ -52,7 +55,7 @@ step "environment"
   else
     echo "cpu:        $(grep -m1 'model name' /proc/cpuinfo | cut -d: -f2- | xargs), $(nproc) cores"
   fi
-  echo "settings:   COUNT=$COUNT BENCHTIME=$BENCHTIME FUZZTIME=$FUZZTIME MAX_REGRESSION=$MAX_REGRESSION%"
+  echo "settings:   COUNT=$COUNT BENCHTIME=$BENCHTIME FUZZTIME=$FUZZTIME MAX_REGRESSION=$MAX_REGRESSION% TEST_TIMEOUT=$TEST_TIMEOUT"
 } | tee "$out/env.txt"
 
 step "format, vet, schema"
@@ -65,7 +68,7 @@ step "format, vet, schema"
 } 2>&1 | tee "$out/checks.txt"
 
 step "tests (race)"
-go test -race -count=1 -v ./... > "$out/test.txt" 2>&1 || { tail -40 "$out/test.txt"; exit 1; }
+go test -race -count=1 -timeout "$TEST_TIMEOUT" -v ./... > "$out/test.txt" 2>&1 || { tail -40 "$out/test.txt"; exit 1; }
 grep -E '^(ok|FAIL|---)|no test files' "$out/test.txt" | grep -v -- '--- PASS' | tail -20 || true
 printf 'top-level tests passed: %s\n' "$(grep -c -- '^--- PASS' "$out/test.txt")"
 

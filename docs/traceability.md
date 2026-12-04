@@ -37,7 +37,7 @@ Every Aptos requirement and every review gap maps to a mechanism and the test th
 | 8 | DB constraints | database.md §1 | constraint tests bypassing app code | 4 |
 | 9 | Stale customer cache | revisions, snapshot load, reconciliation, `facts_unavailable` | dropped NOTIFY corrected by reconciliation | 5 |
 | 10 | Visit vs order | ADR 0007 | two orders → two visits | 5 |
-| 11 | Money invariants | M1–M6 (ALGORITHM §5) | `rapid` properties; invariant checker | 3, 8 |
+| 11 | Money invariants | M1–M6 (ALGORITHM §5); `pricing.CheckMoney` (M1–M4), `pricing.CheckRefunds` (M5) | M1–M5: `rapid` properties (`TestMoneyProperties`, `TestMoneyPropertiesSmall`), `CheckMoney` on every oracle and golden result; M6: `TestNoFloats` (parses the pricing source for float types and literals); invariant checker over stored data | 3, 8 |
 | 12 | Shutdown, limits, schema versioning, retention, backup | api.md, security.md §7, database.md §7 | drain test; restore drill | 6, 7 |
 | — | Stackable vs non-stackable on one unit | compatibility table (ALGORITHM §2) | one golden cart per table row | 2 |
 | — | Cheapest-free gaming | pool includes own qualifiers (ALGORITHM §3) | 100/200/300 → 100 free | 2 |

@@ -25,8 +25,16 @@ type golden struct {
 	Applied   string             `json:"applied"`
 	Rejected  map[string]string  `json:"rejected"`
 	Slots     map[string][][]int `json:"slots"`
-	Discounts []int64            `json:"discounts"` // item discount per unit
+	Discounts []int64            `json:"discounts"`       // item discount per unit
+	OrderDisc []int64            `json:"order_discounts"` // order discount per unit
+	Paid      []int64            `json:"paid"`            // paid per unit
+	Refund    *goldenRefund      `json:"refund"`          // units returned and the amount
 	Greedy    int64              `json:"greedy"`
+}
+
+type goldenRefund struct {
+	Units  [][2]int `json:"units"` // [line, pos]
+	Amount int64    `json:"amount"`
 }
 
 func loadGolden(t *testing.T, path string) (golden, pricing.Request) {
@@ -138,6 +146,25 @@ func TestGoldenCarts(t *testing.T) {
 						}
 					}
 				}
+				for u, want := range g.OrderDisc {
+					if got := res.Units[u].OrderDiscount; got != want {
+						t.Errorf("v%d: unit %d order discount %d, want %d", v, u, got, want)
+					}
+				}
+				for u, want := range g.Paid {
+					if got := res.Units[u].Paid; got != want {
+						t.Errorf("v%d: unit %d paid %d, want %d", v, u, got, want)
+					}
+				}
+				if g.Refund != nil {
+					var refs []pricing.UnitRef
+					for _, r := range g.Refund.Units {
+						refs = append(refs, pricing.UnitRef{Line: r[0], Pos: r[1]})
+					}
+					if got, err := pricing.Refund(res.Units, refs); err != nil || got != g.Refund.Amount {
+						t.Errorf("v%d: refund %d (%v), want %d", v, got, err, g.Refund.Amount)
+					}
+				}
 				if g.Greedy != 0 && res.Stats.GreedyTotal != g.Greedy {
 					t.Errorf("v%d: greedy %d, want %d", v, res.Stats.GreedyTotal, g.Greedy)
 				}
@@ -147,11 +174,13 @@ func TestGoldenCarts(t *testing.T) {
 	}
 }
 
-// checkMoney asserts the item-stage money invariants of ALGORITHM §5 that
-// Phase 2 owns (M1, M4 and the item part of M2/M3; order allocation is
-// Phase 3).
+// checkMoney asserts the money invariants M1–M4 (ALGORITHM §5) with
+// pricing.CheckMoney, plus a positive saving for every applied rule.
 func checkMoney(t *testing.T, res *pricing.Result) {
 	t.Helper()
+	if err := pricing.CheckMoney(res); err != nil {
+		t.Error(err)
+	}
 	var disc, sumApplied int64
 	for _, u := range res.Units {
 		if u.ItemDiscount < 0 || u.ItemDiscount > u.Price {

@@ -1,0 +1,81 @@
+mode,solver,sweep,value,lines,rules,matches_target,matches_per_line,units_mean,eligible_mean,apps_mean,attempts,unsupported,supported,proved,proof_rate,p95_note,stops,proved_p50_ms,proved_p95_ms,proved_p99_ms,proved_max_ms,cp_price_p50_ms,cp_vars_max,peak_heap_mib_max,cp_peak_rss_mib_max,dp_states_max,bf_frontier_max,ns_per_work_p50,ns_per_work_max
+wall-35ms,dfs-v3,lines,5,5,500,1,1.00,10.3,6.5,11,40,0,40,40,1.000,,,0.043,0.089,0.101,0.101,,,,,,,,
+wall-35ms,dfs-v2,lines,5,5,500,1,1.00,10.3,6.5,9,40,0,40,40,1.000,,,0.018,0.033,0.039,0.039,,,,,,,,
+wall-35ms,bestfirst,lines,5,5,500,1,1.00,10.3,6.5,9,40,0,40,40,1.000,,,0.017,0.030,0.038,0.038,,,,,,9,,
+wall-35ms,dp,lines,5,5,500,1,1.00,10.3,6.5,,40,0,40,40,1.000,,,0.036,0.119,0.379,0.379,,,,,103,,,
+wall-35ms,cpsat,lines,5,5,500,1,1.00,10.3,6.5,,40,0,40,40,1.000,,,6.061,11.343,295.994,295.994,1.90,49,,,,,,
+wall-35ms,dfs-v3,lines,10,10,500,1,1.04,20.9,7.5,18,40,0,40,40,1.000,,,0.064,0.096,0.111,0.111,,,,,,,,
+wall-35ms,dfs-v2,lines,10,10,500,1,1.04,20.9,7.5,23,40,0,40,40,1.000,,,0.037,0.070,0.090,0.090,,,,,,,,
+wall-35ms,bestfirst,lines,10,10,500,1,1.04,20.9,7.5,22,40,0,40,40,1.000,,,0.034,0.065,0.079,0.079,,,,,,57,,
+wall-35ms,dp,lines,10,10,500,1,1.04,20.9,7.5,,40,0,40,40,1.000,,,1.757,17.303,21.493,21.493,,,,,7276,,,
+wall-35ms,cpsat,lines,10,10,500,1,1.04,20.9,7.5,,40,0,40,35,0.875,p95 time to proof not reached within budget,deadline:1 tie_break:4,11.669,24.249,35.208,35.208,2.10,126,,,,,,
+wall-35ms,dfs-v3,lines,30,30,500,1,1.01,60.6,7.7,1311,40,0,40,40,1.000,,,0.111,4.102,6.605,6.605,,,,,,,46,107
+wall-35ms,dfs-v2,lines,30,30,500,1,1.01,60.6,7.7,1349,40,0,40,36,0.900,p95 time to proof not reached within budget,work:4,0.124,5.186,5.483,5.483,,,,,,,,
+wall-35ms,bestfirst,lines,30,30,500,1,1.01,60.6,7.7,1541,40,0,40,36,0.900,p95 time to proof not reached within budget,work:4,0.134,6.194,7.735,7.735,,,,,,17968,,
+wall-35ms,dp,lines,30,30,500,1,1.01,60.6,7.7,,40,0,40,0,0.000,p95 time to proof not reached within budget,deadline:40,,,,,,,,,2070,,,
+wall-35ms,cpsat,lines,30,30,500,1,1.01,60.6,7.7,,40,0,40,7,0.175,p95 time to proof not reached within budget,deadline:17 tie_break:16,32.161,34.984,34.984,34.984,3.34,598,,,,,,
+wall-35ms,dfs-v3,lines,60,60,500,1,1.02,121.5,7.9,807,40,0,40,32,0.800,p95 time to proof not reached within budget,work:8,0.161,2.295,2.832,2.832,,,,,,,37,150
+wall-35ms,dfs-v2,lines,60,60,500,1,1.02,121.5,7.9,2539,40,0,40,21,0.525,p95 time to proof not reached within budget,work:19,0.243,12.981,16.253,16.253,,,,,,,,
+wall-35ms,bestfirst,lines,60,60,500,1,1.02,121.5,7.9,2539,40,0,40,21,0.525,p95 time to proof not reached within budget,work:19,0.239,13.841,16.655,16.655,,,,,,35461,,
+wall-35ms,dp,lines,60,60,500,1,1.02,121.5,7.9,,40,0,40,0,0.000,p95 time to proof not reached within budget,deadline:40,,,,,,,,,10,,,
+wall-35ms,cpsat,lines,60,60,500,1,1.02,121.5,7.9,,40,0,40,0,0.000,p95 time to proof not reached within budget,deadline:20 tie_break:20,,,,,4.88,2078,,,,,,
+wall-35ms,dfs-v3,lines,100,100,500,1,1.02,200.9,7.9,34,40,0,40,24,0.600,p95 time to proof not reached within budget,work:16,0.284,0.550,0.552,0.552,,,,,,,30,135
+wall-35ms,dfs-v2,lines,100,100,500,1,1.02,200.9,7.9,593,40,0,40,11,0.275,p95 time to proof not reached within budget,work:29,0.406,9.365,9.365,9.365,,,,,,,,
+wall-35ms,bestfirst,lines,100,100,500,1,1.02,200.9,7.9,593,40,0,40,11,0.275,p95 time to proof not reached within budget,deadline:1 work:28,0.403,11.052,11.052,11.052,,,,,,28267,,
+wall-35ms,dp,lines,100,100,500,1,1.02,200.9,7.9,,40,0,40,0,0.000,p95 time to proof not reached within budget,deadline:40,,,,,,,,,,,,
+wall-35ms,cpsat,lines,100,100,500,1,1.02,200.9,7.9,,40,0,40,0,0.000,p95 time to proof not reached within budget,deadline:20 tie_break:20,,,,,7.20,5556,,,,,,
+wall-35ms,dfs-v3,rules,50,30,50,1,1.01,60.6,7.7,1311,40,0,40,40,1.000,,,0.100,3.654,6.335,6.335,,,,,,,41,131
+wall-35ms,dfs-v2,rules,50,30,50,1,1.01,60.6,7.7,1349,40,0,40,36,0.900,p95 time to proof not reached within budget,work:4,0.129,4.067,6.618,6.618,,,,,,,,
+wall-35ms,bestfirst,rules,50,30,50,1,1.01,60.6,7.7,1541,40,0,40,36,0.900,p95 time to proof not reached within budget,work:4,0.135,3.791,4.616,4.616,,,,,,17991,,
+wall-35ms,dp,rules,50,30,50,1,1.01,60.6,7.7,,40,0,40,0,0.000,p95 time to proof not reached within budget,deadline:40,,,,,,,,,2075,,,
+wall-35ms,cpsat,rules,50,30,50,1,1.01,60.6,7.7,,40,0,40,6,0.150,p95 time to proof not reached within budget,deadline:18 tie_break:16,31.026,33.065,33.065,33.065,3.34,598,,,,,,
+wall-35ms,dfs-v3,rules,200,30,200,1,1.01,60.6,7.7,1311,40,0,40,40,1.000,,,0.109,4.522,7.995,7.995,,,,,,,49,108
+wall-35ms,dfs-v2,rules,200,30,200,1,1.01,60.6,7.7,1349,40,0,40,36,0.900,p95 time to proof not reached within budget,work:4,0.129,4.201,5.152,5.152,,,,,,,,
+wall-35ms,bestfirst,rules,200,30,200,1,1.01,60.6,7.7,1541,40,0,40,36,0.900,p95 time to proof not reached within budget,work:4,0.136,3.253,4.773,4.773,,,,,,17987,,
+wall-35ms,dp,rules,200,30,200,1,1.01,60.6,7.7,,40,0,40,0,0.000,p95 time to proof not reached within budget,deadline:40,,,,,,,,,1923,,,
+wall-35ms,cpsat,rules,200,30,200,1,1.01,60.6,7.7,,40,0,40,7,0.175,p95 time to proof not reached within budget,deadline:18 tie_break:15,31.485,34.973,34.973,34.973,3.20,598,,,,,,
+wall-35ms,dfs-v3,rules,500,30,500,1,1.01,60.6,7.7,1311,40,0,40,40,1.000,,,0.106,3.716,6.177,6.177,,,,,,,41,116
+wall-35ms,dfs-v2,rules,500,30,500,1,1.01,60.6,7.7,1349,40,0,40,36,0.900,p95 time to proof not reached within budget,work:4,0.132,4.143,5.186,5.186,,,,,,,,
+wall-35ms,bestfirst,rules,500,30,500,1,1.01,60.6,7.7,1541,40,0,40,36,0.900,p95 time to proof not reached within budget,work:4,0.128,3.347,4.688,4.688,,,,,,17968,,
+wall-35ms,dp,rules,500,30,500,1,1.01,60.6,7.7,,40,0,40,0,0.000,p95 time to proof not reached within budget,deadline:40,,,,,,,,,2011,,,
+wall-35ms,cpsat,rules,500,30,500,1,1.01,60.6,7.7,,40,0,40,7,0.175,p95 time to proof not reached within budget,deadline:18 tie_break:15,31.935,34.198,34.198,34.198,3.25,598,,,,,,
+wall-35ms,dfs-v3,rules,1000,30,1000,1,1.01,60.6,7.7,1311,40,0,40,40,1.000,,,0.119,3.692,6.357,6.357,,,,,,,46,137
+wall-35ms,dfs-v2,rules,1000,30,1000,1,1.01,60.6,7.7,1349,40,0,40,36,0.900,p95 time to proof not reached within budget,work:4,0.127,4.279,5.190,5.190,,,,,,,,
+wall-35ms,bestfirst,rules,1000,30,1000,1,1.01,60.6,7.7,1541,40,0,40,36,0.900,p95 time to proof not reached within budget,work:4,0.133,3.269,4.605,4.605,,,,,,17943,,
+wall-35ms,dp,rules,1000,30,1000,1,1.01,60.6,7.7,,40,0,40,0,0.000,p95 time to proof not reached within budget,deadline:40,,,,,,,,,2039,,,
+wall-35ms,cpsat,rules,1000,30,1000,1,1.01,60.6,7.7,,40,0,40,8,0.200,p95 time to proof not reached within budget,deadline:17 tie_break:15,32.050,34.883,34.883,34.883,3.35,598,,,,,,
+wall-35ms,dfs-v3,rules,2000,30,2000,1,1.01,60.6,7.7,1311,40,0,40,40,1.000,,,0.145,3.728,6.208,6.208,,,,,,,51,147
+wall-35ms,dfs-v2,rules,2000,30,2000,1,1.01,60.6,7.7,1349,40,0,40,36,0.900,p95 time to proof not reached within budget,work:4,0.138,4.128,5.294,5.294,,,,,,,,
+wall-35ms,bestfirst,rules,2000,30,2000,1,1.01,60.6,7.7,1541,40,0,40,36,0.900,p95 time to proof not reached within budget,work:4,0.147,3.305,4.681,4.681,,,,,,17914,,
+wall-35ms,dp,rules,2000,30,2000,1,1.01,60.6,7.7,,40,0,40,0,0.000,p95 time to proof not reached within budget,deadline:40,,,,,,,,,2086,,,
+wall-35ms,cpsat,rules,2000,30,2000,1,1.01,60.6,7.7,,40,0,40,6,0.150,p95 time to proof not reached within budget,deadline:18 tie_break:16,32.341,34.247,34.247,34.247,3.34,598,,,,,,
+wall-35ms,dfs-v3,matches,1,30,1000,1,1.01,60.6,7.7,1311,40,0,40,40,1.000,,,0.122,3.873,6.182,6.182,,,,,,,46,140
+wall-35ms,dfs-v2,matches,1,30,1000,1,1.01,60.6,7.7,1349,40,0,40,36,0.900,p95 time to proof not reached within budget,work:4,0.129,4.235,5.213,5.213,,,,,,,,
+wall-35ms,bestfirst,matches,1,30,1000,1,1.01,60.6,7.7,1541,40,0,40,36,0.900,p95 time to proof not reached within budget,work:4,0.142,3.807,4.804,4.804,,,,,,17943,,
+wall-35ms,dp,matches,1,30,1000,1,1.01,60.6,7.7,,40,0,40,0,0.000,p95 time to proof not reached within budget,deadline:40,,,,,,,,,2086,,,
+wall-35ms,cpsat,matches,1,30,1000,1,1.01,60.6,7.7,,40,0,40,6,0.150,p95 time to proof not reached within budget,deadline:18 tie_break:16,26.815,34.035,34.035,34.035,3.18,598,,,,,,
+wall-35ms,dfs-v3,matches,3,30,1000,3,2.95,60.6,18.9,5421,40,0,40,13,0.325,p95 time to proof not reached within budget,work:27,1.402,4.638,4.638,4.638,,,,,,,32,136
+wall-35ms,dfs-v2,matches,3,30,1000,3,2.95,60.6,18.9,,40,0,40,0,0.000,p95 time to proof not reached within budget,work:40,,,,,,,,,,,,
+wall-35ms,bestfirst,matches,3,30,1000,3,2.95,60.6,18.9,22461,40,0,40,1,0.025,p95 time to proof not reached within budget,work:39,6.811,6.811,6.811,6.811,,,,,,22449,,
+wall-35ms,dp,matches,3,30,1000,3,2.95,60.6,18.9,,40,0,40,0,0.000,p95 time to proof not reached within budget,deadline:40,,,,,,,,,1945,,,
+wall-35ms,cpsat,matches,3,30,1000,3,2.95,60.6,18.9,,40,0,40,0,0.000,p95 time to proof not reached within budget,deadline:35 tie_break:5,,,,,11.43,1262,,,,,,
+wall-35ms,dfs-v3,matches,10,30,1000,10,9.10,60.6,57.1,,40,0,40,0,0.000,p95 time to proof not reached within budget,work:40,,,,,,,,,,,29,48
+wall-35ms,dfs-v2,matches,10,30,1000,10,9.10,60.6,57.1,,40,0,40,0,0.000,p95 time to proof not reached within budget,work:40,,,,,,,,,,,,
+wall-35ms,bestfirst,matches,10,30,1000,10,9.10,60.6,57.1,,40,0,40,0,0.000,p95 time to proof not reached within budget,work:40,,,,,,,,,,5308,,
+wall-35ms,dp,matches,10,30,1000,10,9.10,60.6,57.1,,40,0,40,0,0.000,p95 time to proof not reached within budget,deadline:40,,,,,,,,,1830,,,
+wall-35ms,cpsat,matches,10,30,1000,10,9.10,60.6,57.1,,40,0,40,0,0.000,p95 time to proof not reached within budget,deadline:40,,,,,,4604,,,,,,
+wall-35ms,dfs-v3,matches,20,30,1000,20,18.44,60.6,112.3,,40,0,40,0,0.000,p95 time to proof not reached within budget,work:40,,,,,,,,,,,32,41
+wall-35ms,dfs-v2,matches,20,30,1000,20,18.44,60.6,112.3,,40,0,40,0,0.000,p95 time to proof not reached within budget,work:40,,,,,,,,,,,,
+wall-35ms,bestfirst,matches,20,30,1000,20,18.44,60.6,112.3,,40,0,40,0,0.000,p95 time to proof not reached within budget,work:40,,,,,,,,,,2174,,
+wall-35ms,dp,matches,20,30,1000,20,18.44,60.6,112.3,,40,0,40,0,0.000,p95 time to proof not reached within budget,deadline:40,,,,,,,,,1852,,,
+wall-35ms,cpsat,matches,20,30,1000,20,18.44,60.6,112.3,,40,0,40,0,0.000,p95 time to proof not reached within budget,deadline:40,,,,,,25997,,,,,,
+wall-35ms,dfs-v3,fixture,dense,30,500,10,8.58,59.4,57.9,,40,0,40,0,0.000,p95 time to proof not reached within budget,work:40,,,,,,,,,,,28,38
+wall-35ms,dfs-v2,fixture,dense,30,500,10,8.58,59.4,57.9,,40,0,40,0,0.000,p95 time to proof not reached within budget,work:40,,,,,,,,,,,,
+wall-35ms,bestfirst,fixture,dense,30,500,10,8.58,59.4,57.9,,40,0,40,0,0.000,p95 time to proof not reached within budget,work:40,,,,,,,,,,5012,,
+wall-35ms,dp,fixture,dense,30,500,10,8.58,59.4,57.9,,40,0,40,0,0.000,p95 time to proof not reached within budget,deadline:40,,,,,,,,,1544,,,
+wall-35ms,cpsat,fixture,dense,30,500,10,8.58,59.4,57.9,,40,0,40,0,0.000,p95 time to proof not reached within budget,deadline:40,,,,,,2414,,,,,,
+wall-35ms,dfs-v3,fixture,adversarial,30,500,6,5.65,137.5,39.4,,40,0,40,0,0.000,p95 time to proof not reached within budget,work:40,,,,,,,,,,,30,88
+wall-35ms,dfs-v2,fixture,adversarial,30,500,6,5.65,137.5,39.4,,40,0,40,0,0.000,p95 time to proof not reached within budget,work:40,,,,,,,,,,,,
+wall-35ms,bestfirst,fixture,adversarial,30,500,6,5.65,137.5,39.4,,40,0,40,0,0.000,p95 time to proof not reached within budget,work:40,,,,,,,,,,7200,,
+wall-35ms,dp,fixture,adversarial,30,500,6,5.65,137.5,39.4,,40,0,40,0,0.000,p95 time to proof not reached within budget,deadline:40,,,,,,,,,132,,,
+wall-35ms,cpsat,fixture,adversarial,30,500,6,5.65,137.5,39.4,,40,0,40,0,0.000,p95 time to proof not reached within budget,deadline:40,,,,,,2646,,,,,,

@@ -25,7 +25,7 @@ func Price(req Request, opt Options) (*Result, error) {
 	if s.m.err != nil {
 		return nil, s.m.err
 	}
-	return s.result(opt), nil
+	return s.result(opt)
 }
 
 // Greedy returns the greedy incumbent alone: rules in level order, each
@@ -36,7 +36,7 @@ func Greedy(req Request, opt Options) (*Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	return s.result(opt), nil
+	return s.result(opt)
 }
 
 // prepare runs retrieval, stage 1 and the greedy incumbent.
@@ -90,8 +90,9 @@ func (s *search) evidence(c *cand) bool {
 }
 
 // result settles the winner from scratch (independently of the search
-// state) and reports it with the rejection reasons.
-func (s *search) result(opt Options) *Result {
+// state) and reports it with the rejection reasons. A settled total that
+// differs from the search's winning total is an ErrMoney invariant error.
+func (s *search) result(opt Options) (*Result, error) {
 	p := s.p
 	w := &s.inc
 	res := &Result{Gross: p.gross, SearchVersion: opt.version(), WorkBudget: s.m.budget}
@@ -126,16 +127,25 @@ func (s *search) result(opt Options) *Result {
 
 	// Settle in evaluation order: ns rules on gross, stackable rules in tie
 	// order on remaining balances, then order rules in tie order on S.
+	// Item rules record each unit's discount (the undo log), which becomes
+	// the unit's allocation for that rule.
 	copy(s.bal, p.price)
 	saving := make(map[*cand]int64, len(w.chosen))
 	for _, st := range []bool{false, true} {
 		for i := range items {
 			if (items[i].c.kind == kindST) == st {
-				v := s.discount(items[i].c, &items[i].dec, false)
-				saving[items[i].c] = v
+				it := &items[i]
+				v := s.discount(it.c, &it.dec, true)
+				for k, u := range it.dec.undoU {
+					res.Units[u].addDiscount(it.c.id, it.dec.undoV[k])
+				}
+				saving[it.c] = v
 				res.ItemSavings += v
 			}
 		}
+	}
+	for u := range res.Units {
+		res.Units[u].ItemDiscount = p.price[u] - s.bal[u]
 	}
 	res.ItemSubtotal = p.gross - res.ItemSavings
 	payable := res.ItemSubtotal
@@ -145,14 +155,16 @@ func (s *search) result(opt Options) *Result {
 			saving[c] = v
 			payable -= v
 			res.OrderSavings += v
+			s.allocateOrder(res, c.id, v)
 		}
 	}
 	res.Total = payable
 	if res.Total != w.total {
-		panic(fmt.Sprintf("pricing: settlement %d differs from search total %d", res.Total, w.total))
+		return nil, moneyErr("settled total %d differs from the search's winning total %d", res.Total, w.total)
 	}
 	for u := range res.Units {
-		res.Units[u].ItemDiscount = p.price[u] - s.bal[u]
+		x := &res.Units[u]
+		x.Paid = x.Price - x.ItemDiscount - x.OrderDiscount
 	}
 
 	dec := map[*cand]*decision{}
@@ -200,5 +212,5 @@ func (s *search) result(opt Options) *Result {
 	}
 	p.stats.Work = s.m.work
 	res.Stats = p.stats
-	return res
+	return res, nil
 }

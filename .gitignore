@@ -5,3 +5,6 @@
 *.prof
 coverage.*
 .env
+
+# harness tool environments (CP-SAT venv)
+/.cache/

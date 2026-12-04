@@ -141,12 +141,23 @@ const (
 	ReasonNotSelected     = "not_selected"
 )
 
-// Unit is one cart unit in the winner.
+// Unit is one cart unit in the winner, with its stored allocation:
+// Paid = Price − ItemDiscount − OrderDiscount, and Discounts itemises the
+// same amount by rule in evaluation order (ALGORITHM §5).
 type Unit struct {
-	Line, Pos    int
-	Price        int64
-	ItemDiscount int64 // non-stackable and stackable item discounts
-	Roles        []UnitRole
+	Line, Pos     int
+	Price         int64
+	ItemDiscount  int64 // non-stackable and stackable item discounts
+	OrderDiscount int64 // this unit's share of the order savings
+	Paid          int64
+	Discounts     []UnitDiscount // positive amounts only, evaluation order
+	Roles         []UnitRole
+}
+
+// UnitDiscount is one rule's discount on one unit.
+type UnitDiscount struct {
+	RuleID string
+	Amount int64
 }
 
 // UnitRole is one (rule, slot) the unit is placed in.

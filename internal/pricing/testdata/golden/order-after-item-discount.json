@@ -1,0 +1,13 @@
+{
+ "why": "ALGORITHM §5: order savings are spread over the lines' remaining balances after item discounts (800 and 1000 of 1800), not over gross: 10% of 1800 = 180 splits 80/100.",
+ "rules": [
+  {"id": "half", "pattern": [{"slot": "t", "select": {"sku": {"in": ["a"]}}, "qty": 1, "role": "target"}], "benefit": {"type": "percent_off", "slot": "t", "basis_points": 2000}, "policy": {"priority": 2, "stackable": true}},
+  {"id": "tenth", "pattern": [], "benefit": {"type": "order_percent_off", "basis_points": 1000}, "policy": {"priority": 1, "stackable": true}}
+ ],
+ "cart": [["a", "x", 1000, 1], ["b", "x", 1000, 1]],
+ "total": 1620,
+ "applied": "half tenth",
+ "discounts": [200, 0],
+ "order_discounts": [80, 100],
+ "paid": [720, 900]
+}

@@ -1,0 +1,5 @@
+?   	p3/harness/compare	[no test files]
+=== RUN   TestSmallCasesCompile
+--- PASS: TestSmallCasesCompile (0.43s)
+PASS
+ok  	p3/harness/generator	2.664s

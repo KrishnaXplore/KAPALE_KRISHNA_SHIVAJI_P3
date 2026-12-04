@@ -267,16 +267,24 @@ func (s *search) nsCut(d int) bool {
 	if s.m.add(len(p.ns) - d) {
 		return true
 	}
+	lb, ok := s.nsLB(d)
+	return !ok || s.boundCut(lb)
+}
+
+// nsLB is the lower bound on every completion at ns level d; ok is false
+// when a chosen rule's stage-3 range is out of reach.
+func (s *search) nsLB(d int) (lb int64, ok bool) {
+	p := s.p
 	ub := s.nsUB(d)
 	hi := p.gross - s.f
 	lo := hi - ub - p.stCap[0]
 	for i := 0; i < d; i++ {
 		if s.nsDec[i].inc && outOfReach(p.ns[i].r.Requires, lo, hi) {
-			return true
+			return 0, false
 		}
 	}
 	s.ordParams(&s.olb)
-	return s.boundCut(s.olb.lb(lo, hi))
+	return s.olb.lb(lo, hi), true
 }
 
 // nsUB bounds what the ns rules at levels d.. can still save: the smallest
@@ -465,9 +473,17 @@ func (o *ordLB) lb(lo, hi int64) int64 {
 // transition checks the final pick pools of the ns rules, now that every
 // unit's ns holder is known, and moves to the stackable stage.
 func (s *search) transition() {
+	if s.enterST() {
+		s.stLevel(0)
+	}
+}
+
+// enterST checks every chosen ns rule's pick slots against its final pool
+// and, if all hold, sets the balances the stackable stage starts from.
+func (s *search) enterST() bool {
 	p := s.p
 	if s.m.add(len(p.ns)) {
-		return
+		return false
 	}
 	for d, c := range p.ns {
 		dec := &s.nsDec[d]
@@ -476,7 +492,7 @@ func (s *search) transition() {
 		}
 		for j := range c.slots {
 			if c.slots[j].pick != rules.PickAny && len(dec.slots[j]) > 0 && !s.nsPoolValid(c, d, j) {
-				return
+				return false
 			}
 		}
 	}
@@ -486,7 +502,7 @@ func (s *search) transition() {
 			s.discount(c, &s.nsDec[d], false)
 		}
 	}
-	s.stLevel(0)
+	return true
 }
 
 func (s *search) stLevel(e int) {
@@ -500,20 +516,8 @@ func (s *search) stLevel(e int) {
 	}
 	s.stats.Nodes++
 	if !s.greedy {
-		hi := p.gross - s.f - s.stSave
-		lo := hi - p.stCap[e]
-		for d := range p.ns {
-			if s.nsDec[d].inc && outOfReach(p.ns[d].r.Requires, lo, hi) {
-				return
-			}
-		}
-		for i := 0; i < e; i++ {
-			if s.stDec[i].inc && outOfReach(p.st[i].r.Requires, lo, hi) {
-				return
-			}
-		}
-		s.ordParams(&s.olb)
-		if s.boundCut(s.olb.lb(lo, hi)) {
+		lb, ok := s.stLB(e)
+		if !ok || s.boundCut(lb) {
 			return
 		}
 	}
@@ -532,6 +536,26 @@ func (s *search) stLevel(e int) {
 		return
 	}
 	s.stLevel(e + 1)
+}
+
+// stLB is the lower bound on every completion at stackable level e; ok is
+// false when a chosen rule's stage-3 range is out of reach.
+func (s *search) stLB(e int) (lb int64, ok bool) {
+	p := s.p
+	hi := p.gross - s.f - s.stSave
+	lo := hi - p.stCap[e]
+	for d := range p.ns {
+		if s.nsDec[d].inc && outOfReach(p.ns[d].r.Requires, lo, hi) {
+			return 0, false
+		}
+	}
+	for i := 0; i < e; i++ {
+		if s.stDec[i].inc && outOfReach(p.st[i].r.Requires, lo, hi) {
+			return 0, false
+		}
+	}
+	s.ordParams(&s.olb)
+	return s.olb.lb(lo, hi), true
 }
 
 // itemsDone fixes the item subtotal S, checks every chosen item rule's
@@ -745,21 +769,25 @@ func (s *search) split(c *cand, dec *decision) {
 	}
 	dec.bset = dec.bset[:0]
 	set := func(u int) {
-		if !s.boundary[u] {
+		if u < len(s.boundary) && !s.boundary[u] {
 			s.boundary[u] = true
 			dec.bset = append(dec.bset, u)
 		}
 	}
+	// A slot's units in one run form one contiguous segment, so a boundary
+	// after each unit whose successor is not in the same slot is exactly a
+	// boundary at every segment end (the next line's first unit is always
+	// a boundary already). Derived from the chosen units alone, so a
+	// replayed decision (bestfirst.go) splits the same way.
 	for j := range c.slots {
-		for i, rn := range dec.runs[j] {
-			if t := dec.take[j][i]; t > 0 {
-				if end := rn.first + dec.off[j][i] + t; end < rn.first+rn.n {
-					set(end)
-				}
+		units := dec.slots[j]
+		for i, u := range units {
+			if i+1 == len(units) || units[i+1] != u+1 {
+				set(u + 1)
 			}
 		}
 		if c.r.Benefit.Type == rules.BundlePrice {
-			units, q := dec.slots[j], c.slots[j].qty
+			q := c.slots[j].qty
 			for i := q; i < len(units); i += q {
 				if units[i-1] == units[i]-1 {
 					set(units[i])

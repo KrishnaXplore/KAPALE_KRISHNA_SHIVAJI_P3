@@ -158,7 +158,8 @@ type solver struct {
 	usedBuf, slotBuf []uint64
 }
 
-// Solve prices the request exactly or returns an error.
+// Solve prices the request exactly or returns an error. When a cap or the
+// deadline stops it, the returned Result carries only the Stats so far.
 func Solve(snap *rules.Snapshot, in rules.EvalInput, opt Options) (*Result, error) {
 	if opt.MaxStates <= 0 {
 		opt.MaxStates = 1_000_000
@@ -247,7 +248,7 @@ func Solve(snap *rules.Snapshot, in rules.EvalInput, opt Options) (*Result, erro
 	}
 	best := s.solve(0, &root)
 	if s.err != nil {
-		return nil, s.err
+		return &Result{Stats: s.stats}, s.err // stats of the stopped run
 	}
 	if !best.valid {
 		return nil, errors.New("dp: no valid candidate (the undiscounted cart is always valid)")

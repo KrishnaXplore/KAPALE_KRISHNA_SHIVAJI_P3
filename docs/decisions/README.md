@@ -10,3 +10,4 @@
 | [0006](0006-trusted-catalog-prices.md) | Prices come from a versioned catalog, never from the client |
 | [0007](0007-visit-is-committed-order.md) | A visit is one committed order |
 | [0008](0008-tie-break-characteristic-vector.md) | Tie-break compares chosen rules as a vector in tie order |
+| [0009](0009-production-solver.md) | Depth-first branch-and-bound with decomposition (search v3) is the production solver |

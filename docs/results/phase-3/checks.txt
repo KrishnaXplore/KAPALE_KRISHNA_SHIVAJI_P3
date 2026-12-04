@@ -1,0 +1,3 @@
+gofmt: ok
+go vet: ok
+RESULT: OK

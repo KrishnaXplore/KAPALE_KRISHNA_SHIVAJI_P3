@@ -1,0 +1,11 @@
+mode,solver,sweep,value,lines,rules,matches_target,matches_per_line,units_mean,eligible_mean,apps_mean,attempts,unsupported,supported,proved,proof_rate,p95_note,stops,proved_p50_ms,proved_p95_ms,proved_p99_ms,proved_max_ms,cp_price_p50_ms,cp_vars_max,peak_heap_mib_max,cp_peak_rss_mib_max,dp_states_max,bf_frontier_max,ns_per_work_p50,ns_per_work_max
+wall-1s,dfs-v3,matches,3,30,1000,3,2.95,60.6,18.9,481651,20,0,20,11,0.550,p95 time to proof not reached within budget,deadline:9,4.019,790.628,790.628,790.628,,,,,,,31,159
+wall-1s,cpsat,matches,3,30,1000,3,2.95,60.6,18.9,,20,0,20,3,0.150,p95 time to proof not reached within budget,deadline:17,260.679,734.004,734.004,734.004,20.97,1262,,,,,,
+wall-1s,dfs-v3,matches,10,30,1000,10,9.10,60.6,57.1,,20,0,20,0,0.000,p95 time to proof not reached within budget,deadline:20,,,,,,,,,,,24,32
+wall-1s,cpsat,matches,10,30,1000,10,9.10,60.6,57.1,,20,0,20,0,0.000,p95 time to proof not reached within budget,deadline:20,,,,,,4556,,,,,,
+wall-1s,dfs-v3,matches,20,30,1000,20,18.44,60.6,112.3,,20,0,20,0,0.000,p95 time to proof not reached within budget,deadline:20,,,,,,,,,,,30,39
+wall-1s,cpsat,matches,20,30,1000,20,18.44,60.6,112.3,,20,0,20,0,0.000,p95 time to proof not reached within budget,deadline:20,,,,,,25997,,,,,,
+wall-1s,dfs-v3,fixture,dense,30,500,10,8.58,59.4,57.9,,20,0,20,0,0.000,p95 time to proof not reached within budget,deadline:20,,,,,,,,,,,23,35
+wall-1s,cpsat,fixture,dense,30,500,10,8.58,59.4,57.9,,20,0,20,0,0.000,p95 time to proof not reached within budget,deadline:20,,,,,,2170,,,,,,
+wall-1s,dfs-v3,fixture,adversarial,30,500,6,5.65,137.5,39.4,,20,0,20,0,0.000,p95 time to proof not reached within budget,deadline:20,,,,,,,,,,,27,50
+wall-1s,cpsat,fixture,adversarial,30,500,6,5.65,137.5,39.4,,20,0,20,0,0.000,p95 time to proof not reached within budget,deadline:20,,,,,,2042,,,,,,

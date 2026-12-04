@@ -100,6 +100,9 @@ func TestMatchesOracle(t *testing.T) {
 			if got.Stats.Components > 0 {
 				decomposed[vi]++
 			}
+			if err := pricing.CheckMoney(got); err != nil {
+				t.Fatalf("seed %d %s: %v\n%s", seed, v.name, err, describe(c))
+			}
 			if g, w := winner(got), oracleWinner(want); got.Total != want.Total || g != w {
 				t.Fatalf("seed %d %s:\n got  %d %s\n want %d %s\n%s", seed, v.name, got.Total, g, want.Total, w, describe(c))
 			}
