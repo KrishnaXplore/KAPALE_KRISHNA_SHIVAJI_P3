@@ -1,0 +1,63 @@
+{
+  "rules": [
+    {
+      "id": "X",
+      "type": "bxgy",
+      "buy": {"category": "shirts", "qty": 2},
+      "get": {"sku": "cap", "qty": 1},
+      "priority": 10,
+      "exclusivity_group": "apparel",
+      "branches": ["*"],
+      "channels": ["app", "till"]
+    },
+    {
+      "id": "Y",
+      "type": "percent_off",
+      "target": {"category": "shirts"},
+      "percent": 40,
+      "priority": 5
+    },
+    {
+      "id": "cap-200-off",
+      "type": "amount_off",
+      "target": {"sku": "cap"},
+      "amount": 200,
+      "min_qty": 1,
+      "stackable": true
+    },
+    {
+      "id": "meal-deal",
+      "type": "bundle",
+      "components": [
+        {"sku": "burger", "qty": 1},
+        {"category": "drinks", "qty": 1},
+        {"sku": "fries", "qty": 1}
+      ],
+      "price": 899,
+      "window": {"from": "2026-08-01T00:00:00Z", "to": "2026-09-01T00:00:00Z"},
+      "branches": ["B04", "B09"]
+    },
+    {
+      "id": "spend-50-save-5",
+      "type": "order_threshold",
+      "min_subtotal": 5000,
+      "amount": 500,
+      "stackable": true
+    },
+    {
+      "id": "third-visit",
+      "type": "nth_visit",
+      "n": 3,
+      "percent": 10.5,
+      "exclusivity_group": "loyalty"
+    },
+    {
+      "id": "welcome-15",
+      "type": "percent_off",
+      "target": {"category": "shirts"},
+      "percent": 15,
+      "limit": {"per_customer_days": 30},
+      "channels": ["app"]
+    }
+  ]
+}
