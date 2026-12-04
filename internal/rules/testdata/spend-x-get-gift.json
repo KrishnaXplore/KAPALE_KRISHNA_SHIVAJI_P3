@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "rules": [
+    {
+      "id": "SPEND100-FREE-COOKIE",
+      "name": "Spend 100.00 on items, get the cheapest cookie free",
+      "pattern": [
+        {"slot": "gift", "select": {"tags": {"any": ["cookie"]}}, "qty": 1, "role": "target", "pick": "cheapest"}
+      ],
+      "benefit": {"type": "percent_off", "slot": "gift", "basis_points": 10000},
+      "requires": {"items_subtotal": {"gte": 10000}},
+      "policy": {"priority": 6, "repeat": {"max": 1}}
+    },
+    {
+      "id": "ESPRESSO-HAPPY-HOUR",
+      "name": "Espresso 1.50 from 22:00 to 02:00",
+      "eligibility": {"time_of_day": {"from": "22:00", "to": "02:00"}},
+      "pattern": [
+        {"slot": "cup", "select": {"attribute": {"name": "drink", "eq": "espresso"}}, "qty": 1, "role": "target"}
+      ],
+      "benefit": {"type": "unit_price", "slot": "cup", "amount": 150},
+      "policy": {"priority": 1}
+    },
+    {
+      "id": "BIG-BASKET",
+      "name": "10% off orders with 5 or more drinks",
+      "eligibility": {"cart.qty": {"select": {"category": {"in": ["drinks"]}}, "gte": 5}},
+      "benefit": {"type": "order_percent_off", "basis_points": 1000},
+      "policy": {"priority": 0, "stackable": true}
+    }
+  ]
+}

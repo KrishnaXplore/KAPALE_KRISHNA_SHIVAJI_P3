@@ -1,134 +1,189 @@
 package rules
 
 import (
-	"crypto/sha256"
-	"encoding/hex"
 	"sort"
+	"strconv"
+	"strings"
+	"time"
 )
 
-// RuleSet is an immutable compiled rule version. It is safe for concurrent
-// reads and must never be mutated after Compile returns.
-type RuleSet struct {
-	Version  int64
-	Checksum string
-
-	rules      []*Rule          // tie order: priority desc, id asc
-	byID       map[string]int   // id -> position in rules
-	bySKU      map[string][]int // ascending positions
-	byCategory map[string][]int // ascending positions
-	cartWide   []int            // order-level rules, ascending positions
+// Snapshot is one compiled, immutable rule version. It owns all of its data:
+// nothing the caller passed to Compile is retained. All methods are safe for
+// concurrent use; lookups take request-local Scratch space.
+//
+// Rules are held in tie order (priority descending, then id ascending), so
+// rule indexes, Candidates and every per-rule method use that order.
+// *Rule values returned by Rule are read-only by contract.
+type Snapshot struct {
+	checksum  string
+	canonical []byte
+	rules     []Rule
+	byID      map[string]int
+	elig      []condPlan  // nil: no eligibility tree
+	slots     [][]selPlan // by rule, by slot
+	allBranch []bool
+	allChan   []bool
+	needFacts []bool
+	ix        *index
 }
 
-// Item identifies a cart unit for candidate lookup.
-type Item struct {
-	SKU      string
-	Category string
-}
-
-// Checksum is the hex SHA-256 of the published payload. Replicas compare it
-// during prepare so both compile byte-identical input.
-func Checksum(raw []byte) string {
-	sum := sha256.Sum256(raw)
-	return hex.EncodeToString(sum[:])
-}
-
-// CompileJSON parses, validates and compiles a published payload.
-func CompileJSON(version int64, raw []byte) (*RuleSet, error) {
-	rs, err := Parse(raw)
+// Compile validates and compiles a schema-v1 rule set. On failure it
+// returns a *ParseError (malformed JSON, with location) or a
+// *ValidationError (every independent problem, capped at MaxErrors), and no
+// snapshot. History checks (retired IDs, limit_key changes) belong to
+// publish, which compares against earlier versions.
+func Compile(data []byte) (*Snapshot, error) {
+	if len(data) > MaxPayloadBytes {
+		return nil, &ValidationError{Errors: []FieldError{{
+			Path:    "",
+			Reason:  "payload is " + strconv.Itoa(len(data)) + " bytes; limit " + strconv.Itoa(MaxPayloadBytes),
+			Allowed: "at most 1 MiB",
+		}}}
+	}
+	root, err := parseJSON(data)
 	if err != nil {
 		return nil, err
 	}
-	return Compile(version, Checksum(raw), rs), nil
+	var d decoder
+	rules := d.decodeRuleSet(root)
+	if err := d.e.err(); err != nil {
+		return nil, err
+	}
+	for i := range rules {
+		normalizeRule(&rules[i])
+	}
+	sortTieOrder(rules)
+	ix, fallbackIDs := buildIndex(rules)
+	if len(fallbackIDs) > MaxFallbackRules {
+		return nil, &ValidationError{Errors: []FieldError{{
+			Path: "/rules",
+			Reason: strconv.Itoa(len(fallbackIDs)) + " rules have no safe index key; limit " +
+				strconv.Itoa(MaxFallbackRules) + ": " + listIDs(fallbackIDs, 20),
+			Allowed: "key at least one slot by sku, category, brand, tags or attribute",
+		}}}
+	}
+	canonical, sum := canonicalRuleSet(rules)
+	s := &Snapshot{
+		checksum: sum, canonical: canonical, rules: rules, ix: ix,
+		byID:      make(map[string]int, len(rules)),
+		elig:      make([]condPlan, len(rules)),
+		slots:     make([][]selPlan, len(rules)),
+		allBranch: make([]bool, len(rules)),
+		allChan:   make([]bool, len(rules)),
+		needFacts: make([]bool, len(rules)),
+	}
+	for i := range rules {
+		r := &rules[i]
+		s.byID[r.ID] = i
+		if r.Eligibility != nil {
+			s.elig[i] = compileCond(r.Eligibility)
+		}
+		s.slots[i] = make([]selPlan, len(r.Pattern))
+		for j := range r.Pattern {
+			s.slots[i][j] = compileSel(r.Pattern[j].Selector)
+		}
+		s.allBranch[i] = len(r.Availability.Branches) == 1 && r.Availability.Branches[0] == "*"
+		s.allChan[i] = len(r.Availability.Channels) == 1 && r.Availability.Channels[0] == "*"
+		s.needFacts[i] = r.NeedsCustomerFacts()
+	}
+	return s, nil
 }
 
-// Compile builds the indexes for already-validated rules (see Parse).
-func Compile(version int64, checksum string, in []Rule) *RuleSet {
-	rules := make([]*Rule, len(in))
-	for i := range in {
-		r := in[i] // copy: the set owns its rules
-		rules[i] = &r
-	}
-	sort.Slice(rules, func(a, b int) bool { return TieLess(rules[a], rules[b]) })
-
-	rs := &RuleSet{
-		Version:    version,
-		Checksum:   checksum,
-		rules:      rules,
-		byID:       make(map[string]int, len(rules)),
-		bySKU:      map[string][]int{},
-		byCategory: map[string][]int{},
-	}
-	for pos, r := range rules {
-		rs.byID[r.ID] = pos
-		if r.Type.IsOrderLevel() {
-			rs.cartWide = append(rs.cartWide, pos)
-			continue
+func sortTieOrder(rules []Rule) {
+	sort.SliceStable(rules, func(a, b int) bool {
+		if rules[a].Policy.Priority != rules[b].Policy.Priority {
+			return rules[a].Policy.Priority > rules[b].Policy.Priority
 		}
-		for _, s := range r.Selectors() {
-			if s.SKU != "" {
-				rs.bySKU[s.SKU] = appendOnce(rs.bySKU[s.SKU], pos)
-			} else {
-				rs.byCategory[s.Category] = appendOnce(rs.byCategory[s.Category], pos)
-			}
-		}
-	}
-	return rs
+		return rules[a].ID < rules[b].ID
+	})
 }
 
-// TieLess is the stable rule order: higher priority first, then lower ID.
-func TieLess(a, b *Rule) bool {
-	if a.Priority != b.Priority {
-		return a.Priority > b.Priority
+func listIDs(ids []string, n int) string {
+	if len(ids) <= n {
+		return strings.Join(ids, ", ")
 	}
-	return a.ID < b.ID
+	return strings.Join(ids[:n], ", ") + " and " + strconv.Itoa(len(ids)-n) + " more"
 }
 
-// appendOnce appends pos unless it is already last (positions arrive ascending).
-func appendOnce(list []int, pos int) []int {
-	if n := len(list); n > 0 && list[n-1] == pos {
-		return list
-	}
-	return append(list, pos)
+// SchemaVersion is the schema the snapshot was decoded with.
+func (s *Snapshot) SchemaVersion() int { return SchemaVersion }
+
+// Checksum is "sha256:<hex>" of the canonical bytes.
+func (s *Snapshot) Checksum() string { return s.checksum }
+
+// Canonical returns a copy of the canonical RFC 8785 bytes.
+func (s *Snapshot) Canonical() []byte { return append([]byte(nil), s.canonical...) }
+
+// Len is the number of rules.
+func (s *Snapshot) Len() int { return len(s.rules) }
+
+// Rule returns rule i in tie order. Read-only.
+func (s *Snapshot) Rule(i int) *Rule { return &s.rules[i] }
+
+// Lookup returns the index of the rule with this ID.
+func (s *Snapshot) Lookup(id string) (int, bool) {
+	i, ok := s.byID[id]
+	return i, ok
 }
 
-// Len is the number of rules in the set.
-func (rs *RuleSet) Len() int { return len(rs.rules) }
+// CartWideRules and FallbackRules count the rules every lookup returns.
+func (s *Snapshot) CartWideRules() int { return s.ix.cartWide }
 
-// Rules returns all rules in tie order. Callers must not modify them.
-func (rs *RuleSet) Rules() []*Rule { return rs.rules }
+// FallbackRules counts rules with a pattern but no safe index key.
+func (s *Snapshot) FallbackRules() int { return s.ix.fallback }
 
-// ByID returns the rule with this ID.
-func (rs *RuleSet) ByID(id string) (*Rule, bool) {
-	pos, ok := rs.byID[id]
-	if !ok {
-		return nil, false
-	}
-	return rs.rules[pos], true
+// NewScratch returns lookup space sized for this snapshot.
+func (s *Snapshot) NewScratch() *Scratch {
+	return &Scratch{bits: make([]uint64, s.ix.words), out: make([]int, 0, len(s.rules))}
 }
 
-// Candidates returns, in tie order and without duplicates, every rule that
-// could affect a cart with these items: rules whose SKU or category selectors
-// (target, buy, get or bundle component) match any item, plus all cart-wide
-// rules. It does not filter by window, branch, channel or customer facts;
-// those depend on the pricing context.
-func (rs *RuleSet) Candidates(items []Item) []*Rule {
-	hit := make([]bool, len(rs.rules))
-	for _, it := range items {
-		for _, pos := range rs.bySKU[it.SKU] {
-			hit[pos] = true
-		}
-		for _, pos := range rs.byCategory[it.Category] {
-			hit[pos] = true
+// Candidates returns, in tie order, every rule that could apply to a cart
+// with these lines (a superset; see index.go). The result aliases sc and is
+// valid until sc is next used. A nil sc allocates.
+func (s *Snapshot) Candidates(lines []Line, sc *Scratch) []int {
+	if sc == nil {
+		sc = s.NewScratch()
+	}
+	return s.ix.candidates(lines, sc)
+}
+
+// SlotMatches reports whether the item matches slot j of rule i.
+func (s *Snapshot) SlotMatches(i, j int, it *Item) bool { return s.slots[i][j].match(it) }
+
+// Eligible runs stage 1 for rule i and returns Eligible or the
+// highest-precedence rejection reason.
+func (s *Snapshot) Eligible(i int, c *EvalContext) Reason {
+	r := &s.rules[i]
+	switch {
+	case c.revoked[r.ID]:
+		return ReasonRevoked
+	case !r.Enabled:
+		return ReasonDisabled
+	case !r.Availability.From.IsZero() && c.at.Before(r.Availability.From),
+		!r.Availability.To.IsZero() && !c.at.Before(r.Availability.To):
+		return ReasonOutsideWindow
+	case !s.allBranch[i] && !contains(r.Availability.Branches, c.branch),
+		!s.allChan[i] && !contains(r.Availability.Channels, c.channel):
+		return ReasonBranchOrChannel
+	case c.facts == nil && s.needFacts[i]:
+		return ReasonFactsUnavailable
+	case r.Policy.Limit != nil && limitUsed(r, c):
+		return ReasonLimitUsed
+	case s.elig[i] != nil && !s.elig[i].eval(0, c):
+		return ReasonEligibilityFalse
+	}
+	return Eligible
+}
+
+// limitUsed: at most Count committed redemptions per limit_key in the
+// trailing WindowHours; eligible again at exactly WindowHours.
+func limitUsed(r *Rule, c *EvalContext) bool {
+	window := time.Duration(r.Policy.Limit.WindowHours) * time.Hour
+	n := 0
+	for _, t := range c.facts.Redemptions[r.LimitKey] {
+		if c.at.Sub(t) < window {
+			n++
 		}
 	}
-	for _, pos := range rs.cartWide {
-		hit[pos] = true
-	}
-	out := make([]*Rule, 0, 16)
-	for pos, ok := range hit {
-		if ok {
-			out = append(out, rs.rules[pos])
-		}
-	}
-	return out
+	return n >= r.Policy.Limit.Count
 }

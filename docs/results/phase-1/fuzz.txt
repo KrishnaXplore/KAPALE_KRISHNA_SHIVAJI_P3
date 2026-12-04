@@ -1,0 +1,4 @@
+-- p3/internal/rules FuzzCompile
+fuzz: elapsed: 1m1s, execs: 8579417 (0/sec), new interesting: 4 (total: 217)
+PASS
+ok  	p3/internal/rules	61.371s

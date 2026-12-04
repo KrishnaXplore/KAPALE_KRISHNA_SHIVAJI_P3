@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"time"
 
-	"p3/internal/rules"
+	rules "p3/internal/legacy/rules6"
 )
 
 // ruleInfo is a rule that passed context filtering, with the cart lines each

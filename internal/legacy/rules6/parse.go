@@ -1,4 +1,4 @@
-package rules
+package rules6
 
 import (
 	"bytes"

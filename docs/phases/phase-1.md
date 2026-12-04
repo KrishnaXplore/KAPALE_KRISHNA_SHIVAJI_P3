@@ -4,76 +4,114 @@
 
 | Item | Value |
 |---|---|
-| Status | ☐ |
-| Result / commit | — |
+| Status | ☑ |
+| Result / commit | all acceptance met · commit added by the project owner |
 
 ## Goal and scope
 
-Build the typed, composable rule language in Go under `internal/rules`. The pipeline reads JSON, validates it, classifies conditions by evaluation stage, compiles evaluation plans, and indexes candidate rules. Successful compilation returns a complete, immutable rule set ready for publication.
+Build the typed, composable rule language in Go under `internal/rules`. Read JSON, validate it, classify conditions, compile evaluation plans, and index candidate rules. A successful compile returns a complete, immutable rule set ready for publication.
 
-Use the Phase 0 schema and semantics as the contract (`docs/ALGORITHM.md` §1–4, `docs/schema/`). Split `internal/rules` into smaller packages when the implementation has distinct responsibilities that warrant them.
-
-**Replaces the 1a prototype.** The six-type `internal/rules` API is replaced by the schema v1 model. Keep its strict decoding, error collection, half-open windows, tie order (priority ↓, id ↑) and bitset index ideas; replace its raw-bytes checksum with the canonical checksum.
+Use `docs/ALGORITHM.md` and `docs/schema/` as the Phase 0 contract. The six-type 1a prototype is replaced by the composable v1 model; carry forward its relevant tests and helpers (strict decoding, error collection, half-open windows, tie order, bitset index) and replace its raw-bytes checksum with the canonical checksum. Split `internal/rules` into smaller packages when the implementation has distinct responsibilities that warrant them.
 
 ## Deliverables
 
-### 1. Strict decoding and validation
+### 1. Strict decoding and bounded validation
 
-- Reject **duplicate keys** (Go's `encoding/json` silently keeps the last one, so decode with a token-level reader), unknown fields, trailing JSON, unsupported schema versions, and out-of-range values.
-- Keep numbers exact. Decode money as integer minor units and discounts as integer basis points, following Phase 0's number formats: integer literals only (`4000.0` and exponents rejected), RFC 3339 UTC times with `Z`, `HH:MM` for `time_of_day`.
-- Enforce payload size (≤ 1 MiB) **before** decoding. Enforce the documented limits for expression depth (6) and node count (32), selector leaves (16), rule count (2,000), slots (4), slot quantity (20) and repeats (50) **before** expensive compilation.
-- For malformed JSON, report the parse location (byte offset, line and column). For well-formed JSON, collect independent validation errors in stable order (document order, then field order) up to a cap of **100**, followed by a final `N more errors not shown` entry. Each error has the field path, what failed, and the allowed value or format. Example path: `rules[3].pattern[1].select.all[0]`.
-- Run every case in `docs/schema/invalid/` as a Go test with its expected path and reason. Retire the Python `docs/schema/check.py` once the Go tests cover the same cases, so CI needs no Python.
+- Reject duplicate keys, unknown fields, trailing JSON, invalid Unicode, unsupported schema versions, and values outside their field ranges. (Go's `encoding/json` keeps the last duplicate key and replaces invalid UTF-8 with U+FFFD, so both need explicit token-level checks.)
+- Reject invalid Unicode first. Apply NFC normalization only to fields explicitly designated by the Phase 0 schema (v1 designates only `name`, which is display text and never matched), before semantic validation and canonicalization. Apply the same policy to values those fields match against. Preserve exact identifiers and JSON keys unless the schema explicitly specifies otherwise, and reject any collisions introduced by normalization. This prevents a rule from silently matching a different SKU, tag, or attribute because the compiler changed how it represents the value.
+- Read numbers as exact tokens before conversion. Money uses integer minor units and percentages use integer basis points. Accept integer literals only. Limit JSON integers to `[-9007199254740991, 9007199254740991]` before canonicalization, with tighter limits for individual fields as defined by the schema. Use RFC 3339 UTC timestamps with `Z` and `HH:MM` for `time_of_day`.
+- Enforce the **1 MiB** payload limit before decoding. Check expression depth (**6**), nodes per expression (**32**), and leaves per selector (**16**) while reading the document. Enforce the remaining Phase 0 limits before compilation: **2,000 rules**, **4 slots per rule**, **20 units per slot**, and **50 repeats**.
+- For malformed JSON, report the parse location (byte offset, line, column). For well-formed JSON, return independent validation errors in stable document and field order, capped at **100**. Set `errors_truncated` when another error would exceed the cap. Include the field path (e.g. `rules[3].pattern[1].select.all[0]`), reason, and allowed value or format.
+- Keep a runnable JSON Schema check for the schema fixtures (`docs/schema/check.py`, or an equivalent schema validator if it is replaced). Exercise strict decoding and semantic validation separately in Go: every `docs/schema/invalid/schema-*.json` case runs through the Go decoder, and every `docs/schema/invalid/compiler-*.json` case except the history-dependent one runs as a Go test with its expected path and reason. Run history-dependent fixtures such as `compiler-limit-key-changed.json` in the publish phase.
 
-### 2. Typed conditions and stage classification
+### 2. Typed conditions and evaluation stages
 
-- Support `all`, `any`, and `not` over typed predicates, and typed selectors for SKU, category, brand, tags, attributes and price ranges.
+- Support `all`, `any`, and `not` within each permitted stage, with typed selectors over SKU, category, brand, tags, attributes, and unit price.
 - Define the minimal **item attribute model** the selectors read (SKU, category, brand, tags, attributes, unit price). Catalog versioning and publishing belong to Phase 4.
-- Enforce the v1 stages from Phase 0. Context predicates belong in `eligibility`, item and quantity matching in `pattern`, and conditions on the subtotal after item discounts in `requires`.
-- Reject cross-stage references with field-level errors. Preserve pattern slot roles, quantities and pick strategy for the pricing engine. Validate references: benefit slot exists and is a `target`, order benefits have no target slots, slot names are unique.
-- Compile conditions into flat evaluation plans and selectors into prepared matchers. Evaluation order is deterministic and independent of Go map iteration.
-- The evaluation context carries the **business timezone** for `day_of_week` and `time_of_day`, together with evaluation time, branch, channel and customer facts.
-- Stage-1 evaluation returns a **rejection reason**, not only true or false: `revoked`, `disabled`, `outside_window`, `branch_or_channel`, `facts_unavailable`, `limit_used`, `eligibility_false`, chosen by the fixed precedence in ALGORITHM §5. Revocation and customer-limit inputs are supplied by the caller.
+- Enforce Phase 0's stages. Context predicates belong in `eligibility`, item and quantity matching in `pattern`, and post-item subtotal conditions in `requires`. Reject cross-stage references with field-level errors.
+- Preserve slot roles, quantities, and pick strategy for the pricing engine. Validate unique slot names, valid benefit references to target slots, and the absence of target slots on order benefits.
+- Compile conditions into flat evaluation plans and prepare selector matchers. Evaluate `all`/`any` children in **canonical order** (ALGORITHM §1), so the checksum fully determines behaviour. Keep evaluation order independent of Go map iteration.
+- Take evaluation time, business timezone, branch, channel, customer facts, and revocation inputs from the caller. Resolve the timezone outside repeated rule evaluation.
+- Return the Stage 1 rejection reason using the fixed precedence in `docs/ALGORITHM.md` §5. Apply `facts_unavailable` according to the Phase 0 contract. Missing customer facts must never be treated as zero visits or as proof that a claim is unused.
 
-### 3. Candidate index
+### 3. Safe candidate indexing
 
-- Build inverted indexes from selector keys to rule bitsets. Combine matching bitsets with the cart-wide list and the fallback list, and return candidates in stable rule order.
-- Put rules without a safe index key in the fallback list. For example, `sku == "shirt" OR price < 1000` needs a safe lookup path for both alternatives. If the price branch has no safe index key, include the rule through the fallback list.
-- Enforce the **fallback-list cap of 100 rules per version** at compile time, with a field-level error naming the rules that caused it.
-- Document why each index key is safe (ALGORITHM §4 key rules). The index may retain extra candidates for later checks. It must retain every rule that could legally apply.
+- Build inverted indexes from selector keys to rule bitsets. Combine matches with the cart-wide and fallback lists, deduplicate rules, and return candidates in stable rule order.
+- Include a rule in the fallback list whenever a potentially matching alternative lacks a safe index key. For example, with `sku == "shirt" OR price < 1000`, a SKU index alone would miss the price alternative.
+- Enforce the Phase 0 cap of **100 fallback rules per version**. Report the affected rules in the validation error.
+- Document why each index key is safe (ALGORITHM §4 key rules). Indexed lookup may return extra candidates for later checks. It must retain every rule that could legally apply.
 
 ### 4. Canonical checksum and immutable snapshot
 
-- Apply the documented defaults and serialize using Phase 0's canonical JSON rules (RFC 8785). Sort only order-insensitive arrays (`in` lists, `all`/`any` children, rules by `id`) and preserve array order where it affects semantics. Compute SHA-256 over the canonical payload.
-- Keep the schema version with the compiled snapshot. Equivalent inputs under the canonicalization contract produce the same checksum.
-- Own the compiled data. Changes to caller-owned inputs or returned candidate lists cannot change the snapshot. Concurrent lookups may share the snapshot and use request-local scratch space.
-- Return a compiled snapshot only after validation and compilation succeed. The publish phase owns activation and checks against rule history, such as preventing reuse of retired IDs and changes to an existing `limit_key`. The Phase 0 fixture `compiler-limit-key-changed.json` therefore moves to Phase 4.
+- Apply documented defaults, serialize the normalized payload using **RFC 8785**, and compute SHA-256 over the canonical bytes. Reject out-of-range integers before serialization.
+- Sort only collections the schema declares order-independent (`in` lists, `all`/`any` children, rules by `id`). Preserve authored order when it affects evaluation, rejection reasons, or trace output (pattern slots, benefit tiers if added). Test that normalizing Boolean operands changes neither results nor rejection reasons.
+- Retain the schema version with the compiled snapshot. Equivalent inputs under the canonicalization contract must yield the same bytes and checksum.
+- Copy caller-owned inputs and keep internal indexes private. Returned candidate lists cannot alter the snapshot. Concurrent lookups share the compiled snapshot and use request-local scratch space.
+- Return the snapshot only after all validation and compilation checks pass. The publish phase owns activation and cross-version checks such as retired rule IDs and immutable `limit_key` values.
 
 ## Correctness acceptance
 
-- [ ] All six Aptos rule types, the rolling 30-day modifier, and the tiered, spend-X-get-gift, and weekday examples (`docs/schema/examples/`) compile. Fixtures assert the expected stages, selectors, and candidates.
-- [ ] At least 50 invalid-rule cases check the expected error path and reason, including every case in `docs/schema/invalid/` except the history-dependent one. Include duplicate and unknown fields, trailing JSON, numeric bounds, invalid references, complexity limits, the fallback cap, and multiple independent errors in one document (including the error cap).
-- [ ] Indexed lookup retains every candidate found by an independent full scan. Cover `OR`, negation, ranges, multi-slot patterns, cart-wide rules, and rules without safe index keys.
-- [ ] Stage-1 evaluation returns the expected reason for each rejection, and the highest-precedence reason when several apply. Cover timezone boundaries for `day_of_week` and `time_of_day`.
-- [ ] Canonicalization tests cover equivalent object key order, defaulted fields, and arrays whose order affects semantics.
-- [ ] Parser fuzzing checks for panics and verifies that accepted inputs satisfy the schema invariants and compile reproducibly after a canonical round trip.
-- [ ] Tests verify snapshot immutability and concurrent reads. `go test -race ./internal/rules/...` passes.
+- [x] The six Aptos rule types, rolling 30-day modifier, tiered offers, spend-X-get-gift, and weekday combos (`docs/schema/examples/`) compile. Fixtures verify stages, selectors, slot references, and expected candidates.
+- [x] At least 50 invalid cases verify error paths and reasons, including all Phase 0 invalid fixtures except the history-dependent one. Cover syntax, duplicate fields, invalid Unicode, number bounds, cross-stage references, invalid slots, complexity limits, fallback limits, and error truncation.
+- [x] An independent full scan confirms indexed lookup retains every potentially eligible rule. Include `OR`, negation, price ranges, multi-slot patterns, cart-wide rules, and fallback rules.
+- [x] Stage 1 tests cover each rejection reason, competing reasons, unavailable customer facts, and business-timezone boundaries.
+- [x] Canonicalization tests cover reordered object keys, defaults, NFC on designated fields only (identifiers and matched values stay byte-exact), Boolean operand order, and meaningful array order. Distinct allowed integers near the safe boundary remain distinct in canonical bytes. Integers beyond that boundary are rejected before hashing.
+- [x] Fuzz tests check parser robustness, validation invariants, and reproducible compilation after a canonical round trip.
+- [x] Tests verify snapshot immutability. `go test -race ./internal/rules/...` passes under concurrent lookups.
 
 ## Latency and execution acceptance
 
-- [ ] Prepare a 500-rule version at **p95 below 50 ms** on the reference machine. Include parsing, validation, canonicalization, checksum, compilation, and index construction.
-- [ ] For a representative 30-line cart with 500 compiled rules, candidate lookup is **p99 below 0.5 ms** with **at most two allocations per lookup**. Report fallback-heavy results separately.
-- [ ] Stage-1 eligibility evaluation makes **zero allocations per rule** when given a prepared context.
-- [ ] Record fixture composition, hardware, Go version, concurrency, and scratch-space reuse. Report `ns/op`, `B/op`, and `allocs/op` from Go benchmarks. Report p95 and p99 from per-operation latency samples.
+- [x] Full preparation of a representative **500-rule version reaches p95 below 50 ms**, including decoding, validation, canonicalization, hashing, compilation, and indexing.
+- [x] Candidate lookup for a representative **30-line cart with 500 rules reaches p99 below 0.5 ms** with **at most two allocations per lookup**.
+- [x] Stage 1 evaluation makes **zero allocations per rule** with a prepared context.
+- [x] Benchmark the supported **2,000-rule limit**, including a fixture with **100 fallback rules** and a separate cart-wide-heavy fixture. Report candidate counts and lookup latency for each.
+- [x] Record hardware, Go version, fixture composition, concurrency, sample count, and scratch-space reuse. Report `ns/op`, `B/op`, and `allocs/op` from Go benchmarks, and calculate p95 and p99 from per-operation samples.
 
 ## Phase boundary
 
-Phase 1 proves that rule definitions compile and that candidate lookup preserves every potentially eligible rule. Phase 2 verifies the final prices and winning combinations. The publication phase verifies history checks and that a failed compile leaves the active version serving.
+Phase 1 verifies rule preparation and candidate lookup. Phase 2 verifies final prices and winning combinations. The publish phase verifies history checks, activation, and continued service on the active version after a failed compile.
 
 ## Prompt
 
-Complete Phase 1 from `docs/phases/phase-1.md` using the Phase 0 contracts. Run the correctness tests, race tests, fuzzing, and benchmarks. Record the results and commit hash here and in `docs/PHASES.md`.
+Implement Phase 1 using this file and the Phase 0 contracts. Run the schema checks, correctness tests, race tests, fuzzing, and benchmarks. Record the results here and in `docs/PHASES.md`; the project owner commits and adds the commit hash.
 
 ## Result
 
-Record changed files, test and fuzz results, benchmark results with workload details, any unmet targets, and the commit hash.
+Implemented in `internal/rules` (decoder, canonical form, plans, index, stage 1). The 1a prototype moved to `internal/legacy/rules6` until Phase 2 replaces `internal/pricing`, its only user. Commit: *added by the project owner*.
+
+**Files.** `json.go` strict reader (duplicate keys, invalid UTF-8, unpaired surrogates, nesting bound, exact number literals, byte offsets) · `errors.go` JSON Pointer field errors, cap 100, `errors_truncated` · `decode.go` typed decoding, defaults, limits, stage checks, cross-references · `canon.go` RFC 8785 writer and canonical child order · `plan.go` flat plans, `EvalContext`, stage-1 reasons · `index.go` key rules with the safety argument, bitset postings, scratch · `compile.go` `Compile` and `Snapshot` · `model.go` rule and item model. Tests: `fixtures_test.go`, `invalid_test.go`, `eval_test.go`, `canon_test.go`, `index_test.go`, `fuzz_test.go`, `bench_test.go`, `testdata/spend-x-get-gift.json`. Docs: ALGORITHM §1 (compiler rules beyond the schema, NFC policy, canonical evaluation order), §4 (`tags.all` key). Dependencies: `golang.org/x/text v0.25.0` (NFC; newest release that keeps Go 1.23), `pgregory.net/rapid v1.3.0` (tests).
+
+**Checks.**
+
+| Check | Result |
+|---|---|
+| `go test -race ./...` | pass |
+| JSON Schema check (`python3 docs/schema/check.py`) | `RESULT: OK` (kept as the schema contract) |
+| Phase 0 invalid fixtures in Go | 26/26 (16 schema, 10 compiler); `compiler-limit-key-changed` deferred to Phase 4 |
+| Invalid-input cases (path + reason) | 96: 26 fixtures, 62 table cases, 8 malformed-JSON cases with line/column/offset |
+| Index ⊇ full scan (`rapid`, independent tree evaluator) | 10,000 generated rule sets and carts, no miss; compiled matcher = tree evaluator |
+| Fuzz `FuzzCompile` (no panic, typed errors, invariants, canonical round trip byte-identical) | 5 min after a 1 min run: 36.7 M executions, 203 corpus entries, no failure |
+| Allocation targets enforced as tests | lookup ≤ 2 (measured 0), stage 1 = 0 per rule |
+
+**Benchmarks.** Apple M4 (10 cores, GOMAXPROCS 10), macOS 15 (Darwin 24.6), Go 1.27.4 toolchain, module `go 1.23.0`. `go test ./internal/rules -bench . -benchtime 2s`. Single goroutine per benchmark; one `Scratch` reused per goroutine. Percentiles from per-operation samples taken after the timed loop (300 samples for prepare, 20,000 for lookup).
+
+Fixtures (generated, fixed seeds): menu catalog of 40 categories × 10 SKUs, 10 brands, 12 tags, sizes on drink categories; rules rotate through all keyed shapes (category, SKU list, buy-x-get-y, 3-slot bundle, tiers, tags + weekday lunch eligibility, attribute, price-within-category, brand + branch, customer limit + visits). Carts: 30 lines over 6 categories, 64 distinct carts.
+
+| Workload | ns/op | B/op | allocs/op | p50 | p95 | p99 | Target |
+|---|---|---|---|---|---|---|---|
+| Prepare, 500 rules (10 fallback, 20 cart-wide), 145 KB | 2,828,617 | 4,113,765 | 65,559 | 2.69 ms | **3.13 ms** | 3.98 ms | p95 < 50 ms ✓ |
+| Prepare, 2,000 rules (100 fallback, 40 cart-wide), 583 KB | 11,391,876 | 17,299,463 | 263,617 | 11.33 ms | 12.67 ms | 14.13 ms | — |
+| Prepare, 2,000 rules cart-wide-heavy (400 cart-wide, 20 fallback) | 10,815,368 | 16,169,529 | 243,911 | 10.68 ms | 11.18 ms | 11.49 ms | — |
+| Lookup, 30-line cart, 500 rules | 3,313 | 0 | **0** | 3.29 µs | 3.58 µs | **3.96 µs** | p99 < 0.5 ms, ≤ 2 allocs ✓ |
+| Lookup, 2,000 rules, 100 fallback | 5,175 | 0 | 0 | 5.21 µs | 5.63 µs | 6.25 µs | reported |
+| Lookup, 2,000 rules, cart-wide-heavy | 5,273 | 0 | 0 | 5.29 µs | 5.58 µs | 5.96 µs | reported |
+| Stage 1, 150 candidate rules, prepared context | 1,492 (9.9 ns/rule) | 0 | **0** | | | | 0 allocs/rule ✓ |
+| `NewEvalContext` (timezone, 30-line totals) | 27.6 | 0 | 0 | | | | once per request |
+
+Candidates per lookup: 189 of 500 (representative), 773 of 2,000 (100 fallback), 958 of 2,000 (cart-wide-heavy). The representative fixture is denser than ALGORITHM §4's "3–8 matching rules per cart": its brand and tag rules match about one item in ten, and 30 lines cover every brand. That makes the lookup and stage-1 figures conservative; Phase 2 benchmarks must use the same fixtures.
+
+**Raw results.** `docs/results/phase-1/` (`scripts/verify.sh phase-1 --set-baseline`, 6 runs per benchmark, 60 s fuzz), which is also the first benchmark baseline. Its 205 fuzz-corpus inputs are kept in `internal/rules/testdata/fuzz/FuzzCompile/`. The figures in the table above come from the earlier single run; the stored run agrees within noise (see `bench-summary.txt`). The first stored run exposed that percentiles were sampled once per process, so repeated runs showed zero variance; they are now sampled in every run.
+
+**Unmet targets.** None.
+
+**Notes for later phases.** `Snapshot.Rule` returns read-only pointers by contract (Go has no const); Phase 2 must not mutate them. Phase 4 runs the history fixture and owns activation. The Phase 0 commit hashes in `PHASES.md` predate the history rewrite and are stale.

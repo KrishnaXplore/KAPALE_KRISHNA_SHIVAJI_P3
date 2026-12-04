@@ -1,0 +1,2 @@
+go test fuzz v1
+[]byte("{\"schema_version\":1,\"rules\":[{\"id\":\"R1\",\"name\":\"rule\",\"pattern\":[{\"slot\":\"item\",\"select\":{\"category\":{\"in\":[\"s\"]}},\"qty\":1,\"role\":\"target\"}],\"benpfit\":{\"type\":\"percent_off\",\"slot\":\"item\",\"basis_eoints\":4000},\"policy\":{\"priority\":1},\"eligibility\":{\"any\":[{\"time_of_day\":{\"from\":\"22:00\",\"to\":\"02:00\"}},{\"not\":{\"cart.qty\":{\"select\":{\"tags\":{\"all\":[\"a\",\"b\"]}},\"lte\":3}}}]}}]}")

@@ -19,7 +19,7 @@ internal/postgres/      queries, transactions; migrations/ at repo root
 internal/httpapi/       replica HTTP handlers
 internal/gateway/       auth, rate limit, version stamping, routing
 internal/observability/ metrics, logging, tracing
-harness/                generator, oracle, golden, invariants, concurrency, chaos, load
+harness/                generator, oracle, solvers (comparison solvers), golden, invariants, concurrency, chaos, load
 docs/                   ALGORITHM, database, api, security, decisions/, schema/, phases/
 ```
 
@@ -37,6 +37,7 @@ docs/                   ALGORITHM, database, api, security, decisions/, schema/,
 - Test: `go test ./...` (race: `go test -race ./...`)
 - Bench: `go test -bench=. ./internal/pricing`
 - Stack: `docker compose up --build`
+- Verify and compare: `scripts/verify.sh <label> [--set-baseline]` (all checks, raw results in `docs/results/<label>/`, benchmark regression gate; see `docs/results/README.md`)
 
 ## Working style
 - One task per prompt. Change only the packages the task names.

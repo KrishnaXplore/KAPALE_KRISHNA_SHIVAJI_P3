@@ -1,0 +1,117 @@
+goos: darwin
+goarch: arm64
+pkg: p3/internal/rules
+cpu: Apple M4
+                                  │ docs/results/phase-1/bench.txt │
+                                  │             sec/op             │
+Prepare/500-representative-10                          2.790m ± 4%
+Prepare/2000-fallback100-10                            11.36m ± 1%
+Prepare/2000-cartwide-heavy-10                         10.87m ± 4%
+Candidates/500-representative-10                       3.267µ ± 2%
+Candidates/2000-fallback100-10                         5.193µ ± 4%
+Candidates/2000-cartwide-heavy-10                      5.267µ ± 1%
+Eligible-10                                            1.429µ ± 4%
+NewEvalContext-10                                      27.64n ± 1%
+geomean                                                32.41µ
+
+                               │ docs/results/phase-1/bench.txt │
+                               │              B/s               │
+Prepare/500-representative-10                      49.71Mi ± 4%
+Prepare/2000-fallback100-10                        48.93Mi ± 1%
+Prepare/2000-cartwide-heavy-10                     48.46Mi ± 4%
+geomean                                            49.03Mi
+
+                                  │ docs/results/phase-1/bench.txt │
+                                  │            p50-sec             │
+Prepare/500-representative-10                          2.768m ± 1%
+Prepare/2000-fallback100-10                            11.43m ± 1%
+Prepare/2000-cartwide-heavy-10                         10.75m ± 1%
+Candidates/500-representative-10                       3.250µ ± 3%
+Candidates/2000-fallback100-10                         5.167µ ± 0%
+Candidates/2000-cartwide-heavy-10                      5.271µ ± 1%
+geomean                                                176.4µ
+
+                                  │ docs/results/phase-1/bench.txt │
+                                  │            p95-sec             │
+Prepare/500-representative-10                         2.988m ± 32%
+Prepare/2000-fallback100-10                           12.56m ±  5%
+Prepare/2000-cartwide-heavy-10                        11.66m ±  5%
+Candidates/500-representative-10                      3.500µ ± 10%
+Candidates/2000-fallback100-10                        5.500µ ±  1%
+Candidates/2000-cartwide-heavy-10                     5.646µ ± 12%
+geomean                                               190.3µ
+
+                                  │ docs/results/phase-1/bench.txt │
+                                  │            p99-sec             │
+Prepare/500-representative-10                        3.109m ± 146%
+Prepare/2000-fallback100-10                          14.19m ±  13%
+Prepare/2000-cartwide-heavy-10                       12.66m ±  32%
+Candidates/500-representative-10                     4.105µ ±  11%
+Candidates/2000-fallback100-10                       6.083µ ±   5%
+Candidates/2000-cartwide-heavy-10                    6.521µ ±  16%
+geomean                                              212.1µ
+
+                                  │ docs/results/phase-1/bench.txt │
+                                  │            samples             │
+Prepare/500-representative-10                           300.0 ± 0%
+Prepare/2000-fallback100-10                             300.0 ± 0%
+Prepare/2000-cartwide-heavy-10                          300.0 ± 0%
+Candidates/500-representative-10                       20.00k ± 0%
+Candidates/2000-fallback100-10                         20.00k ± 0%
+Candidates/2000-cartwide-heavy-10                      20.00k ± 0%
+geomean                                                2.449k
+
+                                  │ docs/results/phase-1/bench.txt │
+                                  │              B/op              │
+Prepare/500-representative-10                       3.924Mi ± 0%
+Prepare/2000-fallback100-10                         16.50Mi ± 0%
+Prepare/2000-cartwide-heavy-10                      15.42Mi ± 0%
+Candidates/500-representative-10                      0.000 ± 0%
+Candidates/2000-fallback100-10                        0.000 ± 0%
+Candidates/2000-cartwide-heavy-10                     0.000 ± 0%
+Eligible-10                                           0.000 ± 0%
+NewEvalContext-10                                     0.000 ± 0%
+geomean                                                          ¹
+¹ summaries must be >0 to compute geomean
+
+                                  │ docs/results/phase-1/bench.txt │
+                                  │           allocs/op            │
+Prepare/500-representative-10                        65.56k ± 0%
+Prepare/2000-fallback100-10                          263.6k ± 0%
+Prepare/2000-cartwide-heavy-10                       243.9k ± 0%
+Candidates/500-representative-10                      0.000 ± 0%
+Candidates/2000-fallback100-10                        0.000 ± 0%
+Candidates/2000-cartwide-heavy-10                     0.000 ± 0%
+Eligible-10                                           0.000 ± 0%
+NewEvalContext-10                                     0.000 ± 0%
+geomean                                                          ¹
+¹ summaries must be >0 to compute geomean
+
+                                  │ docs/results/phase-1/bench.txt │
+                                  │         candidates/op          │
+Candidates/500-representative-10                        188.8 ± 0%
+Candidates/2000-fallback100-10                          773.4 ± 0%
+Candidates/2000-cartwide-heavy-10                       958.4 ± 0%
+geomean                                                 519.2
+
+                                  │ docs/results/phase-1/bench.txt │
+                                  │         cartwide-rules         │
+Candidates/500-representative-10                        20.00 ± 0%
+Candidates/2000-fallback100-10                          40.00 ± 0%
+Candidates/2000-cartwide-heavy-10                       400.0 ± 0%
+geomean                                                 68.40
+
+                                  │ docs/results/phase-1/bench.txt │
+                                  │         fallback-rules         │
+Candidates/500-representative-10                        10.00 ± 0%
+Candidates/2000-fallback100-10                          100.0 ± 0%
+Candidates/2000-cartwide-heavy-10                       20.00 ± 0%
+geomean                                                 27.14
+
+            │ docs/results/phase-1/bench.txt │
+            │            sec/rule            │
+Eligible-10                      9.529n ± 4%
+
+            │ docs/results/phase-1/bench.txt │
+            │            rules/op            │
+Eligible-10                       150.0 ± 0%

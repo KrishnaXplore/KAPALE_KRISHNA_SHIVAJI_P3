@@ -2,7 +2,7 @@
 
 We are building a promotion and pricing engine a retail chain could run, not a test-passing prototype. Promotions are **fully configurable** through a typed, composable rule language. Every phase must meet a correctness gate **and** a latency/execution gate before it is marked done. "It compiles" is never done.
 
-The earlier phase 1a (`internal/rules`, six fixed types) is a **prototype**. Phase 1 reuses its strict parsing, error collection, basis points, half-open windows, tie order, index and checksum.
+The earlier phase 1a (six fixed types) was a **prototype**; Phase 1 replaced it with the composable v1 language in `internal/rules`. The prototype lives in `internal/legacy/rules6` until Phase 2 replaces `internal/pricing`, its only user.
 
 ## Engineering principles (non-negotiable)
 
@@ -44,7 +44,7 @@ Targets: **200 req/s, 500 active promotions, 30-line carts, end-to-end p95 < 50 
 
 **Measurement rules**
 - Every hot-path package ships Go benchmarks reporting ns/op, B/op and allocs/op, with representative **and** adversarial (dense-overlap) cases.
-- CI compares benchmarks against a stored baseline and fails on a >20 % regression.
+- `scripts/verify.sh` stores raw results in `docs/results/<phase>/` and compares benchmarks with `benchstat` against `docs/results/baseline/`, failing on a significant regression over 20 % in time, bytes or allocations (or any increase from zero allocations). Each phase ends with a stored run and a new baseline ([docs/results/README.md](results/README.md)).
 - Latency claims come from measured p50/p95/p99, never from estimates. A missed target is reported as unmet with a profile and a fix.
 
 ## Phases
@@ -52,8 +52,8 @@ Targets: **200 req/s, 500 active promotions, 30-line carts, end-to-end p95 < 50 
 | # | Phase | Correctness gate | Latency / execution gate | Status | Result / commit |
 |---|---|---|---|---|---|
 | [0](phases/phase-0.md) | System design and contracts | Schema, invariants, optimization model, consistency, DB, API and test strategy written and reviewed | Latency budget per stage agreed; complexity limits defined | ☑ | design complete, all checks pass · `626c4a8` |
-| [1](phases/phase-1.md) | Dynamic rule language | Every Aptos rule expressible as config; invalid rules rejected with every error; conditions classified into 3 stages | Compile 500 rules < 50 ms; candidate lookup p99 < 0.5 ms; eligibility zero-alloc | ☐ | |
-| [2](phases/phase-2.md) | Pricing and optimization engine | B&B = brute-force oracle on ≥ 10,000 random carts; $34 trap; exclusivity; deterministic tie-break | Representative 30-line/500-rule cart p95 < 5 ms; adversarial cases measured; budget error explicit | ☐ | |
+| [1](phases/phase-1.md) | Dynamic rule language | Every Aptos rule expressible as config; invalid rules rejected with every error; conditions classified into 3 stages | Compile 500 rules < 50 ms; candidate lookup p99 < 0.5 ms; eligibility zero-alloc | ☑ | prepare 500 rules p95 3.1 ms; lookup p99 4.0 µs, 0 allocs; stage 1 0 allocs; 96 invalid cases; fuzz 36.7 M execs · commit: owner |
+| [2](phases/phase-2.md) | Pricing engine and algorithm comparison | B&B = brute-force oracle on ≥ 10,000 random carts; $34 trap; exclusivity; ADR 0008 tie-break; other solvers verified on what they support | Representative 30-line/500-rule cart p95 < 5 ms; dense and adversarial measured; budget error explicit; solver comparison and choice in ADR 0009 | ☐ | |
 | [3](phases/phase-3.md) | Monetary correctness | 333/333/334; refund 666; sums exact; caps hold; overflow impossible | Allocation + trace < 1 ms p99 for 30 lines; zero floats | ☐ | |
 | [4](phases/phase-4.md) | Persistence and versioning | Immutable versions; atomic activation; 200/200 replays match | Quote write p95 < 8 ms at 200 req/s; replay < 2 s | ☐ | |
 | [5](phases/phase-5.md) | Concurrency and redemption | 200 concurrent redeems → exactly 1; idempotent retries; no double refund | Redeem p95 < 30 ms uncontended; lock wait measured under contention | ☐ | |

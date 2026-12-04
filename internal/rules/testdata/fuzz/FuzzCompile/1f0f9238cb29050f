@@ -1,0 +1,2 @@
+go test fuzz v1
+[]byte("{\"schema_version\":1,\"rules\":[{\"id\":\"R1\",\"name\":\"rule\",\"pattern\":[{\"slot\":\"item\",\"select\":{\"all\":[{\"at|ribute\":{\"name\":\"n\",\"eq\":\"v\"}},{\"unit_price\":{\"gt\":5,\"lt\":9}}]},\"qty\":1,\"role\":\"target\"}],\"benefit\":{\"type\":\"percent_off\",\"slot\":\"item\",\"basis_points\":4000},\"policy\":{\"priority\":1}}]}")

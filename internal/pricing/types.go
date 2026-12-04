@@ -7,7 +7,7 @@ import (
 	"errors"
 	"time"
 
-	"p3/internal/rules"
+	rules "p3/internal/legacy/rules6"
 )
 
 // Limits that keep every intermediate sum inside int64.
