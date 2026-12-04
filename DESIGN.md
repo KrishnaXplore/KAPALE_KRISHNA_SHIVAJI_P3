@@ -1,85 +1,70 @@
-# P3 · Promotion and Pricing Engine — Design
+# P3 Promotion and Pricing Engine — Design
 
-One restaurant chain with 50 branches and online ordering. Go · PostgreSQL 16 · Docker Compose (1 gateway + 2 pricing replicas) · k6. Money is int64 minor units. Marketing publishes JSON offers at runtime. The app and the till get the same price for the same cart, rule version and customer facts.
-Details (rule semantics, search, SQL, full chaos matrix, alternatives, verification): **Appendix A**, [`docs/ALGORITHM.md`](docs/ALGORITHM.md).
+One restaurant chain, 50 branches, one currency. Go, PostgreSQL 16, Docker Compose, and k6. Marketing publishes supported JSON promotions at runtime. The app and till agree for the same priced cart, rule version, and eligibility facts. Branch and channel restrictions can change which offers qualify.
 
-## 1. The hard core
+## Architecture and API
 
-1. **Exact best price within 50 ms.** Stacking is weighted set packing with conflicts, and greedy is wrong ($40 vs $34). We run one exact branch-and-bound search with a greedy starting price. Its bound covers all remaining savings, and it keeps branches that can still win an equal-price tie. If it can't prove the optimum within its guards (200k nodes, 35 ms), it returns an explicit error, never a guessed price.
-2. **Pricing never blocks on the database.** The calculation reads only in-memory inputs: compiled rule versions and customer facts. A successful response then waits for its quote and allocations to commit, and the reported p95 includes that write.
-3. **Claim at checkout, not at quote.** Quoting changes no redemption state. Checkout claims the 720-hour offer in one transaction. An abandoned quote consumes nothing.
-4. **No lost cent.** Each rule's actual saving is stored per unit. Order discounts are split against each line's remaining balance (largest remainder, ties to the last line). Refunds read the stored amounts.
-5. **One version per quote.** The gateway activates a version only after both replicas have compiled it. Replay and checkout use the version saved on the quote.
-
-## 2. Components
-
-```
- app · till · harness                     marketing
-        │   POST /quotes, /redeem, /refunds    │  POST /rules/publish
-        └───────────────┬──────────────────────┘
-                 ┌──────▼──────┐  version authority: serializes publishes, stamps
-                 │   gateway   │  version + evaluated_at on each new quote, routes
-                 └──┬───────┬──┘  only to /ready replicas, retries on the other one
-          ┌─────────▼┐     ┌▼─────────┐  in memory: compiled rule versions,
-          │ replica A│     │ replica B│  customer facts (refreshed on NOTIFY)
-          └─────────┬┘     └┬─────────┘
-                    └───┬───┘  quote + allocations · checkout tx · LISTEN
-              ┌─────────▼─────────┐
-              │   PostgreSQL 16   │  versions, quotes, orders, claims, visits, refunds
-              └───────────────────┘
+```text
+App / till / harness          Marketing
+          │                      │
+          └───────► Gateway ◄────┘
+                  version stamp
+                    │       │
+                Replica A  Replica B
+                rules + customer facts in memory
+                    │       │
+                 PostgreSQL 16
+           versions, quotes, orders, claims,
+               visits, refunds, retries
 ```
 
-**API:** `POST /quotes` · `GET /quotes/{id}/replay` · `POST /quotes/{id}/redeem` · `POST /orders/{id}/refunds` · `POST /rules/publish`
+| Endpoint | Contract |
+|---|---|
+| `POST /quotes` | Return a quote ID, exact total, version, canonical trace, and line allocations. |
+| `GET /quotes/{id}/replay` | Recalculate from the saved inputs and verify the original total and trace. |
+| `POST /quotes/{id}/redeem` | Accept a quote or return a 409 with a revised quote and an explanation. |
+| `POST /orders/{id}/refunds` | Refund specified quantities using their original paid amounts. |
+| `POST /rules/publish` | Validate and activate a complete immutable rule version. |
 
-## 3. Data model
+Both replicas run the same [pricing algorithm](docs/ALGORITHM.md). They read compiled rules and customer snapshots from memory during calculation. A successful quote response waits for a durable audit write, which is included in end-to-end p95. Quoting creates no order, visit, or redemption claim.
+
+## Data model
 
 | Record | Key and purpose |
 |---|---|
-| `rule_versions`, `active_version` | Immutable rule JSON and checksum per version; `prepared` / `active` / `retired`. A singleton row holds the active version. Versions used by quotes are never deleted. |
-| `quotes`, `quote_allocations` | Version, engine build, priced cart, `evaluated_at`, facts snapshot, totals, stable trace and its hash, redemption expiry. Allocations keyed by (quote, line, unit, rule). Write-once. |
-| `orders` | Accepted quote (`UNIQUE`), final total, idempotency key + request fingerprint. A quote can be committed once. |
-| `customer_visits`, `redemptions` | Completed-order count per (customer, business month). Last claim per (customer, stable promotion ID), so editing an offer's terms doesn't reset history. |
-| `refunds`, `refund_units` | Refund request (key + fingerprint) and result. `PK(order, line, unit)` stops a unit being refunded twice. |
+| `rule_versions`, `active_version` | Immutable JSON, checksum, and version ID. One active pointer. Retain versions referenced by quotes. |
+| `quotes` | Write-once ID, rule and pricing semantics versions, search work budget, priced cart, branch, channel, evaluation time, customer facts, totals, trace hash, and redeem-by time. Store the trace and unit allocations with the quote in one write. |
+| `customers`, `customer_visits`, `redemptions` | One lockable row per customer. Visits keyed by customer and business-calendar month. Last claim keyed by customer and stable promotion ID, across branches and versions. |
+| `orders`, `refunds`, `refund_units` | One order per accepted quote. One refund record per refunded unit, enforced by a unique order, line, and unit key. |
+| `operations` | Unique operation scope and idempotency key, request fingerprint, and saved response for redeem and refund. Commit the result with its effects. |
 
-## 4. Consistency model
+## Consistency and recovery
 
-**Publish.** The gateway handles one publish at a time:
-1. It validates the rules and stores the version as `prepared`.
-2. Both replicas compile it and confirm its checksum.
-3. Only then does the gateway commit `active_version` and switch its pointer. That switch is the cutover for new quotes.
+**Publish.** The gateway serializes publishes. Persist a prepared version and have both replicas compile the same checksum. Commit the active pointer in PostgreSQL and then swap the gateway's admission pointer. Acknowledge publication after the swap. The gateway stamps every admitted quote with one version and evaluation time. In-flight work keeps its stamp, including during rerouting. Each replica checks that it has the stamped version before pricing. On restart or an ambiguous activation commit, resolve the durable pointer before admitting new quotes. An incomplete prepare leaves the old version active.
 
-In-flight requests keep their stamp. A failed prepare leaves the old version active. On restart the gateway reads `active_version` and waits for ready replicas.
+**Quote and replay.** Pin a single immutable rules object and one customer facts snapshot per quote. Customer facts are provisional. Each replica subscribes to PostgreSQL `LISTEN` before its initial load. A committed checkout notifies a background refresher, which reloads the affected customer from the primary. Refreshes for the same customer are serialized. On listener disconnect, withdraw readiness until resubscribed and reloaded. Replay uses the saved priced cart, time, facts, rules, and matching pricing semantics. Keep the matching evaluator available for retained quotes. Old compiled versions can be loaded from PostgreSQL on the replay path. The 15-minute checkout expiry has no effect on replay.
 
-**Quote and replay.** A quote pins version, cart, branch, channel, `evaluated_at` and customer facts. A retry on the other replica keeps the same version and time. If a write succeeded but its response was lost, an extra quote may remain; that's harmless, because quoting claims nothing. Replay re-prices the saved inputs and compares total and trace hash. It has no 35 ms guard, only the deterministic node budget and a 2 s deadline. The 15-minute expiry stops *checkout*, not replay.
+**Checkout.** Require an idempotency key. In a PostgreSQL `READ COMMITTED` transaction, serialize retries through the operation row. Ensure the customer row exists using `INSERT … ON CONFLICT DO NOTHING`. In a subsequent statement lock that row with `SELECT … FOR UPDATE`, then read visits and claims from the primary. All checkouts for that customer serialize across branches and month boundaries. Check quote expiry and reprice the pinned rule version at the current database time with fresh facts. Compare total, applied promotions, units, and allocations with the accepted quote. If the result changes, save a revised quote and a 409 response without changing visits or claims. Accepting the new quote starts a fresh checkout. Otherwise create the order, record the eligible claims, increment the visit count, and commit the response and notification together. A claim is eligible at exactly 720 elapsed hours; an abandoned quote consumes nothing. A committed retry returns the original response, and a reused key with different input is rejected.
 
-**Checkout (redeem).** One transaction on the quote's version:
-1. Lock the customer's visits row for the business month first, then claim rows in promotion-ID order. The fixed order prevents deadlocks.
-2. Re-price with the authoritative facts.
-3. Check the Nth visit and conditionally claim each limited offer (`last_redeemed_at ≤ now − 720 h`).
-4. Insert the order and increment the visit count. Everything commits together, along with `NOTIFY`.
+**Refund.** Lock the order, select unrefunded unit IDs in stable order, and refund their stored paid amounts. Commit the refund, unit records, and retry result together. A unique unit key is the database backstop against overlaps.
 
-If the decision changes or a claim is unavailable, roll back, store a revised quote built from fresh facts, and return 409 with it. Accepting the revised quote re-checks everything. A retry with the same key and fingerprint returns the saved outcome. SQL is in Appendix A §6.
+| Failure to inject in `harness/` | Expected result |
+|---|---|
+| Kill one replica during a quote or prepare | Rerouted quotes keep their stamp. A failed prepare preserves the active version. |
+| Restart the gateway around activation | Recover the durable pointer before admitting requests. A quote uses one version and replay still matches. |
+| Drop the facts listener | Withdraw and reload the replica. Checkout still enforces authoritative limits. |
+| Send 200 concurrent redeems through both replicas for one customer and offer | One promoted order commits. Losers receive revised prices with the offer rejected and create no orders, claims, or visits. |
+| Lose a write response or restart PostgreSQL mid-transaction | An incomplete checkout or refund rolls back. A committed retry returns the stored result. A quote retry may leave an extra audit record. |
+| Exhaust the pricing budget or lose quote persistence | Return an explicit error and count it in the load report. Successful quotes are proven and durable. |
 
-**Customer facts.** Each replica starts `LISTEN` *before* loading its snapshot. A notification only names a customer; one background goroutine re-reads that customer's facts in order, so the cache never moves backward. A replica whose `LISTEN` connection drops leaves `/ready` until it has reloaded. Quote facts may be slightly stale, which is why checkout re-validates.
+## Capacity, trade-offs, and build order
 
-**Refund.** The refunded amount is unit price minus that unit's stored allocations. All refund units are written in one transaction. An overlapping request can't refund a unit twice, and a retry returns the stored result.
+Replicas share no pricing-process state. A single gateway and PostgreSQL primary are availability limits for the demo. Separate concurrent quote work from publish/replay work with bounded worker and connection pools. Keep the active compiled version and in-flight versions in memory. Retain historical rules durably and load them as needed for replay. The customer cache is sized for the harness workload. Track its memory and PostgreSQL connection waits before claiming larger capacity.
 
-## 5. Failure handling
+Build and verify in this order:
 
-Each row is injected by a script in `harness/` while the invariant checker runs. The full matrix is in Appendix A §7.
+1. **Level 1.** Pure pricing with all rule types, exact search, stable trace, and golden cart tests.
+2. **Level 2.** Compose deployment, publish/replay, transactional redemption, failure tests, and a load report at 200 requests/sec with 500 rules and 30-line carts. The target is end-to-end p95 below 50 ms. If it is missed, show the profile and identify the fix.
+3. **Level 3.** Property-based money and refund tests. Draft simulation, multi-tenancy, gateway failover, rule-authoring UI, and restoring claims on cancellation are deferred.
 
-| Failure | Handling | Invariant |
-|---|---|---|
-| Replica down, or doesn't have the version | Gateway routes to the other ready replica; a recovering replica warms up before `/ready` | one version per quote |
-| Replica dies during `prepare` | Publish aborts; old version stays active | no unactivated stamp |
-| 200 concurrent checkouts, distinct quotes and keys, same customer and offer | Serialized by row locks: 1 commits; 199 roll back, each 409 with a stored revised quote | 1 promoted order; no order, claim or visit from the 199 |
-| Lost response, client retry, Postgres restart mid-transaction | Rollback; key + fingerprint returns the saved outcome | exactly one claim |
-| `LISTEN` dropped | Leave `/ready`, re-subscribe, reload | facts never regress |
-| Search guard hit, or quote write fails | Explicit error (503), counted in the load report | no unproven or unstored quote |
-| Allocation sum ≠ discount, or > unit price | Quote rejected and logged | checked on every quote |
-
-## 6. Trade-offs and what was left out
-
-- **Choices:** a single gateway coordinates activation (no failover); the quote path waits for PostgreSQL durability; all versions and test customer facts are held in memory. 35 ms and 200k nodes are *guards*; **p95 < 50 ms at 200 rps** is a separate *measured* target, and if it's missed we report the profile and the fix.
-- **Out of scope:** multi-tenancy (one deployment per retailer), new rule *types* at runtime, tax, shipping, multiple currencies, authentication, an authoring UI, restoring an offer or visit on cancel, gateway HA, and Level 3 draft simulation (we do property-based allocation tests). Search shortcuts (decomposition, memoization, dominance) wait until they are shown to preserve exact pricing and tie semantics.
-- **Residual risk:** dense, overlapping offers can still exhaust the search guard. That is an explicit, counted error, never a wrong price, and the benchmark establishes how often it happens.
+Keep the data generator, mocks, k6 script, and invariant checker in `harness/`. `docker compose up` starts the stack. The README records how to run it, measured results, known limits, and what another week would address.
