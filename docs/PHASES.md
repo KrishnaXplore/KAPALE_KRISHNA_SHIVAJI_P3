@@ -50,7 +50,7 @@ Targets: **200 req/s, 500 active promotions, 30-line carts, end-to-end p95 < 50 
 
 | # | Phase | Correctness gate | Latency / execution gate | Status | Result / commit |
 |---|---|---|---|---|---|
-| [0](phases/phase-0.md) | System design and contracts | Schema, invariants, optimization model, consistency, DB, API and test strategy written and reviewed | Latency budget per stage agreed; complexity limits defined | ☐ | first draft `4fe4cf2`; 7 open items |
+| [0](phases/phase-0.md) | System design and contracts | Schema, invariants, optimization model, consistency, DB, API and test strategy written and reviewed | Latency budget per stage agreed; complexity limits defined | ☐ | baseline `4fe4cf2`; 11 open items |
 | [1](phases/phase-1.md) | Dynamic rule language | Every Aptos rule expressible as config; invalid rules rejected with every error; conditions classified into 3 stages | Compile 500 rules < 50 ms; candidate lookup p99 < 0.5 ms; eligibility zero-alloc | ☐ | |
 | [2](phases/phase-2.md) | Pricing and optimization engine | B&B = brute-force oracle on ≥ 10,000 random carts; $34 trap; exclusivity; deterministic tie-break | Representative 30-line/500-rule cart p95 < 5 ms; adversarial cases measured; budget error explicit | ☐ | |
 | [3](phases/phase-3.md) | Monetary correctness | 333/333/334; refund 666; sums exact; caps hold; overflow impossible | Allocation + trace < 1 ms p99 for 30 lines; zero floats | ☐ | |
