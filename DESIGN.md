@@ -64,10 +64,9 @@ Rule versions, quotes and allocations are **write-once**. Redemptions and visits
     WHERE redemptions.last_redeemed_at <= $now - interval '720 hours'   -- fixed elapsed time
   RETURNING order_id;            -- no row ⇒ claim lost
   ```
-  - The same statement covers a customer's first-ever claim, where `SELECT … FOR UPDATE` would lock nothing.
-  - The same transaction increments the visit count and checks Nth-visit eligibility, then runs `NOTIFY facts_changed`. Postgres delivers the notification only when the transaction commits.
+  - Also covers a first-ever claim, where `SELECT … FOR UPDATE` would lock nothing. The same transaction increments visits, checks Nth-visit eligibility and runs `NOTIFY facts_changed`, which Postgres delivers only on commit.
   - **Any claim lost ⇒ the whole transaction rolls back.** No order, claim or visit is written. The response is **409** with a revised quote that omits the offer; its trace shows `limit_used` with the winning order, branch and time.
-  - The customer accepts by redeeming the revised quote, which re-checks every claim and Nth-visit condition from scratch.
+  - The customer accepts by redeeming the revised quote, which re-checks everything.
 - **Abandoned order:** nothing was claimed, and the quote expires (15-minute TTL). A full cancel releases the claim if it still belongs to that order; a partial refund keeps it.
 
 ## 5. Failure modes and chaos tests
@@ -80,7 +79,7 @@ Every row is exercised by a script in `harness/`, with the invariant checker run
 | Replica killed during `prepare` | Publish aborts; the version stays `prepared`; the old version stays active | no quote stamped with an unactivated version |
 | Replica restarts | Loads all versions and facts, then reports `/ready`; receives no traffic until then | replay matches |
 | Redeem response lost, client retries | Idempotency key returns the original result | exactly one persisted claim |
-| 200 concurrent redeems (distinct quotes + keys, same customer and offer), 2 replicas | The row conflict serializes them: one commits, 199 roll back with 409 | 1 claim row, 1 success, 0 orders without a claim |
+| 200 concurrent redeems, distinct quotes and keys | The row conflict serializes them: one commits, 199 roll back with 409 | 1 claim row, 1 success, 0 orders without a claim |
 | Postgres restarted during the race | Transactions abort; clients retry with the same key | exactly one persisted claim |
 | `LISTEN` connection dropped | Replica leaves `/ready`, reloads facts, rejoins | limits hold (enforced at redeem) |
 | Postgres down | Quotes return 503 (no unstored quote); redeem writes nothing | no partial order |
@@ -95,8 +94,7 @@ Every row is exercised by a script in `harness/`, with the invariant checker run
 - **New rule *types* at runtime.** Rule *data* is published live; a new type needs code.
 - Tax, shipping, multiple currencies, loyalty points, authentication, an authoring UI and a catalog service (prices come from the harness mock and are frozen into the quote).
 - **High availability for the gateway.** It is a single point of failure; production would keep the active pointer in Postgres and fail over.
-- **Memory.** All versions and all customer facts are held in memory, which is fine at demo scale. Production would page out old versions and cache facts in an LRU.
-- **Level 3 draft simulation.** We do property-based allocation tests instead.
+- **Memory:** all versions and facts in memory (fine at demo scale). **Level 3 draft simulation** (we do property tests).
 - **Search shortcuts** (decomposition, memoization, removing rules another rule always beats, LP bounds), a quote cache and an asynchronous quote insert. These are added only if profiling shows the need, and only with the brute-force check passing.
 
 **Residual risk:** the search is exponential in the worst case. The node budget turns that into a counted, explicit failure instead of a wrong price or a timeout. We measure that real carts never reach it.
