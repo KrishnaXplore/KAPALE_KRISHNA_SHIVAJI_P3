@@ -15,7 +15,7 @@ Deadline: **5 Dec 2026, 10:00**. Every phase ends with something that works, a p
 | # | Phase | Build | Done when | Time | Status | Result / commit |
 |---|---|---|---|---|---|---|
 | 0 | Fix docs | Resolve `docs/ALGORITHM.md`, merge `design` → `main`, push | `main` on GitHub has the final design | 10 min | ☑ | docs aligned, pushed · `1f83408` |
-| 1a | Rules | `internal/rules`: model for **all six rule types**, publish-time validation, compile and index | Invalid rules rejected with every error listed; every type parses and compiles | 1.5 h | ☐ |  |
+| 1a | Rules | `internal/rules`: model for **all six rule types**, publish-time validation, compile and index | Invalid rules rejected with every error listed; every type parses and compiles | 1.5 h | ☑ | 55 tests pass (race), 94.9% coverage · `887675f` |
 | 1b | Search | `internal/pricing`: greedy, brute force, branch-and-bound, tie order, **supporting every rule type** (percent, amount, bxgy, bundle, threshold, Nth visit, 30-day limit via facts) | $34 trap passes; B&B = brute force on random small carts covering every rule type. ✓ checkpoint after greedy + brute force; ✓ after B&B | 3 h | ☐ |  |
 | 1c | Money + trace | Allocation (largest remainder), trace format, reason codes | 333/333/334 and the 666 refund; allocations sum exactly; 1,000 runs give identical traces | 1.5 h | ☐ |  |
 | 1d | Golden carts | **Local regression pack:** 40 carts we write in `internal/pricing/testdata/` (8 greedy traps, all worked examples). If Aptos supplies its **official golden pack**, add a runner for it and report its results separately. | Local pack: 40/40 pass. Official pack: result reported on its own line, or "not supplied" → **Level 1 done** | 1.5 h | ☐ |  |
