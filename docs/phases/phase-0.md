@@ -6,7 +6,7 @@
 |---|---|
 | Status | ☑ Complete |
 | Previous design baseline | `4fe4cf2` |
-| Result / commit | — |
+| Result / commit | design complete, all checks pass · `626c4a8` |
 
 ## Goal and scope
 
