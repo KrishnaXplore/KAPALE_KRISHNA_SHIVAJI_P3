@@ -16,6 +16,7 @@ Durable state in PostgreSQL 16 via `pgx`, no ORM. Package: `internal/postgres` (
 - Replay from saved inputs with the saved semantics version and work budget.
 
 ## Correctness acceptance
+- History checks at publish: retired IDs cannot be reused and an existing `limit_key` cannot change, including the Phase 0 fixture `docs/schema/invalid/compiler-limit-key-changed.json` (moved here from Phase 1).
 - Catalog versions (trusted prices, ADR 0006) published like rule sets; quotes pin `catalog_version`.
 - `promotion_ids` registry (no ID reuse, immutable `limit_key`) and `revocations` table.
 - Every constraint in docs/database.md §1 tested by writing violating rows directly (bypassing app code).
