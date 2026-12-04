@@ -14,17 +14,17 @@ Deadline: **5 Dec 2026, 10:00**. Every phase ends with something that works, a p
 
 | # | Phase | Build | Done when | Time | Status | Result / commit |
 |---|---|---|---|---|---|---|
-| 0 | Fix docs | Resolve `docs/ALGORITHM.md`, merge `design` → `main`, push | `main` on GitHub has the final design | 10 min | ☑ | docs aligned, pushed · `1f83408` |
-| 1a | Rules | `internal/rules`: model for **all six rule types**, publish-time validation, compile and index | Invalid rules rejected with every error listed; every type parses and compiles | 1.5 h | ☑ | 55 tests pass (race), 94.9% coverage · `887675f` |
-| 1b | Search | `internal/pricing`: greedy, brute force, branch-and-bound, tie order, **supporting every rule type** (percent, amount, bxgy, bundle, threshold, Nth visit, 30-day limit via facts) | $34 trap passes; B&B = brute force on random small carts covering every rule type. ✓ checkpoint after greedy + brute force; ✓ after B&B | 3 h | ☐ |  |
-| 1c | Money + trace | Allocation (largest remainder), trace format, reason codes | 333/333/334 and the 666 refund; allocations sum exactly; 1,000 runs give identical traces | 1.5 h | ☐ |  |
-| 1d | Golden carts | **Local regression pack:** 40 carts we write in `internal/pricing/testdata/` (8 greedy traps, all worked examples). If Aptos supplies its **official golden pack**, add a runner for it and report its results separately. | Local pack: 40/40 pass. Official pack: result reported on its own line, or "not supplied" → **Level 1 done** | 1.5 h | ☐ |  |
-| 2a | Service | Postgres schema, replica HTTP API, quote persistence, replay, `compose.yaml`, `Dockerfile` | `docker compose up` works; quote → replay matches. ✓ checkpoint after schema + persistence; ✓ after Compose | 2.5 h | ☐ |  |
-| 2b | Gateway + publish | Version stamping, prepare/activate, readiness, retry | Publish while **concurrent quote requests** run (a Go test or script, not k6); every quote has one version | 1.5 h | ☐ |  |
-| 2c | Checkout + refunds | Customer lock, claims, 409 revised quote, idempotency, unit refunds | 200-way race: exactly 1 promoted order; no double refund | 2 h | ☐ |  |
-| 2d | Harness + load | Generator, invariant checker, k6 script, chaos scripts; **repeat the publish-mid-load test at full k6 load** | p95 reported with achieved rate and errors. If p95 ≥ 50 ms: **marked unmet**, profile captured, fix identified → **Level 2 done** either way, with an honest status | 2 h | ☐ |  |
-| 3 | Property tests *(first to cut)* | `rapid` allocation and refund properties | Pass → **Level 3 done** | 45 min | ☐ |  |
-| 4 | **Submission buffer** (final 90 min) | Clean-clone `docker compose up` check, README (run, measured results, known limits, next week), final DESIGN check, zip, send | `KapaleKrishnaShivaji_P3.zip` sent to hr.india@aptos.com | 90 min | ☐ |  |
+| [0](phases/phase-0.md) | Fix docs | Resolve `docs/ALGORITHM.md`, merge `design` → `main`, push | `main` on GitHub has the final design | 10 min | ☑ | docs aligned, pushed · `1f83408` |
+| [1a](phases/phase-1a.md) | Rules | `internal/rules`: model for **all six rule types**, publish-time validation, compile and index | Invalid rules rejected with every error listed; every type parses and compiles | 1.5 h | ☑ | 55 tests pass (race), 94.9% coverage · `887675f` |
+| [1b](phases/phase-1b.md) | Search | `internal/pricing`: greedy, brute force, branch-and-bound, tie order, **supporting every rule type** (percent, amount, bxgy, bundle, threshold, Nth visit, 30-day limit via facts) | $34 trap passes; B&B = brute force on random small carts covering every rule type. ✓ checkpoint after greedy + brute force; ✓ after B&B | 3 h | ☐ |  |
+| [1c](phases/phase-1c.md) | Money + trace | Allocation (largest remainder), trace format, reason codes | 333/333/334 and the 666 refund; allocations sum exactly; 1,000 runs give identical traces | 1.5 h | ☐ |  |
+| [1d](phases/phase-1d.md) | Golden carts | **Local regression pack:** 40 carts we write in `internal/pricing/testdata/` (8 greedy traps, all worked examples). If Aptos supplies its **official golden pack**, add a runner for it and report its results separately. | Local pack: 40/40 pass. Official pack: result reported on its own line, or "not supplied" → **Level 1 done** | 1.5 h | ☐ |  |
+| [2a](phases/phase-2a.md) | Service | Postgres schema, replica HTTP API, quote persistence, replay, `compose.yaml`, `Dockerfile` | `docker compose up` works; quote → replay matches. ✓ checkpoint after schema + persistence; ✓ after Compose | 2.5 h | ☐ |  |
+| [2b](phases/phase-2b.md) | Gateway + publish | Version stamping, prepare/activate, readiness, retry | Publish while **concurrent quote requests** run (a Go test or script, not k6); every quote has one version | 1.5 h | ☐ |  |
+| [2c](phases/phase-2c.md) | Checkout + refunds | Customer lock, claims, 409 revised quote, idempotency, unit refunds | 200-way race: exactly 1 promoted order; no double refund | 2 h | ☐ |  |
+| [2d](phases/phase-2d.md) | Harness + load | Generator, invariant checker, k6 script, chaos scripts; **repeat the publish-mid-load test at full k6 load** | p95 reported with achieved rate and errors. If p95 ≥ 50 ms: **marked unmet**, profile captured, fix identified → **Level 2 done** either way, with an honest status | 2 h | ☐ |  |
+| [3](phases/phase-3.md) | Property tests *(first to cut)* | `rapid` allocation and refund properties | Pass → **Level 3 done** | 45 min | ☐ |  |
+| [4](phases/phase-4.md) | **Submission buffer** (final 90 min) | Clean-clone `docker compose up` check, README (run, measured results, known limits, next week), final DESIGN check, zip, send | `KapaleKrishnaShivaji_P3.zip` sent to hr.india@aptos.com | 90 min | ☐ |  |
 
 Total ≈ 18 h before breaks and debugging, so it is tight. Cut in the order above rather than eating into the buffer. Sleep between 2b and 2c rather than writing the concurrency code tired.
 
@@ -41,6 +41,8 @@ Total ≈ 18 h before breaks and debugging, so it is tight. Cut in the order abo
 - **3:** Phase 3. Read docs/ALGORITHM.md §3–4. Add `pgregory.net/rapid` property tests for allocation and refunds. Commit, report briefly.
 - **4:** Phase 4. From a clean clone, run `docker compose up` and the tests. Update README.md (run commands, measured results, known limits, next week). Check that DESIGN.md matches what was built. Report briefly.
 
-After each phase: check its "Done when" yourself, tick ☑, write the test result and commit hash in **Result / commit**, and commit.
+Each phase has its own file in [`docs/phases/`](phases/) with scope, pass condition, prompt and result.
+
+After each phase: check its "Done when" yourself, tick ☑, write the test result and commit hash in **Result / commit** here and in its `docs/phases/phase-<n>.md`, and commit.
 
 Shortest prompt for any phase: **"Do Phase 1a from docs/PHASES.md."** The detailed prompts above are optional.
