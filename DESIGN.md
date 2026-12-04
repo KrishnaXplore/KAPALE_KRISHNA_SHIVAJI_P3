@@ -6,7 +6,7 @@ Search, rule semantics, trace, allocation and alternatives: [`docs/ALGORITHM.md`
 ## 1. The hard core
 
 1. **Exact best price within 50 ms.** Stacking is weighted set packing with conflicts, and greedy is wrong ($40 vs $34). We run one exact branch-and-bound search over compiled rules. Its first answer to beat is the greedy price, and its bound never underestimates the remaining savings. If the search cannot prove the optimum within its node budget, the quote **fails explicitly**; it never returns a non-optimal price.
-2. **Pricing never blocks on the database.** All rule versions are compiled in memory before a replica takes traffic. Customer facts are kept in memory and updated through `LISTEN/NOTIFY`. The only I/O in a quote request is the quote insert *after* pricing, and the p95 we report includes it.
+2. **Pricing never blocks on the database.** The *calculation* reads only in-memory inputs: all versions are compiled before a replica takes traffic, and customer facts are updated through `LISTEN/NOTIFY`. The *response* then waits for the quote's PostgreSQL insert to commit, and the p95 we report includes it.
 3. **Claim timing.** Quoting is read-only. The once-per-30-days claim is made at redeem with one atomic statement. A losing checkout commits nothing and gets a revised quote. An abandoned order never claimed anything.
 4. **No lost cent.** Order discounts are allocated rule by rule against each line's *remaining* capacity (largest remainder, ties to the last line). The split is stored per unit, and refunds read the stored split.
 5. **One version per quote.** A version becomes active only after both replicas have compiled it. New quotes are stamped with the active version; replay and redeem use the version saved on the quote.
@@ -61,7 +61,7 @@ Rule versions, quotes and allocations are **write-once**. Redemptions and visits
   ```sql
   INSERT INTO redemptions VALUES ($cust, $rule, $now, $order)
   ON CONFLICT (customer_id, rule_id) DO UPDATE SET last_redeemed_at = $now, order_id = $order
-    WHERE redemptions.last_redeemed_at <= $now - interval '30 days'
+    WHERE redemptions.last_redeemed_at <= $now - interval '720 hours'   -- fixed elapsed time
   RETURNING order_id;            -- no row ⇒ claim lost
   ```
   - The same statement covers a customer's first-ever claim, where `SELECT … FOR UPDATE` would lock nothing.
@@ -80,14 +80,14 @@ Every row is exercised by a script in `harness/`, with the invariant checker run
 | Replica killed during `prepare` | Publish aborts; the version stays `prepared`; the old version stays active | no quote stamped with an unactivated version |
 | Replica restarts | Loads all versions and facts, then reports `/ready`; receives no traffic until then | replay matches |
 | Redeem response lost, client retries | Idempotency key returns the original result | exactly one persisted claim |
-| 200 concurrent redeems, 2 replicas | The row conflict serializes them: one commits, 199 roll back with 409 | 1 claim row, 1 success, 0 orders without a claim |
+| 200 concurrent redeems (distinct quotes + keys, same customer and offer), 2 replicas | The row conflict serializes them: one commits, 199 roll back with 409 | 1 claim row, 1 success, 0 orders without a claim |
 | Postgres restarted during the race | Transactions abort; clients retry with the same key | exactly one persisted claim |
 | `LISTEN` connection dropped | Replica leaves `/ready`, reloads facts, rejoins | limits hold (enforced at redeem) |
 | Postgres down | Quotes return 503 (no unstored quote); redeem writes nothing | no partial order |
 | Search hits the node budget | Explicit 503 `search_budget_exceeded`, counted as a failure in the load report | 0 on golden and load carts |
 | Σ unit allocations ≠ discount, or allocation > unit net | Quote rejected (500) and logged | checked on every quote |
 
-**Live invariants:** one claim per (customer, rule, 30 days); allocations sum exactly and never exceed a unit's price; one version per quote; replay matches; 1,000 identical runs give an identical trace.
+**Live invariants:** one claim per (customer, rule) per 720 hours; allocations sum exactly and never exceed a unit's price; one version per quote; replay matches; 1,000 identical runs give an identical trace.
 
 ## 6. Deliberately left out
 

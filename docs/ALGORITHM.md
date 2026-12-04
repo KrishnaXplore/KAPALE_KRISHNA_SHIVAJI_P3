@@ -20,7 +20,7 @@ Rules are JSON data published at runtime. A published version is immutable; a ch
 | `bundle` | A fixed price for a set of components. |
 | `order_threshold` | Percent or amount off when the subtotal after item discounts is ≥ `min_subtotal`. |
 | `nth_visit` | Percent or amount off the order when the customer has exactly N−1 visits so far this calendar month (UTC by default). A visit is a redeemed order. |
-| `limit.per_customer_days` | Modifier on any type: once per customer per rolling 30 × 24 h, across all branches. |
+| `limit.per_customer_days` | Modifier on any type: once per customer per rolling 720 hours (fixed elapsed time, not calendar days), across all branches. |
 
 **Calculation order.**
 
@@ -55,6 +55,8 @@ Each version compiles into an immutable `CompiledRuleSet` at publish, and at rep
    - plus the largest open non-stackable order saving **plus the sum of all open stackable order savings**, each computed on the largest reachable subtotal and with thresholds assumed met
 
    The total is capped at the subtotal. Order savings are summed, not maxed: two stackable order offers worth $3 and $4 save $7 together, so bounding them by $4 could prune the winner.
+
+   **Pruning rule:** a branch is cut only when its bound is **strictly** worse than the best total found so far. A branch whose bound *equals* the best total stays open, because it might still win the tie-break.
 5. **First answer to beat:** the greedy result. It is also logged as the baseline.
 6. **Tie order:**
    1. Lowest total.
@@ -68,8 +70,9 @@ Each version compiles into an immutable `CompiledRuleSet` at publish, and at rep
 - The index reduces 500 rules to the few that touch the cart.
 - Branching width is at most 30 unit classes.
 - The greedy first answer makes the bound effective from the first node.
-- Pricing does no I/O.
 - The node budget caps the worst case.
+
+**Persistence boundary.** The *pricing calculation* reads only in-memory inputs: the preloaded compiled version and the in-memory facts. The *quote response* then waits for one PostgreSQL insert of the quote and its allocations, and is sent only after commit. The reported p95 is end-to-end and includes that insert.
 
 **Verification of exactness:** brute force on random small carts, and the same carts with pruning on vs off.
 
@@ -91,7 +94,7 @@ Each version compiles into an immutable `CompiledRuleSet` at publish, and at rep
 Each saving is stored **per unit**: `(line, unit, rule, amount)`. A unit's **capacity** is its price minus everything already allocated to it.
 
 - **Item rules.** The saving goes to the units the rule used. A bundle or bxgy saving that spans several units is split by largest remainder, weighted by each unit's capacity.
-- **Order rules** are allocated **one at a time in tie order, each against the remaining capacity** left by earlier rules:
+- **Order rules** are applied **one at a time in tie order**. Each rule's *actual* saving is `min(computed saving, remaining capacity of the order)`. Example: two compatible $80 discounts on a $100 cart give $80 + $20 = $100, never $160. The search scores combinations with these same capped amounts. Each saving is then allocated against the remaining capacity left by earlier rules:
   1. First split across lines: weight = the line's remaining capacity; largest remainder; ties to the last line.
   2. Then split within each line across its units the same way.
 
@@ -116,12 +119,12 @@ Each saving is stored **per unit**: `(line, unit, rule, amount)`. A unit's **cap
 
 - **Golden pack:** 40 golden carts, including the 8 greedy traps.
 - **Determinism:** 1,000 runs of the same cart with **fixed `evaluated_at` and fixed facts** must give an identical total and `trace_hash`. The quote ID is excluded from the hash.
-- **Differential:** random small carts priced by B&B and by brute force must agree. Pruning on vs off is also compared.
+- **Differential:** random small carts priced by B&B and by brute force must agree on total and trace. The generator deliberately includes **stacked order discounts**, thresholds near the subtotal, equal-total ties, and order savings that exceed the subtotal. Pruning on vs off is also compared.
 - **Metamorphic:**
   - Shuffling line order doesn't change the total.
   - In a rule set **with no order-level rules**, adding an item that no rule targets raises the total by exactly its price. (With order rules, a new item can legitimately trigger a threshold.)
 - **Replay under load:** a publish mid-load, then 200 replays of old quotes.
-- **Redemption race:** 200 concurrent redeems across both replicas give exactly 1 persisted claim row and 1 success. Every other response is a 409 with a revised quote.
+- **Redemption race:** 200 **distinct quotes with distinct idempotency keys**, all for the same customer and the same limited offer, redeemed concurrently across both replicas. Distinct quotes are needed so that `UNIQUE(quote_id)` and the idempotency key cannot produce the single winner by themselves; only the 720-hour guard can. Expected: exactly 1 persisted claim row and 1 success, and 199 responses of 409 with a revised quote.
 - **Chaos:** the scripts in DESIGN §5.
 - **Property tests (Level 3, `pgregory.net/rapid`):**
   - Σ allocations = discount.
