@@ -1,0 +1,57 @@
+{
+  "checked_by": "compiler",
+  "expect_path": "/rules/0/eligibility",
+  "expect": "nesting depth 8 exceeds limit 6",
+  "document": {
+    "schema_version": 1,
+    "rules": [
+      {
+        "id": "R1",
+        "name": "rule",
+        "pattern": [
+          {
+            "slot": "item",
+            "select": {
+              "category": {
+                "in": [
+                  "shirts"
+                ]
+              }
+            },
+            "qty": 1,
+            "role": "target"
+          }
+        ],
+        "benefit": {
+          "type": "percent_off",
+          "slot": "item",
+          "basis_points": 4000
+        },
+        "policy": {
+          "priority": 1
+        },
+        "eligibility": {
+          "not": {
+            "not": {
+              "not": {
+                "not": {
+                  "not": {
+                    "not": {
+                      "not": {
+                        "branch": {
+                          "in": [
+                            "B1"
+                          ]
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    ]
+  }
+}

@@ -22,7 +22,7 @@ Detail: [algorithm](docs/ALGORITHM.md) · [database](docs/database.md) · [API](
                  PostgreSQL 16: versions · quotes · orders · claims · visits · refunds · audit
 ```
 
-**Data plane** prices carts; **control plane** manages promotions. Simulation and replay run on separate bounded pools so marketing work cannot raise quote latency.
+**Data plane** prices carts; **control plane** manages promotions, including **draft simulation** — the Level 3 feature ("what would last week's orders have cost under this draft?"). Simulation and replay run on separate bounded pools so marketing work cannot raise quote latency.
 
 ## Rule model
 
@@ -30,7 +30,7 @@ A promotion = **eligibility** (stage 1) + **pattern slots** (stage 2) + **benefi
 
 ## Pricing
 
-Index → stage-1 filter → exact branch-and-bound over unit classes with safe bounds, greedy incumbent, decomposition, memoization and dominance where valid → stage-3 and order stage → deterministic tie-break → integer largest-remainder allocation → canonical trace. Optimality unproven within 35 ms / 200k work units → `503 search_budget_exceeded`, never a worse price ([ADR 0004](docs/decisions/0004-exact-search-explicit-failure.md)). Prices come from a pinned catalog version, never from the client ([ADR 0006](docs/decisions/0006-trusted-catalog-prices.md)).
+Index → stage-1 filter → exact branch-and-bound over unit classes with safe bounds and a greedy incumbent; decomposition, memoization and dominance behind flags, enabled only after oracle evidence → stage-3 and order stage → deterministic tie-break → integer largest-remainder allocation → canonical trace. Optimality unproven within 35 ms / 200k work units → `503 search_budget_exceeded`, never a worse price ([ADR 0004](docs/decisions/0004-exact-search-explicit-failure.md)). Prices come from a pinned catalog version, never from the client ([ADR 0006](docs/decisions/0006-trusted-catalog-prices.md)).
 
 ## Consistency
 
@@ -38,7 +38,7 @@ Index → stage-1 filter → exact branch-and-bound over unit classes with safe 
 |---|---|
 | Publish | Prepare on every replica (same checksum) → durable pointer commit → gateway pointer swap. **The swap is the linearization point**; the durable pointer is recovery state. Failed prepare keeps the old version. Idempotent by publish ID ([ADR 0003](docs/decisions/0003-gateway-and-publish-linearization.md)). |
 | Version isolation | Every quote is stamped once at admission and pinned to one immutable rule set and catalog. |
-| Replay | Saved cart, prices, facts, time, versions and work budget; separate 2 s deadline; unaffected by checkout expiry. |
+| Replay | Saved priced cart, facts, time, rule/catalog/**semantics** versions and work budget; separate 2 s deadline; unaffected by checkout expiry. Retries reuse the gateway stamp, never re-stamp. |
 | Customer limits | Claimed only at checkout ([ADR 0002](docs/decisions/0002-claim-at-checkout.md)): operation row → customer row `FOR UPDATE` → quote row → reprice at `clock_timestamp()` with fresh facts → order, claim, visit in one transaction. Changed price → 409 with revised quote and reason. |
 | Duplicates | Idempotency keys per principal and scope; one order per quote (`UNIQUE quote_id`); one refund per unit (`UNIQUE` unit key). |
 | Customer facts | Authoritative at checkout, provisional while quoting: revisioned snapshots, LISTEN before load, 60 s reconciliation, `facts_unavailable` distinct from zero visits. |
@@ -56,9 +56,9 @@ Index → stage-1 filter → exact branch-and-bound over unit classes with safe 
 
 ## Latency budget (end-to-end p95 < 50 ms at 200 req/s, 500 rules, 30-line carts)
 
-| Gateway | Decode | Candidates | Eligibility | Optimizer | Allocation + trace | Quote write | Encode | Headroom |
-|---|---|---|---|---|---|---|---|---|
-| 1 ms | 1 ms | 0.5 ms | 0.5 ms | 25 ms (typical ≪ 5) | 1 ms | 8 ms | 0.5 ms | ~12 ms |
+| Gateway | Decode | Queue (worker pool) | Candidates | Eligibility | Optimizer | Allocation + trace | Quote write | Encode | Headroom |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 ms | 1 ms | 2 ms | 0.5 ms | 0.5 ms | 25 ms (typical ≪ 5) | 1 ms | 8 ms | 0.5 ms | 10.5 ms |
 
 Each stage has a benchmark and a histogram metric; CI fails on a > 20 % regression. Targets are reported as measured or **unmet** with a profile and fix — never estimated.
 

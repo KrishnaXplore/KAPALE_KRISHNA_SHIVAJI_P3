@@ -1,0 +1,23 @@
+{
+  "checked_by": "compiler",
+  "expect_path": "/rules/0/pattern",
+  "expect": "item benefit needs at least one target slot",
+  "document": {
+    "schema_version": 1,
+    "rules": [
+      {
+        "id": "R1",
+        "name": "rule",
+        "benefit": {
+          "type": "percent_off",
+          "slot": "item",
+          "basis_points": 4000
+        },
+        "policy": {
+          "priority": 1
+        },
+        "pattern": []
+      }
+    ]
+  }
+}

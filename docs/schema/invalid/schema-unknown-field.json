@@ -1,0 +1,37 @@
+{
+  "checked_by": "schema",
+  "expect_path": "/rules/0",
+  "expect": "colour",
+  "document": {
+    "schema_version": 1,
+    "rules": [
+      {
+        "id": "R1",
+        "name": "rule",
+        "pattern": [
+          {
+            "slot": "item",
+            "select": {
+              "category": {
+                "in": [
+                  "shirts"
+                ]
+              }
+            },
+            "qty": 1,
+            "role": "target"
+          }
+        ],
+        "benefit": {
+          "type": "percent_off",
+          "slot": "item",
+          "basis_points": 4000
+        },
+        "policy": {
+          "priority": 1
+        },
+        "colour": "red"
+      }
+    ]
+  }
+}

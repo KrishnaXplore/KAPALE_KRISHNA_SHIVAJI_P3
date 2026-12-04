@@ -1,0 +1,36 @@
+{
+  "checked_by": "compiler",
+  "expect_path": "/rules/0/benefit/basis_points",
+  "expect": "must be an integer literal without a decimal point",
+  "document": {
+    "schema_version": 1,
+    "rules": [
+      {
+        "id": "R1",
+        "name": "rule",
+        "pattern": [
+          {
+            "slot": "item",
+            "select": {
+              "category": {
+                "in": [
+                  "shirts"
+                ]
+              }
+            },
+            "qty": 1,
+            "role": "target"
+          }
+        ],
+        "benefit": {
+          "type": "percent_off",
+          "slot": "item",
+          "basis_points": 4000.0
+        },
+        "policy": {
+          "priority": 1
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "checked_by": "compiler",
+  "expect_path": "/rules/0/limit_key",
+  "expect": "limit_key of R1 is \"R1\" in earlier versions and cannot change",
+  "document": {
+    "schema_version": 1,
+    "rules": [
+      {
+        "id": "R1",
+        "name": "rule",
+        "pattern": [
+          {
+            "slot": "item",
+            "select": {
+              "category": {
+                "in": [
+                  "shirts"
+                ]
+              }
+            },
+            "qty": 1,
+            "role": "target"
+          }
+        ],
+        "benefit": {
+          "type": "percent_off",
+          "slot": "item",
+          "basis_points": 4000
+        },
+        "policy": {
+          "priority": 1
+        },
+        "limit_key": "NEW"
+      }
+    ]
+  }
+}

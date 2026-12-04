@@ -1,0 +1,36 @@
+{
+  "checked_by": "compiler",
+  "expect_path": "/rules/0/benefit/slot",
+  "expect": "slot \"gift\" is not defined in pattern; defined: [item]",
+  "document": {
+    "schema_version": 1,
+    "rules": [
+      {
+        "id": "R1",
+        "name": "rule",
+        "pattern": [
+          {
+            "slot": "item",
+            "select": {
+              "category": {
+                "in": [
+                  "shirts"
+                ]
+              }
+            },
+            "qty": 1,
+            "role": "target"
+          }
+        ],
+        "benefit": {
+          "type": "percent_off",
+          "slot": "gift",
+          "basis_points": 5000
+        },
+        "policy": {
+          "priority": 1
+        }
+      }
+    ]
+  }
+}

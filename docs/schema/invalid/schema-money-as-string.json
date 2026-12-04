@@ -1,0 +1,36 @@
+{
+  "checked_by": "schema",
+  "expect_path": "/rules/0/benefit",
+  "expect": "amount",
+  "document": {
+    "schema_version": 1,
+    "rules": [
+      {
+        "id": "R1",
+        "name": "rule",
+        "pattern": [
+          {
+            "slot": "item",
+            "select": {
+              "category": {
+                "in": [
+                  "shirts"
+                ]
+              }
+            },
+            "qty": 1,
+            "role": "target"
+          }
+        ],
+        "benefit": {
+          "type": "amount_off",
+          "slot": "item",
+          "amount": "200"
+        },
+        "policy": {
+          "priority": 1
+        }
+      }
+    ]
+  }
+}

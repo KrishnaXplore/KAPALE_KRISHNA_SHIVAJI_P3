@@ -49,5 +49,18 @@ Every control-plane action is written to `audit_log` with the principal, time an
 
 - Request size ≤ 256 KiB; cart limits in [ALGORITHM.md §4](ALGORITHM.md#limits-explicit-never-a-silently-worse-price); rule-set limits enforced at publish.
 - Per-principal rate limits at the gateway (token bucket, in memory); quote concurrency bounded by the replica worker pool, so overload returns `429`/`503` quickly instead of queueing past the latency budget.
-- Secrets (DB password, HMAC keys, token-verification keys) from environment/secret files, never in the repo; rotated by version ID in the key header.
+- Secrets (DB password, HMAC keys, token-verification keys) from environment/secret files, never in the repo; lifecycle in §8.
 - TLS between services in production; the Compose demo uses a private network and documents this gap.
+- Graceful shutdown: on SIGTERM the replica turns unready, the gateway stops routing to it, in-flight requests finish (≤ 5 s), then pools close.
+
+## 8. Credential lifecycle
+
+| Credential | Issue | Rotate | Revoke |
+|---|---|---|---|
+| Service tokens (app, till, support tools) | `admin` creates with scopes and an expiry ≤ 90 days; the secret is shown once and stored only as a SHA-256 hash (`credentials` table) | issue a new token, run both during an overlap window, then revoke the old | `revoked_at` set; gateway caches the revoked set in memory, refreshed by NOTIFY and a 30 s poll, so a revoked token stops working within 30 s |
+| Gateway → replica HMAC key | generated at deploy, referenced by `kid` | two keys valid at once; replicas accept both `kid`s during rotation | remove the `kid`; replicas reject it immediately |
+| Till open-price signing keys (per branch) | issued per branch with `kid` | same overlap rotation | revocation invalidates new signatures; already-stored quotes stay valid (their prices are recorded) |
+| Customer-token verification keys | identity provider's JWKS, cached with TTL ≤ 10 min | follows the provider's `kid` | provider removes the key; cache expiry bounds staleness |
+| Marketing user access | SSO; roles granted by `admin` | — | role removal takes effect on the next request (roles read per request from the SSO token claims) |
+
+Every issue, rotation and revocation is written to `audit_log`.

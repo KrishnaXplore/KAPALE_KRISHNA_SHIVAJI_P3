@@ -12,7 +12,7 @@ Companion to [DESIGN.md](../DESIGN.md). PostgreSQL 16, `READ COMMITTED`, `pgx`, 
 | `publish_requests` | Idempotent publishing | PK `publish_id`; `UNIQUE (checksum, requested_by)` per request; state `prepared/active/failed` |
 | `promotion_ids` | ID registry across all versions | PK `rule_id`; `limit_key` NOT NULL; `retired_at`; trigger rejects changing `limit_key` |
 | `revocations` | Emergency withdrawal, version-independent | PK `rule_id`; `revoked_at`, `revoked_by`, `reason` |
-| `quotes` | Write-once priced quotes | PK `quote_id`; FK `rule_version`, `catalog_version`; `status IN ('open','redeemed')`; `total >= 0`; `redeem_by`; inputs, facts revision, trace hash, allocations (JSONB); trigger allows only `open→redeemed` |
+| `quotes` | Write-once priced quotes | PK `quote_id`; **`request_id` UNIQUE** (gateway stamp, so a retried quote returns the same row); FK `rule_version`, `catalog_version`; `semantics_version` NOT NULL; `work_budget` NOT NULL; `status IN ('open','redeemed')`; `total >= 0`; `redeem_by`; priced cart, evaluation time, facts snapshot + revision, trace hash, allocations (JSONB); trigger allows only `open→redeemed` |
 | `customers` | One lockable row per customer | PK `customer_id`; `revision bigint` bumped by every checkout |
 | `customer_visits` | Visit counts | PK `(customer_id, business_month)`; `count >= 0` |
 | `redemptions` | Latest claim per limit key | PK `(customer_id, limit_key)`; `count_in_window`, `window_start`, `last_redeemed_at` |
@@ -20,7 +20,8 @@ Companion to [DESIGN.md](../DESIGN.md). PostgreSQL 16, `READ COMMITTED`, `pgx`, 
 | `orders`, `order_units` | Accepted quotes | `orders.quote_id` **UNIQUE** (one order per quote, whatever the idempotency key); `order_units` PK `(order_id, line, unit)`, `paid >= 0` |
 | `refunds`, `refund_units` | Refunds | `refund_units` PK `(order_id, line, unit)` — a unit is refunded at most once; FK to `order_units` |
 | `operations` | Idempotency | PK `(principal_id, scope, idempotency_key)`; `request_fingerprint`; `response`; `state` |
-| `audit_log` | Control-plane actions | append-only; who, what, when, checksum |
+| `credentials` | Service tokens and signing keys | PK `credential_id`; `kid` UNIQUE; `secret_hash` (tokens stored only as SHA-256 of a 256-bit random value); `scopes`; `expires_at` NOT NULL; `revoked_at`; `CHECK (expires_at <= created_at + interval '90 days')` |
+| `audit_log` | Control-plane and credential actions | append-only; who, what, when, checksum |
 
 The single-row `redemptions` record holds the **latest window state**, so a legitimate redemption after the window simply updates it; history lives in `redemption_events`.
 
@@ -76,6 +77,10 @@ Operation row → `orders` row `FOR UPDATE` → authorise (order's branch/channe
 5. If the gateway crashes between 3 and 4, on restart it reads `active_pointer` before admitting anything — the durable pointer is the recovery state, so the outcome is still the new version.
 
 Quotes already admitted keep their stamp; a replica that lacks a stamped version loads it from `rule_versions` before pricing.
+
+### Quote retries and the stamp
+
+The gateway stamps each admitted quote request once with `request_id`, `rule_version`, `catalog_version`, `semantics_version`, `evaluated_at` and the work budget. If a replica fails or times out, the gateway resends **the same stamp** to the other replica; it never re-stamps. The quote insert uses `ON CONFLICT (request_id) DO NOTHING RETURNING …` then reads the existing row, so a retry after a lost response returns the same quote ID, total and trace instead of creating a second quote. A client that retries `POST /quotes` with the same `Idempotency-Key` gets the same `request_id`, hence the same quote.
 
 ## 6. Customer facts cache
 

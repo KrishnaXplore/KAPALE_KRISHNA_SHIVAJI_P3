@@ -70,11 +70,36 @@ Every condition is classified at publish. A rule whose conditions cannot all be 
 
 Rejected at publish: conditions on another promotion's outcome, on totals after order discounts, self-reference, depth > 6, > 32 condition nodes, > 16 selector leaves, > 4 slots, slot qty > 20, `repeat.max` > 50. These limits are what make the latency budget arguable (§4).
 
+### Encoding, defaults, canonical form and compatibility
+
+**Number formats.** Every number is a JSON integer literal: money in minor units (0 … 10¹⁰), percentages in basis points (1 … 10000), quantities and counts as small integers. Decimal points and exponents are rejected by the compiler even where JSON Schema would accept `4000.0`. Times are RFC 3339 in UTC with a `Z` suffix, second precision; `time_of_day` is `HH:MM` in the business timezone. IDs match `^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$`; other strings are NFC-normalised UTF-8.
+
+**Defaults** (applied by the compiler before checksumming, so an omitted field and its default produce the same checksum):
+
+| Field | Default |
+|---|---|
+| `enabled` | `true` |
+| `limit_key` | `id` |
+| `availability.from` / `to` | open |
+| `availability.branches` / `channels` | `["*"]` (all) |
+| `eligibility`, `requires` | none (always true) |
+| `pattern[].pick` | `any` |
+| `policy.stackable`, `policy.standalone` | `false` |
+| `policy.exclusivity_group` | none |
+| `policy.repeat.max` | unlimited for rules with a pattern (bounded by units), 1 for order benefits |
+| `policy.customer_limit` | none |
+
+**Canonical form and checksum.** The compiler parses, applies defaults, sorts `rules` by `id`, sorts every `in` list and every `all`/`any` child list by its canonical serialisation, and serialises with RFC 8785 (JSON Canonicalization Scheme). `checksum = "sha256:" + hex(SHA-256(canonical bytes))`. Both replicas must report the same checksum at prepare, and the same checksum is stored in `rule_versions`. Semantically identical drafts therefore have identical checksums, whatever their formatting or key order.
+
+**Schema compatibility.** `schema_version` is per rule set. Unknown fields are always rejected, so v1 never silently changes meaning. Any change in meaning, or any new field, is a new schema version; the engine supports a declared set of versions, and published versions are **never rewritten** — they replay with the decoder of their own schema version. Drafts may be migrated v1 → v2 by a tool whose output is re-validated and re-simulated before publish.
+
+**Pricing semantics version.** Separate from the schema: an integer `semantics_version` compiled into the engine and stored with every quote. It increases whenever a code change could alter any total, unit assignment or trace for the same inputs (detected by the golden carts and a recorded quote corpus failing). Evaluators for every semantics version referenced by a retained quote stay in the binary as frozen packages; replay selects the one the quote recorded, and refuses with `replay_unsupported` (and an alert) rather than guess.
+
 ### Domain definitions
 
 - **Unit**: one item of a line; units of a line are identical (same SKU, attributes, catalog price). Unit key = (line, index).
 - **Visit**: one committed, non-cancelled order of the customer, at any branch or channel, in the business-calendar month of the configured timezone (default UTC). Multiple orders on one day are multiple visits. ([ADR 0007](decisions/0007-visit-is-committed-order.md))
-- **Customer limit**: at most `count` committed redemptions per `limit_key` in the trailing `window_hours` elapsed hours. Eligible again at exactly `window_hours`. `limit_key` defaults to `id`, cannot change for an existing ID, and IDs are never reused ([security.md](security.md#promotion-id-lifecycle)).
+- **Customer limit**: at most `count` committed redemptions per `limit_key` in the trailing `window_hours` elapsed hours. Eligible again at exactly `window_hours`. `limit_key` defaults to `id`, cannot change for an existing ID, and IDs are never reused ([security.md](security.md#5-promotion-id-lifecycle)).
 - **Validity window**: half-open `[from, to)`.
 
 ## 2. Compatibility policy (the single source of truth)
@@ -127,7 +152,7 @@ minimising **total = S − order savings(S)** under the evaluation order of §2.
 
 ### Search
 
-1. **Index and filter** (stage 1). Inverted index attribute value → rule bitset; OR the bitsets of the cart's lines, AND with the cart-wide list; evaluate compiled eligibility plans. Each rule dropped here gets a stage-1 reason.
+1. **Index and filter** (stage 1). Each rule is indexed under the keys of **one** of its slots — a rule can only apply if every slot is filled, so any one slot's keys suffice; the compiler picks the slot whose keys are most selective. Keys of a selector: `sku`/`category`/`brand`/`attribute` `in` lists and `tags.any` give their values; `all` gives the keys of its most selective keyed child; `any` gives the union only if every child is keyed. `not`, `unit_price` and unkeyed `any` give **no key**. Candidate retrieval ORs the posting bitsets of the cart lines' attribute values, then ORs two lists that are always evaluated: the **cart-wide list** (rules with an empty pattern) and the **fallback list** (rules with no keyed slot). Retrieval never drops a rule that could apply; the fallback list is capped at 100 rules per version and is part of every benchmark. Compiled eligibility plans then filter, and each rule dropped here gets a stage-1 reason.
 2. **Unit classes.** Identical units on a line form one class; applications choose *counts per class*, never individual units (symmetry reduction). Canonical unit indices are assigned after the search.
 3. **Incumbent.** Greedy by tie order (taking `pick` constraints into account) gives a feasible start; if its result is invalid the undiscounted cart is the incumbent.
 4. **Branching.** Rules are visited in **tie order** (priority ↓, id ↑). For each: include with an application vector, or skip. Applications are generated lazily, most valuable first, as count vectors per slot over available classes, honouring `repeat.max`. Exclusivity and standalone are checked as rules are included. `pick` checks are deferred to complete item assignments (they depend on later consumption).
@@ -137,18 +162,21 @@ minimising **total = S − order savings(S)** under the evaluation order of §2.
 
 Upper bound on further saving = fixed saving so far + Σ over unresolved rules of min(`repeat.max` × max saving per application, saving capacity of the still-available matching target units at gross price) + Σ stackable capacity at gross + Σ order nominal at gross subtotal; saturated at the gross cart. Conflicts are ignored (overestimate is safe). Prune only if `gross − bound` is **strictly greater** than the incumbent's total (ties are never pruned).
 
-### Speed-ups and when each is valid
+### Speed-ups: preconditions and enablement
 
-| Technique | Valid when | Effect |
-|---|---|---|
-| Unit classes | always | collapses identical units |
-| Lazy generation, best-first | always | finds good incumbents early |
-| Conflict graph + **component decomposition** | item stage only; rules share no unit class, group or standalone; and no eligible rule has a stage-3 condition or order threshold (order percent/amount without threshold is monotone in *S*, so each component may minimise its own subtotal) | independent sub-searches add instead of multiply |
-| **Memoization** of item-stage sub-problems keyed by (rule index, available-class vector, occupied groups) | same precondition as decomposition | removes repeated sub-trees |
-| **Dominance** within one rule: drop an application vector whose unit use is component-wise ≥ another's with ≤ saving | slots with `pick: any`, rule has no stage-3 condition | fewer branches |
-| Bitsets for groups and candidate sets | always | cheap conflict checks |
+Unit classes, lazy best-first generation, the bound and bitsets are part of the base search (they cannot change the answer: unit classes only remove permutations that the canonical assignment would map to the same result). The three optional techniques below are **off by default**, each behind its own flag, and are switched on only when the evidence in the last column exists.
 
-When the precondition fails (threshold or `items_subtotal` couples components), the search runs jointly; the bound still applies.
+| Flag | Technique | Precondition that preserves the total **and** the tie-break | Evidence to enable |
+|---|---|---|---|
+| `opt.decompose` | Conflict graph over item rules; solve connected components separately and combine | Components share no unit class, exclusivity group or `standalone` rule, and **no eligible rule has a stage-3 condition or order threshold**. Then order percent/amount saving is monotone in *S*, so each component minimising its own subtotal minimises the total; the tie-break of ADR 0008 compares the first differing rule in tie order, which lies in exactly one component, so per-component winners combine into the global winner. | Oracle: identical totals, winners and trace hashes with the flag on/off on ≥ 10,000 seeded carts, ≥ 2,000 of them satisfying the precondition; golden carts unchanged |
+| `opt.memo` | Memoise item-stage sub-problems keyed by (rule index, available-class vector, occupied groups) | Same as decomposition. Rules are visited in tie order and canonical units are assigned in rank order, so for a fixed prefix the remaining order of candidates is decided by (saving, chosen-rule suffix, suffix unit codes) — exactly what the memo stores and compares. | Same as above, plus a hit-rate measurement on the dense corpus |
+| `opt.dominance` | Within one rule, drop application vector *A* if another vector *B* uses component-wise ≤ units per class and saves strictly more, or saves equally with a smaller canonical unit code | All of the rule's slots are `pick: any`, and no eligible rule has a stage-3 condition or threshold (a larger saving must not be able to break one). | Same as decomposition |
+
+When a precondition fails for a cart, that technique is skipped for that cart and the search runs jointly; the bound always applies.
+
+### Order benefits that depend on item choices
+
+The item subtotal *S* is decided by the item stage, and order benefits depend on *S*: thresholds (`requires.items_subtotal`) can switch on or off, and order percentages scale with *S*. So the cheapest total is **not** always reached by the largest item saving. Example: gross 5,100; item rule saves 200; order rule "S ≥ 5,000 → 500 off". With the item rule *S* = 4,900, the threshold fails and the total is 4,900. Without it *S* = 5,100 and the total is 4,600 — better. The search therefore evaluates order options at every **complete** candidate (leaf), not after choosing items greedily; stage-3 conditions of item rules are checked on the same final *S*. The bound stays safe because it adds every order rule's nominal saving at the **gross** subtotal (order percentages are monotone in *S* ≤ gross, and thresholds are ignored, which only overestimates).
 
 ### Deterministic winner
 
@@ -159,9 +187,11 @@ Compare (1) total; (2) the **characteristic vector of chosen rules in tie order*
 | Limit | Value | On breach |
 |---|---|---|
 | Calculation deadline | 35 ms (quote), 2 s (replay) | `503 search_budget_exceeded` |
-| Work budget | 200,000 units (nodes + generated vectors), saved with the quote | same |
+| Work budget | 200,000 units, saved with the quote (see accounting below) | same |
 | Cart | ≤ 100 lines, ≤ 99 per line, ≤ 500 units | `400 cart_too_large` |
 | Rule set | ≤ 2,000 rules, ≤ 1 MiB JSON, per-rule limits in §1 | publish rejected |
+
+**What counts.** The deadline covers everything from candidate retrieval to the finished trace: retrieval, eligibility evaluation, incumbent construction, search, allocation and trace. Work units are deterministic (wall time is not): 1 per rule retrieved, 1 per eligibility node evaluated, 1 per application vector generated, 1 per search node, 1 per leaf option evaluated (stackable subset × order option). The work budget is saved with the quote, so replay reaches the same proof or the same error. Allocation and trace are linear in units and are not counted.
 
 ### Worst-case size and why the budget holds
 
@@ -210,6 +240,32 @@ Worked: $10 across three $10 lines → **333, 333, 334**; returning the 334 line
 | Money | `rapid` properties for M1–M5, incl. two 1¢ lines with two 1¢ discounts and overlapping refunds |
 | Fuzz | parser and compiler never panic; never accept an invalid rule |
 | Performance | benchmarks per stage (§ latency budget in DESIGN.md); representative and adversarial corpora; each speed-up measured on/off |
+
+## 7. Worked derivations (from the rules above alone)
+
+### 7.1 The greedy trap: $34
+
+Cart: line 0 `shirt` (category `shirts`) 2 × 2000; line 1 `cap` 1 × 1000. Gross = 5000. Rules (templates in `schema/examples/aptos-templates.json`):
+**X** (priority 10, non-stackable): qualifier slot `shirts` qty 2, target slot `cap` qty 1 `pick: cheapest`, 100 % off. **Y** (priority 5, non-stackable): target slot `shirts` qty 1, 40 % off, unlimited repeat.
+
+1. Stage 1: both rules are available; both are candidates (X via `cap`/`shirts`, Y via `shirts`).
+2. Applications. X needs 2 shirt units + 1 cap unit; saving = 1000 (cap free). Y applies per shirt unit; saving = ⌊2000 × 4000 / 10000⌋ = 800 per unit.
+3. Compatibility (§2): X and Y are both non-stackable, so a shirt unit can be in at most one of their applications. X consumes **both** shirts as qualifiers, so X excludes every Y application.
+4. Legal combinations and totals: ∅ → 5000; X → 5000 − 1000 = **4000**; Y×1 → 4200; Y×2 → 5000 − 1600 = **3400**; X + Y → illegal (unit conflict).
+5. Minimum = **3400 = $34** (Y on both shirts, cap at full price). Trace: X rejected `worse_total`.
+6. Greedy by priority takes X first (priority 10), which consumes both shirts, then cannot apply Y: **$40**. Branch-and-bound starts from greedy's 4000 as incumbent; the include-X subtree's best is 4000, the skip-X subtree reaches 3400, so 3400 wins.
+
+### 7.2 Exact spread: 333 / 333 / 334
+
+Order discount 1000 over three lines with remaining balances 1000, 1000, 1000 (sum 3000).
+
+1. Exact shares: 1000 × 1000 / 3000 = 333.33… each. Floors: 333, 333, 333 (sum 999). Remainders (1000 × 1000 mod 3000) = 1000, 1000, 1000.
+2. Leftover = 1000 − 999 = 1 minor unit; it goes to the largest remainder; all are equal, so the tie goes to the **last** line.
+3. Result **333, 333, 334**; sum exactly 1000. Each line has one unit, so the unit split equals the line split.
+
+### 7.3 Partial refund: 666
+
+The line that carried 334 has stored unit `paid` = 1000 − 334 = **666**. Refunding that unit returns its stored `paid`, **666** minor units ($6.66) — not 1000, and not recomputed from current rules or rounding (§5). The order's remaining refundable amount is 667 + 667 = 1334, so M5 (Σ refunded ≤ Σ paid) holds.
 
 ## References
 

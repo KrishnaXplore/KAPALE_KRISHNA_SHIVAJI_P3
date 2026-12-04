@@ -4,7 +4,7 @@
 
 | Item | Value |
 |---|---|
-| Status | ☐ Revised design pending review |
+| Status | ☑ Complete |
 | Previous design baseline | `4fe4cf2` |
 | Result / commit | — |
 
@@ -50,24 +50,24 @@ These were resolved in the `4fe4cf2` baseline and must stay explicit in the docu
 
 ## Correctness acceptance
 
-- [ ] Every Aptos requirement and review gap maps to a design decision and a planned test in `docs/traceability.md`.
-- [ ] The JSON Schema examples validate, and representative invalid rules fail with **actionable** errors (JSON path, what is wrong, what is allowed), by a script anyone can re-run.
-- [ ] A reviewer can derive the **$34 greedy-trap result**, the **333/333/334 cent split** and the **666-cent refund** from the written rules alone.
-- [ ] Canonical checksum, number formats, defaults, schema compatibility and the fallback list are specified.
-- [ ] Publishing has a single documented cutover point; in-flight quotes keep their version; retries and rerouting preserve the stamped inputs; an ambiguous activation is resolved from the durable pointer before admitting.
-- [ ] Replay keeps the priced cart, evaluation time, customer facts, rule version, catalog version, work budget and pricing semantics version needed to reproduce the total and trace.
-- [ ] The test plan covers 1,000 identical traces, publishing mid-load, 200 historical replays, and exactly one successful claim from 200 concurrent redemption attempts across two replicas.
-- [ ] Every item in **Must not regress** is still stated in the documents.
-- [ ] Design and supporting documents agree; `DESIGN.md` ≤ 2 pages; internal links resolve.
+- [x] Every Aptos requirement and review gap maps to a design decision and a planned test in `docs/traceability.md`.
+- [x] The JSON Schema examples validate, and representative invalid rules fail with **actionable** errors (JSON path, what is wrong, what is allowed), by a script anyone can re-run.
+- [x] A reviewer can derive the **$34 greedy-trap result**, the **333/333/334 cent split** and the **666-cent refund** from the written rules alone.
+- [x] Canonical checksum, number formats, defaults, schema compatibility and the fallback list are specified.
+- [x] Publishing has a single documented cutover point; in-flight quotes keep their version; retries and rerouting preserve the stamped inputs; an ambiguous activation is resolved from the durable pointer before admitting.
+- [x] Replay keeps the priced cart, evaluation time, customer facts, rule version, catalog version, work budget and pricing semantics version needed to reproduce the total and trace.
+- [x] The test plan covers 1,000 identical traces, publishing mid-load, 200 historical replays, and exactly one successful claim from 200 concurrent redemption attempts across two replicas.
+- [x] Every item in **Must not regress** is still stated in the documents.
+- [x] Design and supporting documents agree; `DESIGN.md` ≤ 2 pages; internal links resolve.
 
 ## Latency and execution acceptance
 
-- [ ] Numerical limits for rule-set size and bytes, expression depth and nodes, slots, slot quantity, repeats, cart lines and units, and how they affect search cost on representative and dense-overlap carts.
-- [ ] What counts toward the **35 ms and 200,000-work-unit search guards**, including candidate generation and evaluation; exhausting a guard before the optimum is proven returns `503 search_budget_exceeded`. Guards are separate from the end-to-end target.
-- [ ] Per-stage timing for gateway, decode, **queueing**, filtering, search, allocation and trace, persistence and encode, **summing to the 50 ms p95 target** with stated headroom. Scored target: **end-to-end p95 < 50 ms at 200 req/s, 500 active rules, 30-line carts**, including quote persistence.
-- [ ] Representative, dense-overlap and adversarial workloads defined; reports include successful throughput, errors by cause, dropped iterations and p50/p95/p99. If p95 misses, capture a profile and identify the fix.
+- [x] Numerical limits for rule-set size and bytes, expression depth and nodes, slots, slot quantity, repeats, cart lines and units, and how they affect search cost on representative and dense-overlap carts.
+- [x] What counts toward the **35 ms and 200,000-work-unit search guards**, including candidate generation and evaluation; exhausting a guard before the optimum is proven returns `503 search_budget_exceeded`. Guards are separate from the end-to-end target.
+- [x] Per-stage timing for gateway, decode, **queueing**, filtering, search, allocation and trace, persistence and encode, **summing to the 50 ms p95 target** with stated headroom. Scored target: **end-to-end p95 < 50 ms at 200 req/s, 500 active rules, 30-line carts**, including quote persistence.
+- [x] Representative, dense-overlap and adversarial workloads defined; reports include successful throughput, errors by cause, dropped iterations and p50/p95/p99. If p95 misses, capture a profile and identify the fix.
 
-## Open items against the `4fe4cf2` baseline
+## Items against the `4fe4cf2` baseline (all closed)
 
 | Item | State |
 |---|---|
@@ -76,17 +76,17 @@ These were resolved in the `4fe4cf2` baseline and must stay explicit in the docu
 | Compatibility table, `pick` pool rule, visit definition | done |
 | 12 review gaps | done |
 | ADRs 0001–0008, traceability, worst-case argument | done |
-| Invalid example files + re-runnable check script with actionable errors | **open** |
-| Written derivations of $34, 333/333/334, 666 | **open** |
-| Canonical checksum, number formats, defaults, schema compatibility | **open** |
-| Fallback list for rules with no safe index key | **open** |
-| Pricing semantics version in quotes and replay | **open** |
-| Speed-ups off by default behind flags; conditions preserving total and tie-break | **open** (draft enables them on preconditions) |
-| Queueing stage in the latency budget | **open** |
-| Alternatives section in every ADR | **open** |
-| Credential lifecycle (issue, rotate, revoke) | **open** (rotation mentioned only) |
-| Subtotal-dependent order handling, retry/stamp contract, simulation as Level 3 | **open** (partly covered) |
-| Official golden pack and recovery tests in traceability | **open** (partly covered) |
+| Invalid example files + re-runnable check script with actionable errors | done |
+| Written derivations of $34, 333/333/334, 666 | done |
+| Canonical checksum, number formats, defaults, schema compatibility | done |
+| Fallback list for rules with no safe index key | done |
+| Pricing semantics version in quotes and replay | done |
+| Speed-ups off by default behind flags; conditions preserving total and tie-break | done |
+| Queueing stage in the latency budget | done |
+| Alternatives section in every ADR | done |
+| Credential lifecycle (issue, rotate, revoke) | done |
+| Subtotal-dependent order handling, retry/stamp contract, simulation as Level 3 | done |
+| Official golden pack and recovery tests in traceability | done |
 
 ## Prompt
 
@@ -94,4 +94,33 @@ Complete the Phase 0 design review from `docs/phases/phase-0.md`. Check the cont
 
 ## Result
 
-Record the changed documents, schema and link checks, resolved review gaps, open decisions, and commit hash. Mark Phase 0 complete only after every acceptance box is ticked. Record solver, concurrency, recovery and latency evidence in the implementation phases.
+**Changed documents**
+
+| File | Change |
+|---|---|
+| `docs/ALGORITHM.md` | number formats, defaults, canonical form + checksum (RFC 8785), schema compatibility, pricing semantics version; index keys and the fallback list; speed-ups behind flags with total- and tie-preserving preconditions and enablement evidence; subtotal-dependent order benefits with a worked counter-example; work-unit accounting; §7 derivations of $34, 333/333/334 and 666 |
+| `docs/schema/check.py`, `docs/schema/invalid/` | re-runnable check: 2 valid example sets, 16 invalid schema cases with actionable errors (path, problem, allowed values), 11 compiler-level fixtures for phase 1 |
+| `docs/database.md` | `quotes.request_id UNIQUE`, `semantics_version`, `work_budget`; `credentials` table; quote retry and stamp contract |
+| `docs/api.md` | stamp/retry contract, optional idempotency on quotes, `semantics_version`, `replay_unsupported`, simulation as the Level 3 feature, credential endpoints |
+| `docs/security.md` | §8 credential lifecycle (issue, rotate, revoke), graceful shutdown |
+| `docs/decisions/0001–0008` | alternatives considered in every ADR; ADR 0004 speed-ups behind flags |
+| `DESIGN.md`, `docs/PHASES.md` | queueing stage in the latency budget (sums to 50 ms); replay semantics version; simulation as Level 3 |
+| `docs/traceability.md` | review additions, recovery and official/local golden pack tests |
+
+**Checks performed**
+
+- `python3 docs/schema/check.py` → `RESULT: OK` (examples pass; all 16 invalid schema cases rejected with field-level messages).
+- `DESIGN.md` renders to **2 pages** (headless Chrome, A4).
+- All internal links **and section anchors** across `DESIGN.md`, `docs/`, ADRs and phase files resolve.
+- Per-stage latency budget sums to **50.0 ms**.
+- Every **Must not regress** guarantee found in the documents (UNIQUE quote, `clock_timestamp`, catalog version, verified customer, revocations, `limit_key`, reconciliation, visit definition, M1–M6, `standalone`, Level 3 simulation, semantics version).
+
+**Decisions still open** (none block phase 1)
+
+- Catalog authoring: catalog versions use the rule publish protocol, but the catalog draft format is not yet specified (phase 4).
+- High availability: second gateway with a Postgres lease and DB failover are designed as a path only (ADR 0005).
+- MILP solver kept as a future alternative behind the optimizer interface (ADR 0004).
+- `check.py` needs Python `jsonschema`; phase 1 moves the same cases into Go tests so CI needs no Python.
+- The phase 1a prototype hashes raw bytes; phase 1 must switch to the canonical checksum.
+
+Design evidence only: solver, concurrency, recovery and latency results are recorded in phases 1–8.

@@ -1,0 +1,36 @@
+{
+  "checked_by": "compiler",
+  "expect_path": "/rules/0/benefit/slot",
+  "expect": "benefit targets a qualifier slot; use role \"target\"",
+  "document": {
+    "schema_version": 1,
+    "rules": [
+      {
+        "id": "R1",
+        "name": "rule",
+        "pattern": [
+          {
+            "slot": "item",
+            "select": {
+              "sku": {
+                "in": [
+                  "a"
+                ]
+              }
+            },
+            "qty": 1,
+            "role": "qualifier"
+          }
+        ],
+        "benefit": {
+          "type": "percent_off",
+          "slot": "item",
+          "basis_points": 4000
+        },
+        "policy": {
+          "priority": 1
+        }
+      }
+    ]
+  }
+}

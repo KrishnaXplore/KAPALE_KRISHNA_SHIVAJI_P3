@@ -42,4 +42,30 @@ Every Aptos requirement and every review gap maps to a mechanism and the test th
 | — | Stackable vs non-stackable on one unit | compatibility table (ALGORITHM §2) | one golden cart per table row | 2 |
 | — | Cheapest-free gaming | pool includes own qualifiers (ALGORITHM §3) | 100/200/300 → 100 free | 2 |
 | — | Publish activation gap | pointer swap = linearization point (ADR 0003) | crash between commit and swap | 4, 8 |
-| — | Optimizer failure rate | decomposition, memo, dominance; simulation gate | budget-error rate in load report | 2, 8 |
+| — | Optimizer failure rate | decomposition, memo, dominance behind flags; simulation gate | budget-error rate in load report | 2, 8 |
+
+## Phase 0 review additions
+
+| Item | Mechanism | Test | Phase |
+|---|---|---|---|
+| Invalid rules fail with actionable errors | JSON Schema + compiler errors with JSON path, problem, allowed values | `docs/schema/check.py` (16 schema cases); 11 compiler fixtures in `docs/schema/invalid/` | 0, 1 |
+| Canonical checksum | defaults applied, sorted, RFC 8785 | same draft in two key orders/formats → same checksum; both replicas report it at prepare | 1, 4 |
+| No rule silently skipped by the index | fallback and cart-wide lists (ALGORITHM §4) | for random carts, indexed candidates ⊇ rules that brute-force eligibility accepts | 1 |
+| Replay across code changes | `semantics_version` stored per quote; frozen evaluators | replay of a quote recorded under an older semantics version; unknown version → `replay_unsupported` | 4 |
+| Quote retry keeps its stamp | `quotes.request_id UNIQUE`; gateway reuses the stamp | kill replica after insert, before response → retry returns the same quote | 4, 8 |
+| Speed-ups preserve answers | flags off by default; enabled on oracle evidence (ALGORITHM §4) | flag on/off: identical totals, winners, trace hashes on ≥ 10,000 carts | 2 |
+| Subtotal-dependent order benefits | order options evaluated at complete candidates | golden cart where skipping an item discount keeps a threshold (5,100 → 4,600) | 2 |
+| Credential lifecycle | `credentials` table, overlap rotation, revoked set (security.md §8) | revoked token rejected within 30 s; rotated HMAC `kid` accepted during overlap only | 6 |
+| Draft simulation (Level 3) | control-plane simulate on a bounded pool | last-week orders repriced under a draft; quote p95 unchanged while it runs | 6, 8 |
+
+## Recovery and pack tests (phase 8)
+
+| Scenario | Expected | Test |
+|---|---|---|
+| Official 40-cart golden pack | all pass; reported separately from local fixtures, or "not supplied" | pack runner |
+| Local 40-cart regression pack | 40/40, incl. 8 greedy traps and every `pick` case | `go test ./internal/pricing` |
+| Replica killed mid-quote / mid-prepare | rerouted with the same stamp; failed prepare keeps the active version | chaos script |
+| Gateway killed between pointer commit and swap | restart reads durable pointer before admitting; no mixed versions | chaos script |
+| Postgres restarted mid-checkout / mid-refund | rolled back; retry returns stored result | chaos script |
+| NOTIFY dropped | reconciliation corrects the cache within 60 s | chaos script |
+| Backup restore drill | restored DB passes the invariant checker; RPO/RTO measured | `harness/chaos/restore.sh` |

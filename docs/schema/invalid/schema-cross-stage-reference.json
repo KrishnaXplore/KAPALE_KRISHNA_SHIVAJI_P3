@@ -1,0 +1,47 @@
+{
+  "checked_by": "schema",
+  "expect_path": "/rules/0/eligibility",
+  "expect": "items_subtotal",
+  "document": {
+    "schema_version": 1,
+    "rules": [
+      {
+        "id": "R1",
+        "name": "rule",
+        "pattern": [
+          {
+            "slot": "item",
+            "select": {
+              "category": {
+                "in": [
+                  "shirts"
+                ]
+              }
+            },
+            "qty": 1,
+            "role": "target"
+          }
+        ],
+        "benefit": {
+          "type": "percent_off",
+          "slot": "item",
+          "basis_points": 4000
+        },
+        "policy": {
+          "priority": 1
+        },
+        "eligibility": {
+          "items_subtotal": {
+            "gte": 5000
+          }
+        },
+        "requires": {
+          "items_subtotal": {
+            "gte": 0
+          }
+        }
+      }
+    ]
+  },
+  "note": "Schema rejects the key; the compiler message is: items_subtotal is a stage-3 value; move it to \"requires\""
+}

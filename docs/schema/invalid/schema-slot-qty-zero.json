@@ -1,0 +1,36 @@
+{
+  "checked_by": "schema",
+  "expect_path": "/rules/0/pattern/0/qty",
+  "expect": "minimum",
+  "document": {
+    "schema_version": 1,
+    "rules": [
+      {
+        "id": "R1",
+        "name": "rule",
+        "pattern": [
+          {
+            "slot": "item",
+            "select": {
+              "sku": {
+                "in": [
+                  "cap"
+                ]
+              }
+            },
+            "qty": 0,
+            "role": "target"
+          }
+        ],
+        "benefit": {
+          "type": "percent_off",
+          "slot": "item",
+          "basis_points": 4000
+        },
+        "policy": {
+          "priority": 1
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,84 @@
+{
+  "checked_by": "schema",
+  "expect_path": "/rules/0/pattern",
+  "expect": "maxItems",
+  "document": {
+    "schema_version": 1,
+    "rules": [
+      {
+        "id": "R1",
+        "name": "rule",
+        "pattern": [
+          {
+            "slot": "s0",
+            "select": {
+              "sku": {
+                "in": [
+                  "a"
+                ]
+              }
+            },
+            "qty": 1,
+            "role": "qualifier"
+          },
+          {
+            "slot": "s1",
+            "select": {
+              "sku": {
+                "in": [
+                  "a"
+                ]
+              }
+            },
+            "qty": 1,
+            "role": "qualifier"
+          },
+          {
+            "slot": "s2",
+            "select": {
+              "sku": {
+                "in": [
+                  "a"
+                ]
+              }
+            },
+            "qty": 1,
+            "role": "qualifier"
+          },
+          {
+            "slot": "s3",
+            "select": {
+              "sku": {
+                "in": [
+                  "a"
+                ]
+              }
+            },
+            "qty": 1,
+            "role": "qualifier"
+          },
+          {
+            "slot": "s4",
+            "select": {
+              "sku": {
+                "in": [
+                  "a"
+                ]
+              }
+            },
+            "qty": 1,
+            "role": "qualifier"
+          }
+        ],
+        "benefit": {
+          "type": "percent_off",
+          "slot": "item",
+          "basis_points": 4000
+        },
+        "policy": {
+          "priority": 1
+        }
+      }
+    ]
+  }
+}

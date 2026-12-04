@@ -1,0 +1,35 @@
+{
+  "checked_by": "schema",
+  "expect_path": "/rules/0/benefit",
+  "expect": "amount",
+  "document": {
+    "schema_version": 1,
+    "rules": [
+      {
+        "id": "R1",
+        "name": "rule",
+        "pattern": [
+          {
+            "slot": "item",
+            "select": {
+              "category": {
+                "in": [
+                  "shirts"
+                ]
+              }
+            },
+            "qty": 1,
+            "role": "target"
+          }
+        ],
+        "benefit": {
+          "type": "bundle_price",
+          "amount": -1
+        },
+        "policy": {
+          "priority": 1
+        }
+      }
+    ]
+  }
+}

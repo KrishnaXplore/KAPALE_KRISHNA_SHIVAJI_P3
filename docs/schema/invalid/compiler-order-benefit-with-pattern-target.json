@@ -1,0 +1,35 @@
+{
+  "checked_by": "compiler",
+  "expect_path": "/rules/0/pattern/0/role",
+  "expect": "order benefits allow only qualifier slots",
+  "document": {
+    "schema_version": 1,
+    "rules": [
+      {
+        "id": "R1",
+        "name": "rule",
+        "pattern": [
+          {
+            "slot": "item",
+            "select": {
+              "category": {
+                "in": [
+                  "shirts"
+                ]
+              }
+            },
+            "qty": 1,
+            "role": "target"
+          }
+        ],
+        "benefit": {
+          "type": "order_amount_off",
+          "amount": 500
+        },
+        "policy": {
+          "priority": 1
+        }
+      }
+    ]
+  }
+}

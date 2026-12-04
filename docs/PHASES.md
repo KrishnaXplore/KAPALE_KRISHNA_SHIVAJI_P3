@@ -28,13 +28,14 @@ Targets: **200 req/s, 500 active promotions, 30-line carts, end-to-end p95 < 50 
 |---|---|---|---|
 | Gateway admit, stamp version, route | 6, 7 | 1 ms | In-memory version pointer, keep-alive pool to replicas, no per-request DB call |
 | Decode and validate request | 6 | 1 ms | Size limits, single-pass decode, pooled buffers |
+| Queueing for a replica worker | 6, 7 | 2 ms | Bounded worker pool sized from measured CPU; overload returns 429/503 at once instead of queueing past the budget |
 | Candidate retrieval | 1 | 0.5 ms | Inverted index (SKU, category, attribute → rule bitset), precomputed at publish |
 | Context eligibility (stage 1 conditions) | 1 | 0.5 ms | Conditions compiled to flat instruction plans, no reflection, no map iteration |
 | Pattern generation and optimization | 2 | 25 ms (typical ≪ 5 ms) | Unit classes, bitsets, safe bounds, dominance pruning, component decomposition, memoization, work budget |
 | Allocation and trace | 3 | 1 ms | Integer largest remainder, preallocated slices, trace built from the winner only |
 | Durable quote write | 4 | 8 ms | One INSERT per quote, prepared statement, pooled connection, write-once row; group commit if measured to help |
 | Encode response | 6 | 0.5 ms | Direct encoding, no intermediate maps |
-| Headroom | — | ~12 ms | GC pauses, scheduling, network |
+| Headroom | — | 10.5 ms | GC pauses, scheduling, network |
 
 **Hard execution limits** (explicit errors, never a silent sub-optimal price):
 - Pricing calculation deadline **35 ms**; deterministic work budget **200,000 units**. If optimality is not proven → `503 search_budget_exceeded`, counted in metrics.
