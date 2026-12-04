@@ -17,6 +17,9 @@ HTTP for data plane and control plane. Packages: `internal/httpapi`, `internal/g
 - Gateway: version + time stamping, routing, readiness-aware retries, per-client rate limiting.
 
 ## Correctness acceptance
+- Customer ID only from a verified customer token; mismatch → 403. Client-supplied prices → 400.
+- Role matrix (docs/security.md §4) tested per endpoint, incl. refund ownership.
+- Replicas reject requests without the gateway HMAC.
 - Unauthenticated or unauthorised publish rejected; every publish audited.
 - Malformed requests rejected with typed errors; no 500 on bad input (fuzzed).
 

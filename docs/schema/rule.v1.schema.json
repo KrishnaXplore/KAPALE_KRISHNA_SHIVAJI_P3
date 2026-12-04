@@ -1,0 +1,564 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://p3.local/schema/rule-set.v1.json",
+  "title": "P3 promotion rule set, schema v1",
+  "description": "Structural schema. Semantic checks (condition staging, complexity limits, slot references, ID lifecycle) run in the compiler; see docs/ALGORITHM.md \u00a71.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "rules"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "rules": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 2000,
+      "items": {
+        "$ref": "#/$defs/rule"
+      }
+    }
+  },
+  "$defs": {
+    "money": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 10000000000
+    },
+    "bp": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 10000
+    },
+    "cmp": {
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "properties": {
+        "eq": {
+          "type": "integer"
+        },
+        "gte": {
+          "type": "integer"
+        },
+        "lte": {
+          "type": "integer"
+        },
+        "gt": {
+          "type": "integer"
+        },
+        "lt": {
+          "type": "integer"
+        }
+      }
+    },
+    "strset": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "in"
+      ],
+      "properties": {
+        "in": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1,
+          "maxItems": 200
+        }
+      }
+    },
+    "selector": {
+      "type": "object",
+      "minProperties": 1,
+      "maxProperties": 1,
+      "additionalProperties": false,
+      "properties": {
+        "all": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/selector"
+          }
+        },
+        "any": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/selector"
+          }
+        },
+        "not": {
+          "$ref": "#/$defs/selector"
+        },
+        "sku": {
+          "$ref": "#/$defs/strset"
+        },
+        "category": {
+          "$ref": "#/$defs/strset"
+        },
+        "brand": {
+          "$ref": "#/$defs/strset"
+        },
+        "tags": {
+          "type": "object",
+          "additionalProperties": false,
+          "minProperties": 1,
+          "maxProperties": 1,
+          "properties": {
+            "any": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "minItems": 1
+            },
+            "all": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "minItems": 1
+            }
+          }
+        },
+        "unit_price": {
+          "$ref": "#/$defs/cmp"
+        },
+        "attribute": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "name"
+          ],
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1
+            },
+            "eq": {
+              "type": "string"
+            },
+            "in": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "minItems": 1
+            }
+          }
+        }
+      }
+    },
+    "condition": {
+      "type": "object",
+      "minProperties": 1,
+      "maxProperties": 1,
+      "additionalProperties": false,
+      "properties": {
+        "all": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/condition"
+          }
+        },
+        "any": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/condition"
+          }
+        },
+        "not": {
+          "$ref": "#/$defs/condition"
+        },
+        "branch": {
+          "$ref": "#/$defs/strset"
+        },
+        "channel": {
+          "$ref": "#/$defs/strset"
+        },
+        "day_of_week": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "in"
+          ],
+          "properties": {
+            "in": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "enum": [
+                  "mon",
+                  "tue",
+                  "wed",
+                  "thu",
+                  "fri",
+                  "sat",
+                  "sun"
+                ]
+              }
+            }
+          }
+        },
+        "time_of_day": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "from",
+            "to"
+          ],
+          "properties": {
+            "from": {
+              "type": "string",
+              "pattern": "^[0-2][0-9]:[0-5][0-9]$"
+            },
+            "to": {
+              "type": "string",
+              "pattern": "^[0-2][0-9]:[0-5][0-9]$"
+            }
+          }
+        },
+        "customer.visits_this_month": {
+          "$ref": "#/$defs/cmp"
+        },
+        "customer.segment": {
+          "$ref": "#/$defs/strset"
+        },
+        "cart.gross_subtotal": {
+          "$ref": "#/$defs/cmp"
+        },
+        "cart.qty": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "select"
+          ],
+          "properties": {
+            "select": {
+              "$ref": "#/$defs/selector"
+            },
+            "gte": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "lte": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        }
+      }
+    },
+    "slot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "slot",
+        "select",
+        "qty",
+        "role"
+      ],
+      "properties": {
+        "slot": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]{0,31}$"
+        },
+        "select": {
+          "$ref": "#/$defs/selector"
+        },
+        "qty": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 20
+        },
+        "role": {
+          "enum": [
+            "qualifier",
+            "target"
+          ]
+        },
+        "pick": {
+          "enum": [
+            "any",
+            "cheapest",
+            "most_expensive"
+          ],
+          "default": "any"
+        }
+      }
+    },
+    "benefit": {
+      "type": "object",
+      "required": [
+        "type"
+      ],
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "slot",
+            "basis_points"
+          ],
+          "properties": {
+            "type": {
+              "const": "percent_off"
+            },
+            "slot": {
+              "type": "string"
+            },
+            "basis_points": {
+              "$ref": "#/$defs/bp"
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "slot",
+            "amount"
+          ],
+          "properties": {
+            "type": {
+              "const": "amount_off"
+            },
+            "slot": {
+              "type": "string"
+            },
+            "amount": {
+              "$ref": "#/$defs/money",
+              "minimum": 1
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "slot",
+            "amount"
+          ],
+          "properties": {
+            "type": {
+              "const": "unit_price"
+            },
+            "slot": {
+              "type": "string"
+            },
+            "amount": {
+              "$ref": "#/$defs/money"
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "amount"
+          ],
+          "properties": {
+            "type": {
+              "const": "bundle_price"
+            },
+            "amount": {
+              "$ref": "#/$defs/money"
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "basis_points"
+          ],
+          "properties": {
+            "type": {
+              "const": "order_percent_off"
+            },
+            "basis_points": {
+              "$ref": "#/$defs/bp"
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "amount"
+          ],
+          "properties": {
+            "type": {
+              "const": "order_amount_off"
+            },
+            "amount": {
+              "$ref": "#/$defs/money",
+              "minimum": 1
+            }
+          }
+        }
+      ]
+    },
+    "rule": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "benefit",
+        "policy"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"
+        },
+        "limit_key": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "enabled": {
+          "type": "boolean",
+          "default": true
+        },
+        "template": {
+          "enum": [
+            "percent_off_item",
+            "amount_off_item",
+            "buy_x_get_y",
+            "bundle_price",
+            "order_threshold",
+            "nth_visit"
+          ],
+          "description": "informational: which Aptos template produced this rule"
+        },
+        "availability": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "from": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "to": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "branches": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "channels": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        },
+        "eligibility": {
+          "$ref": "#/$defs/condition"
+        },
+        "pattern": {
+          "type": "array",
+          "maxItems": 4,
+          "items": {
+            "$ref": "#/$defs/slot"
+          }
+        },
+        "benefit": {
+          "$ref": "#/$defs/benefit"
+        },
+        "requires": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "items_subtotal": {
+              "$ref": "#/$defs/cmp"
+            }
+          }
+        },
+        "policy": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "priority"
+          ],
+          "properties": {
+            "priority": {
+              "type": "integer",
+              "minimum": -1000,
+              "maximum": 1000
+            },
+            "stackable": {
+              "type": "boolean",
+              "default": false
+            },
+            "exclusivity_group": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "standalone": {
+              "type": "boolean",
+              "default": false
+            },
+            "repeat": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "max"
+              ],
+              "properties": {
+                "max": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 50
+                }
+              }
+            },
+            "customer_limit": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "count",
+                "window_hours"
+              ],
+              "properties": {
+                "count": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 100
+                },
+                "window_hours": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 8784
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,6 +1,6 @@
 # Agent instructions (P3 pricing engine)
 
-**Source of truth:** `DESIGN.md` (architecture, consistency) and `docs/ALGORITHM.md` (rules, search, money, verification). `INSTRUCTIONS.md` holds the Aptos brief and rubric. `docs/PHASES.md` is the build plan. Read only the sections a task names; don't re-read whole docs.
+**Source of truth:** `DESIGN.md` (architecture), `docs/ALGORITHM.md` (rules, search, money), `docs/database.md`, `docs/api.md`, `docs/security.md`, `docs/decisions/`. `INSTRUCTIONS.md` holds the Aptos brief and rubric. `docs/PHASES.md` is the build plan. Read only the sections a task names; don't re-read whole docs.
 
 Use docs/PHASES.md for scope and pass conditions. Work only on the requested phase.
 
@@ -9,15 +9,18 @@ Go 1.23 · stdlib `net/http` · `jackc/pgx/v5` (no ORM) · PostgreSQL 16 · Dock
 
 ## Layout (create a package only when its feature lands)
 ```
-cmd/p3/            one binary: `p3 gateway` | `p3 replica`
-internal/rules/    JSON model, publish-time validation, compile/index
-internal/pricing/  exact search, money, trace, allocation (+ testdata/ golden carts)
-internal/quotes/   quote creation, replay
-internal/checkout/ redeem, refunds
-internal/postgres/ queries, transactions, migrations
-internal/httpapi/  replica HTTP handlers
-internal/gateway/  version activation, routing
-harness/           generator, mocks, invariant checker, k6, chaos scripts
+cmd/p3/                 one binary: `p3 gateway` | `p3 replica` | `p3 migrate`
+internal/rules/         schema v1 decode, validation, condition staging, compile, index
+internal/pricing/       optimizer, compat policy, allocation, trace (+ testdata/ golden carts)
+internal/quotes/        quote creation, replay
+internal/checkout/      redeem, refunds
+internal/control/       drafts, simulate, publish, revoke
+internal/postgres/      queries, transactions; migrations/ at repo root
+internal/httpapi/       replica HTTP handlers
+internal/gateway/       auth, rate limit, version stamping, routing
+internal/observability/ metrics, logging, tracing
+harness/                generator, oracle, golden, invariants, concurrency, chaos, load
+docs/                   ALGORITHM, database, api, security, decisions/, schema/, phases/
 ```
 
 ## Hard rules

@@ -17,6 +17,8 @@ Reproducible stack and visibility into every stage.
 - CI (GitHub Actions): build, `go test -race`, vet, fuzz smoke, benchmark regression check.
 
 ## Correctness acceptance
+- Graceful shutdown: unready → drain in-flight → close pools; tested under load.
+- WAL archiving + base backup; restore drill script with measured RPO/RTO.
 - `docker compose up` from a clean clone serves quotes.
 - Killing a replica: traffic reroutes; restarted replica stays unready until synced.
 

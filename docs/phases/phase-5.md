@@ -17,6 +17,11 @@ Checkout and refunds that are safe across branches and replicas. Package: `inter
 - Refunds per unit with a unique unit key.
 
 ## Correctness acceptance
+- Lock quote row; `orders.quote_id UNIQUE`: one quote, two idempotency keys → one order.
+- Expiry and repricing use `clock_timestamp()` after the locks.
+- Customer cache: revisions, single-snapshot load, 60 s reconciliation, `facts_unavailable`; dropped-NOTIFY test.
+- Revoked rule in a pinned quote → 409 `revoked`; replay unchanged.
+- Lock order and timeouts per docs/database.md §2.
 - 200 concurrent redeems for one customer across two replicas → exactly 1 promoted order; losers get revised prices with the reason in the trace.
 - Retries return the original response; reused key with different input is rejected.
 - Overlapping refunds never refund a unit twice.

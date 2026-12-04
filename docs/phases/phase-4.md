@@ -16,6 +16,9 @@ Durable state in PostgreSQL 16 via `pgx`, no ORM. Package: `internal/postgres` (
 - Replay from saved inputs with the saved semantics version and work budget.
 
 ## Correctness acceptance
+- Catalog versions (trusted prices, ADR 0006) published like rule sets; quotes pin `catalog_version`.
+- `promotion_ids` registry (no ID reuse, immutable `limit_key`) and `revocations` table.
+- Every constraint in docs/database.md §1 tested by writing violating rows directly (bypassing app code).
 - Mid-load publish: no quote mixes versions.
 - 200/200 old quotes replay to identical totals and trace hashes, including quotes past checkout expiry.
 - Old versions cannot be modified (DB constraint + test).

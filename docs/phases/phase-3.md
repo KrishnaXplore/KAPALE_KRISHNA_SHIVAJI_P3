@@ -17,6 +17,7 @@ Exact money for every unit. Package: `internal/pricing` (allocation) and `intern
 - Canonical trace: version, totals, applied rules, units, savings, rejected rules with reason precedence; trace hash.
 
 ## Correctness acceptance
+- Money invariants M1–M6 (docs/ALGORITHM.md §5) as `rapid` properties and in the invariant checker.
 - 333 / 333 / 334 and refund 666 exactly.
 - Property tests (`pgregory.net/rapid`): allocations sum exactly, no unit below zero, refunds conserve money, two 1¢ lines with two 1¢ discounts.
 - Overflow tests at the published limits.

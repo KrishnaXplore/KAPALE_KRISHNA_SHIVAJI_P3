@@ -1,0 +1,239 @@
+{
+  "schema_version": 1,
+  "rules": [
+    {
+      "id": "Y",
+      "template": "percent_off_item",
+      "name": "40% off shirts",
+      "pattern": [
+        {
+          "slot": "item",
+          "select": {
+            "category": {
+              "in": [
+                "shirts"
+              ]
+            }
+          },
+          "qty": 1,
+          "role": "target"
+        }
+      ],
+      "benefit": {
+        "type": "percent_off",
+        "slot": "item",
+        "basis_points": 4000
+      },
+      "policy": {
+        "priority": 5
+      }
+    },
+    {
+      "id": "CAP-200",
+      "template": "amount_off_item",
+      "name": "200 off each cap",
+      "pattern": [
+        {
+          "slot": "item",
+          "select": {
+            "sku": {
+              "in": [
+                "cap"
+              ]
+            }
+          },
+          "qty": 1,
+          "role": "target"
+        }
+      ],
+      "benefit": {
+        "type": "amount_off",
+        "slot": "item",
+        "amount": 200
+      },
+      "policy": {
+        "priority": 0,
+        "stackable": true
+      }
+    },
+    {
+      "id": "X",
+      "template": "buy_x_get_y",
+      "name": "Buy 2 shirts, get cheapest cap free",
+      "pattern": [
+        {
+          "slot": "buy",
+          "select": {
+            "category": {
+              "in": [
+                "shirts"
+              ]
+            }
+          },
+          "qty": 2,
+          "role": "qualifier"
+        },
+        {
+          "slot": "get",
+          "select": {
+            "sku": {
+              "in": [
+                "cap"
+              ]
+            }
+          },
+          "qty": 1,
+          "role": "target",
+          "pick": "cheapest"
+        }
+      ],
+      "benefit": {
+        "type": "percent_off",
+        "slot": "get",
+        "basis_points": 10000
+      },
+      "policy": {
+        "priority": 10,
+        "exclusivity_group": "apparel"
+      },
+      "availability": {
+        "channels": [
+          "app",
+          "till"
+        ]
+      }
+    },
+    {
+      "id": "MEAL-DEAL",
+      "template": "bundle_price",
+      "name": "Burger + drink + fries for 899",
+      "pattern": [
+        {
+          "slot": "burger",
+          "select": {
+            "sku": {
+              "in": [
+                "burger"
+              ]
+            }
+          },
+          "qty": 1,
+          "role": "target"
+        },
+        {
+          "slot": "drink",
+          "select": {
+            "category": {
+              "in": [
+                "drinks"
+              ]
+            }
+          },
+          "qty": 1,
+          "role": "target"
+        },
+        {
+          "slot": "fries",
+          "select": {
+            "sku": {
+              "in": [
+                "fries"
+              ]
+            }
+          },
+          "qty": 1,
+          "role": "target"
+        }
+      ],
+      "benefit": {
+        "type": "bundle_price",
+        "amount": 899
+      },
+      "policy": {
+        "priority": 3
+      },
+      "availability": {
+        "from": "2026-08-01T00:00:00Z",
+        "to": "2026-09-01T00:00:00Z",
+        "branches": [
+          "B04",
+          "B09"
+        ]
+      }
+    },
+    {
+      "id": "SPEND50-SAVE5",
+      "template": "order_threshold",
+      "name": "Spend 50, save 5",
+      "pattern": [],
+      "requires": {
+        "items_subtotal": {
+          "gte": 5000
+        }
+      },
+      "benefit": {
+        "type": "order_amount_off",
+        "amount": 500
+      },
+      "policy": {
+        "priority": 1,
+        "stackable": true
+      }
+    },
+    {
+      "id": "THIRD-VISIT",
+      "template": "nth_visit",
+      "name": "10% off your 3rd visit this month",
+      "pattern": [],
+      "eligibility": {
+        "customer.visits_this_month": {
+          "eq": 2
+        }
+      },
+      "benefit": {
+        "type": "order_percent_off",
+        "basis_points": 1000
+      },
+      "policy": {
+        "priority": 2,
+        "exclusivity_group": "loyalty"
+      }
+    },
+    {
+      "id": "WELCOME-15",
+      "template": "percent_off_item",
+      "name": "15% off shirts, once per 30 days",
+      "pattern": [
+        {
+          "slot": "item",
+          "select": {
+            "category": {
+              "in": [
+                "shirts"
+              ]
+            }
+          },
+          "qty": 1,
+          "role": "target"
+        }
+      ],
+      "benefit": {
+        "type": "percent_off",
+        "slot": "item",
+        "basis_points": 1500
+      },
+      "policy": {
+        "priority": 0,
+        "customer_limit": {
+          "count": 1,
+          "window_hours": 720
+        }
+      },
+      "availability": {
+        "channels": [
+          "app"
+        ]
+      }
+    }
+  ]
+}

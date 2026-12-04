@@ -1,0 +1,205 @@
+{
+  "schema_version": 1,
+  "rules": [
+    {
+      "id": "BURGER3_DESSERT50",
+      "name": "3 burgers + spend 1,000: 50% off cheapest dessert on 5th visit",
+      "eligibility": {
+        "all": [
+          {
+            "customer.visits_this_month": {
+              "eq": 4
+            }
+          },
+          {
+            "not": {
+              "branch": {
+                "in": [
+                  "B12"
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "pattern": [
+        {
+          "slot": "buy",
+          "select": {
+            "category": {
+              "in": [
+                "burgers"
+              ]
+            }
+          },
+          "qty": 3,
+          "role": "qualifier"
+        },
+        {
+          "slot": "gift",
+          "select": {
+            "category": {
+              "in": [
+                "desserts"
+              ]
+            }
+          },
+          "qty": 1,
+          "role": "target",
+          "pick": "cheapest"
+        }
+      ],
+      "benefit": {
+        "type": "percent_off",
+        "slot": "gift",
+        "basis_points": 5000
+      },
+      "requires": {
+        "items_subtotal": {
+          "gte": 100000
+        }
+      },
+      "policy": {
+        "priority": 10,
+        "exclusivity_group": "food",
+        "repeat": {
+          "max": 1
+        },
+        "customer_limit": {
+          "count": 1,
+          "window_hours": 720
+        }
+      }
+    },
+    {
+      "id": "PIZZA-TIER-3",
+      "name": "Any 3 pizzas: 10% off",
+      "pattern": [
+        {
+          "slot": "p",
+          "select": {
+            "category": {
+              "in": [
+                "pizza"
+              ]
+            }
+          },
+          "qty": 3,
+          "role": "target"
+        }
+      ],
+      "benefit": {
+        "type": "percent_off",
+        "slot": "p",
+        "basis_points": 1000
+      },
+      "policy": {
+        "priority": 1,
+        "exclusivity_group": "pizza-tiers"
+      }
+    },
+    {
+      "id": "PIZZA-TIER-5",
+      "name": "Any 5 pizzas: 20% off",
+      "pattern": [
+        {
+          "slot": "p",
+          "select": {
+            "category": {
+              "in": [
+                "pizza"
+              ]
+            }
+          },
+          "qty": 5,
+          "role": "target"
+        }
+      ],
+      "benefit": {
+        "type": "percent_off",
+        "slot": "p",
+        "basis_points": 2000
+      },
+      "policy": {
+        "priority": 2,
+        "exclusivity_group": "pizza-tiers"
+      }
+    },
+    {
+      "id": "WEEKDAY-LUNCH",
+      "name": "Weekday lunch: main + drink for 349 (gold members)",
+      "eligibility": {
+        "all": [
+          {
+            "day_of_week": {
+              "in": [
+                "mon",
+                "tue",
+                "wed",
+                "thu",
+                "fri"
+              ]
+            }
+          },
+          {
+            "time_of_day": {
+              "from": "12:00",
+              "to": "15:00"
+            }
+          },
+          {
+            "customer.segment": {
+              "in": [
+                "gold"
+              ]
+            }
+          }
+        ]
+      },
+      "pattern": [
+        {
+          "slot": "main",
+          "select": {
+            "all": [
+              {
+                "category": {
+                  "in": [
+                    "mains"
+                  ]
+                }
+              },
+              {
+                "unit_price": {
+                  "lte": 40000
+                }
+              }
+            ]
+          },
+          "qty": 1,
+          "role": "target"
+        },
+        {
+          "slot": "drink",
+          "select": {
+            "category": {
+              "in": [
+                "drinks"
+              ]
+            }
+          },
+          "qty": 1,
+          "role": "target",
+          "pick": "cheapest"
+        }
+      ],
+      "benefit": {
+        "type": "bundle_price",
+        "amount": 349
+      },
+      "policy": {
+        "priority": 4,
+        "standalone": true
+      }
+    }
+  ]
+}

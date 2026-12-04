@@ -4,7 +4,7 @@
 
 | | |
 |---|---|
-| **Status** | ☐ |
+| **Status** | ☑ |
 | **Result / commit** | — |
 
 ## Goal and scope
@@ -36,4 +36,16 @@ Finalise the architecture before more code. Rewrite `DESIGN.md` and `docs/ALGORI
 Do Phase 0 from docs/phases/phase-0.md. Meet both acceptance sections, commit, and record results here and in docs/PHASES.md.
 
 ## Result
-_Fill in after the phase passes: files changed, tests, benchmark numbers, commit hash, anything deferred._
+| Deliverable | Where |
+|---|---|
+| Architecture, consistency, failure table, latency budget (2 pages) | `DESIGN.md` |
+| Rule schema v1, condition stages, compatibility policy, `pick` semantics, optimization model, speed-ups, worst-case argument, money invariants, trace, verification | `docs/ALGORITHM.md` |
+| JSON Schema + examples (all six Aptos templates, plus tiers, spend-X-get-Y, combo) — validated with `jsonschema` | `docs/schema/` |
+| Tables, constraints, lock order, checkout/refund/publish transactions, cache protocol, backup/retention | `docs/database.md` |
+| Data-plane and control-plane contracts, error codes | `docs/api.md` |
+| Trust boundaries, trusted prices, identity, roles, ID lifecycle, revocation, limits | `docs/security.md` |
+| ADRs 0001–0008 | `docs/decisions/` |
+| Requirement and review-gap traceability (all 12 gaps resolved in design) | `docs/traceability.md` |
+
+Checks: DESIGN.md renders to 2 pages; all internal links resolve; schema examples validate and an invalid rule is rejected.
+Design-only: nothing here is verified by running code yet; each row in `docs/traceability.md` names the phase whose test proves it.
