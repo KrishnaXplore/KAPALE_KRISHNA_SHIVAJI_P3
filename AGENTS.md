@@ -1,6 +1,6 @@
 # Agent instructions (P3 pricing engine)
 
-**Source of truth:** `DESIGN.md` (architecture, consistency) and `docs/ALGORITHM.md` (rules, search, money, verification). `INSTRUCTIONS.md` holds the Aptos brief and rubric. Read only the sections a task names; don't re-read whole docs.
+**Source of truth:** `DESIGN.md` (architecture, consistency) and `docs/ALGORITHM.md` (rules, search, money, verification). `INSTRUCTIONS.md` holds the Aptos brief and rubric. `docs/PHASES.md` is the build plan. Read only the sections a task names; don't re-read whole docs.
 
 ## Stack
 Go 1.23 · stdlib `net/http` · `jackc/pgx/v5` (no ORM) · PostgreSQL 16 · Docker Compose · k6 · `pgregory.net/rapid` for property tests.
