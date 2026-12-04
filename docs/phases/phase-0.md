@@ -5,7 +5,7 @@
 | | |
 |---|---|
 | **Status** | ☑ |
-| **Result / commit** | — |
+| **Result / commit** | design complete, 12 gaps resolved · `4fe4cf2` |
 
 ## Goal and scope
 Finalise the architecture before more code. Rewrite `DESIGN.md` and `docs/ALGORITHM.md` for the composable rule model.
