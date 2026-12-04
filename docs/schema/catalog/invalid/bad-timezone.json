@@ -1,0 +1,21 @@
+{
+ "checked_by": "decoder",
+ "expect_path": "/timezone",
+ "document": {
+  "schema_version": 1,
+  "timezone": "Mars/Olympus",
+  "items": [
+   {
+    "sku": "cap",
+    "category": "caps",
+    "brand": "acme",
+    "prices": [
+     {
+      "branch": "B04",
+      "unit_price": 1000
+     }
+    ]
+   }
+  ]
+ }
+}

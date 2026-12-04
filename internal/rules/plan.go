@@ -252,6 +252,24 @@ type EvalInput struct {
 	Facts *CustomerFacts
 	// Revoked holds revoked rule IDs.
 	Revoked map[string]bool
+	// Business, when set, is the resolved business time and is used
+	// instead of deriving it from At and Location. Quotes save it and
+	// replay passes it back, so a later change to timezone data cannot
+	// alter eligibility (Location is then not needed).
+	Business *BusinessTime
+}
+
+// BusinessTime is the local time that stage-1 conditions read:
+// day_of_week and time_of_day in the business timezone.
+type BusinessTime struct {
+	Weekday time.Weekday
+	Minute  int // minute of the local day, 0..1439
+}
+
+// ResolveBusinessTime is at's business time in loc.
+func ResolveBusinessTime(at time.Time, loc *time.Location) BusinessTime {
+	local := at.In(loc)
+	return BusinessTime{Weekday: local.Weekday(), Minute: local.Hour()*60 + local.Minute()}
 }
 
 // EvalContext is an EvalInput prepared once per request: the timezone is
@@ -273,12 +291,23 @@ var ErrBadContext = errors.New("rules: invalid evaluation context")
 
 // NewEvalContext prepares in for repeated rule evaluation.
 func NewEvalContext(in EvalInput) (EvalContext, error) {
-	if in.Location == nil || in.At.IsZero() {
+	if in.At.IsZero() {
 		return EvalContext{}, ErrBadContext
 	}
-	local := in.At.In(in.Location)
+	var bt BusinessTime
+	switch {
+	case in.Business != nil:
+		bt = *in.Business
+		if bt.Weekday < time.Sunday || bt.Weekday > time.Saturday || bt.Minute < 0 || bt.Minute >= 24*60 {
+			return EvalContext{}, ErrBadContext
+		}
+	case in.Location != nil:
+		bt = ResolveBusinessTime(in.At, in.Location)
+	default:
+		return EvalContext{}, ErrBadContext
+	}
 	c := EvalContext{
-		at: in.At, weekday: local.Weekday(), minute: local.Hour()*60 + local.Minute(),
+		at: in.At, weekday: bt.Weekday, minute: bt.Minute,
 		branch: in.Branch, channel: in.Channel, lines: in.Lines, facts: in.Facts, revoked: in.Revoked,
 	}
 	for _, l := range in.Lines {

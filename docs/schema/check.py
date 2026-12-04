@@ -66,5 +66,29 @@ for f in sorted(glob.glob(os.path.join(HERE, "invalid", "*.json"))):
 print(f"\n{len(compiler)} compiler-level cases (phase 1 fixtures):")
 for name, c in compiler:
     print(f"  {name}: {c['expect_path']}: {c['expect']}")
+# catalog.v1 (docs/schema/catalog/): examples pass; invalid cases checked by
+# the schema fail at expect_path; decoder cases are internal/catalog fixtures.
+CV = jsonschema.Draft202012Validator(json.load(open(os.path.join(HERE, "catalog.v1.schema.json"))))
+for f in sorted(glob.glob(os.path.join(HERE, "catalog", "examples", "*.json"))):
+    errs = list(CV.iter_errors(json.load(open(f))))
+    print(("PASS " if not errs else "FAIL ") + os.path.relpath(f, HERE))
+    for e in errs:
+        print("     " + explain(e)); fail += 1
+decoder = []
+for f in sorted(glob.glob(os.path.join(HERE, "catalog", "invalid", "*.json"))):
+    case = json.load(open(f)); name = os.path.relpath(f, HERE)
+    if case["checked_by"] != "schema":
+        decoder.append((name, case)); continue
+    errs = [l for e in CV.iter_errors(case["document"]) for l in leaf_errors(e)]
+    hit = [e for e in errs if path(e).startswith(case["expect_path"])]
+    if hit:
+        print(f"PASS {name} rejected -> {explain(hit[0])}")
+    else:
+        fail += 1
+        print(f"FAIL {name}: expected an error at {case['expect_path']}, got {[explain(e) for e in errs] or 'accepted'}")
+print(f"\n{len(decoder)} decoder-level catalog cases (internal/catalog fixtures):")
+for name, c in decoder:
+    print(f"  {name}: {c['expect_path']}")
+
 print("\nRESULT:", "OK" if not fail else f"{fail} failure(s)")
 sys.exit(1 if fail else 0)

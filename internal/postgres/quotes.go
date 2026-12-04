@@ -1,0 +1,137 @@
+package postgres
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+)
+
+// QuoteRow is one quotes row: the saved inputs and outputs of a quote
+// (docs/database.md §1). JSON columns are raw bytes; internal/quotes owns
+// their encoding.
+type QuoteRow struct {
+	QuoteID, CallerScope, RequestID, Fingerprint string
+	RuleVersion, CatalogVersion                  int64
+	SemanticsVersion, SearchVersion, WorkBudget  int
+	Status                                       string
+	Branch, Channel, CustomerID                  string // CustomerID "" is anonymous (NULL)
+	EvaluatedAt                                  time.Time
+	Timezone                                     string
+	BusinessWeekday, BusinessMinute              int
+	BusinessDate, BusinessMonth                  time.Time
+	Lines                                        []byte // JSON
+	FactsAvailable                               bool
+	Facts                                        []byte // JSON; nil when unavailable
+	FactsRevision                                int64
+	Revoked                                      []string
+	RedeemBy                                     time.Time
+	Gross, ItemDiscount, OrderDiscount, Total    int64
+	Allocations                                  []byte // JSON
+	Trace                                        []byte
+	TraceHash                                    string
+}
+
+// WriteTiming splits a quote write: waiting for a pooled connection, then
+// the statements until the durable commit.
+type WriteTiming struct{ PoolWait, Write time.Duration }
+
+// ErrFingerprint reports a reused (caller scope, request ID) with different
+// input (422 idempotency_key_reused).
+var ErrFingerprint = errors.New("postgres: request ID reused with different input")
+
+const quoteCols = `quote_id, caller_scope, request_id, request_fingerprint, rule_version, catalog_version,
+	semantics_version, search_version, work_budget, status, branch, channel, coalesce(customer_id, ''),
+	evaluated_at, timezone, business_weekday, business_minute, business_date, business_month,
+	lines, facts_available, facts, coalesce(facts_revision, 0), revoked, redeem_by,
+	gross, item_discount, order_discount, total, allocations, trace, trace_hash`
+
+func scanQuote(row pgx.Row) (*QuoteRow, error) {
+	var q QuoteRow
+	var wd, min int16
+	err := row.Scan(&q.QuoteID, &q.CallerScope, &q.RequestID, &q.Fingerprint, &q.RuleVersion, &q.CatalogVersion,
+		&q.SemanticsVersion, &q.SearchVersion, &q.WorkBudget, &q.Status, &q.Branch, &q.Channel, &q.CustomerID,
+		&q.EvaluatedAt, &q.Timezone, &wd, &min, &q.BusinessDate, &q.BusinessMonth,
+		&q.Lines, &q.FactsAvailable, &q.Facts, &q.FactsRevision, &q.Revoked, &q.RedeemBy,
+		&q.Gross, &q.ItemDiscount, &q.OrderDiscount, &q.Total, &q.Allocations, &q.Trace, &q.TraceHash)
+	q.BusinessWeekday, q.BusinessMinute = int(wd), int(min)
+	q.EvaluatedAt, q.RedeemBy = q.EvaluatedAt.UTC(), q.RedeemBy.UTC()
+	return &q, err
+}
+
+// InsertQuote writes q once. One INSERT … ON CONFLICT (caller_scope,
+// request_id) DO NOTHING; if it loses to an earlier or concurrent insert, a
+// following READ COMMITTED statement reads the existing row, whose
+// fingerprint must match (else ErrFingerprint). It returns the stored row
+// (q itself when inserted) and whether this call inserted it.
+func (db *DB) InsertQuote(ctx context.Context, q *QuoteRow) (*QuoteRow, bool, WriteTiming, error) {
+	var tm WriteTiming
+	start := time.Now()
+	conn, err := db.Pool.Acquire(ctx)
+	if err != nil {
+		return nil, false, tm, wrap("insert quote: acquire", err)
+	}
+	defer conn.Release()
+	acquired := time.Now()
+	tm.PoolWait = acquired.Sub(start)
+
+	var customer, facts any
+	if q.CustomerID != "" {
+		customer = q.CustomerID
+	}
+	var factsRev any
+	if q.FactsAvailable {
+		facts, factsRev = string(q.Facts), q.FactsRevision
+	}
+	revoked := q.Revoked
+	if revoked == nil {
+		revoked = []string{}
+	}
+	var id string
+	err = conn.QueryRow(ctx, `INSERT INTO quotes (quote_id, caller_scope, request_id, request_fingerprint, rule_version, catalog_version,
+		semantics_version, search_version, work_budget, branch, channel, customer_id,
+		evaluated_at, timezone, business_weekday, business_minute, business_date, business_month,
+		lines, facts_available, facts, facts_revision, revoked, redeem_by,
+		gross, item_discount, order_discount, total, allocations, trace, trace_hash)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18,
+		        $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29, $30, $31)
+		ON CONFLICT (caller_scope, request_id) DO NOTHING
+		RETURNING quote_id`,
+		q.QuoteID, q.CallerScope, q.RequestID, q.Fingerprint, q.RuleVersion, q.CatalogVersion,
+		q.SemanticsVersion, q.SearchVersion, q.WorkBudget, q.Branch, q.Channel, customer,
+		q.EvaluatedAt, q.Timezone, int16(q.BusinessWeekday), int16(q.BusinessMinute), q.BusinessDate, q.BusinessMonth,
+		string(q.Lines), q.FactsAvailable, facts, factsRev, revoked, q.RedeemBy,
+		q.Gross, q.ItemDiscount, q.OrderDiscount, q.Total, string(q.Allocations), q.Trace, q.TraceHash).Scan(&id)
+	if err == nil {
+		tm.Write = time.Since(acquired)
+		stored := *q
+		stored.Status = "open"
+		return &stored, true, tm, nil
+	}
+	if !errors.Is(err, pgx.ErrNoRows) {
+		tm.Write = time.Since(acquired)
+		return nil, false, tm, wrap("insert quote", err)
+	}
+	// Lost the race (or a retry): the existing row, read in a new statement.
+	existing, err := scanQuote(conn.QueryRow(ctx, `SELECT `+quoteCols+` FROM quotes WHERE caller_scope = $1 AND request_id = $2`,
+		q.CallerScope, q.RequestID))
+	tm.Write = time.Since(acquired)
+	if err != nil {
+		return nil, false, tm, wrap("insert quote: read existing", err)
+	}
+	if existing.Fingerprint != q.Fingerprint {
+		return nil, false, tm, fmt.Errorf("%w: %s/%s", ErrFingerprint, q.CallerScope, q.RequestID)
+	}
+	return existing, false, tm, nil
+}
+
+// Quote reads a quote by ID (ErrNotFound if none).
+func (db *DB) Quote(ctx context.Context, quoteID string) (*QuoteRow, error) {
+	q, err := scanQuote(db.Pool.QueryRow(ctx, `SELECT `+quoteCols+` FROM quotes WHERE quote_id = $1`, quoteID))
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, fmt.Errorf("%w: quote %s", ErrNotFound, quoteID)
+	}
+	return q, wrap("quote", err)
+}

@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "catalog.v1.schema.json",
+  "title": "Catalog version (schema v1)",
+  "description": "Trusted item attributes and per-branch unit prices (ADR 0006), plus the business timezone (docs/database.md catalog_versions). Duplicate SKUs, tags, attribute names and branches, unknown timezones and non-integer numbers are rejected by the decoder (internal/catalog) where JSON Schema cannot express them.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "timezone", "items"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "timezone": {"type": "string", "minLength": 1, "description": "IANA timezone name"},
+    "items": {"type": "array", "minItems": 1, "maxItems": 20000, "items": {"$ref": "#/$defs/item"}}
+  },
+  "$defs": {
+    "id": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"},
+    "value": {"type": "string", "minLength": 1, "maxLength": 128},
+    "item": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["sku", "category", "brand", "prices"],
+      "properties": {
+        "sku": {"$ref": "#/$defs/id"},
+        "category": {"$ref": "#/$defs/value"},
+        "brand": {"type": "string", "maxLength": 128},
+        "tags": {"type": "array", "maxItems": 32, "uniqueItems": true, "items": {"$ref": "#/$defs/value"}},
+        "attributes": {"type": "array", "maxItems": 32, "items": {
+          "type": "object", "additionalProperties": false, "required": ["name", "value"],
+          "properties": {"name": {"$ref": "#/$defs/value"}, "value": {"$ref": "#/$defs/value"}}}},
+        "prices": {"type": "array", "minItems": 1, "maxItems": 500, "items": {
+          "type": "object", "additionalProperties": false, "required": ["branch", "unit_price"],
+          "properties": {"branch": {"$ref": "#/$defs/id"}, "unit_price": {"type": "integer", "minimum": 0, "maximum": 10000000000}}}}
+      }
+    }
+  }
+}

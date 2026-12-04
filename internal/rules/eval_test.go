@@ -185,6 +185,38 @@ func TestBusinessTimezoneBoundaries(t *testing.T) {
 	}
 }
 
+// A resolved business time overrides At and Location (replay passes the
+// saved values), is validated, and matches what Location would give.
+func TestResolvedBusinessTime(t *testing.T) {
+	s := mustCompile(t, setJSON(
+		ruleJSON("id", `"WEEKDAY"`, "eligibility", `{"day_of_week":{"in":["mon","tue","wed","thu","fri"]}}`),
+		ruleJSON("id", `"LATE"`, "eligibility", `{"time_of_day":{"from":"22:00","to":"02:00"}}`),
+	))
+	fri2359 := &BusinessTime{Weekday: time.Friday, Minute: 23*60 + 59}
+	sat0000 := &BusinessTime{Weekday: time.Saturday, Minute: 0}
+	// At is a UTC Wednesday noon: the saved business time wins over it.
+	if got := reasonOf(t, s, "WEEKDAY", EvalInput{At: noon, Location: time.UTC, Business: fri2359}); got != Eligible {
+		t.Errorf("Friday 23:59: %q", got)
+	}
+	if got := reasonOf(t, s, "WEEKDAY", EvalInput{At: noon, Business: sat0000}); got != ReasonEligibilityFalse {
+		t.Errorf("Saturday 00:00: %q", got)
+	}
+	if got := reasonOf(t, s, "LATE", EvalInput{At: noon, Business: sat0000}); got != Eligible {
+		t.Errorf("LATE at 00:00: %q", got)
+	}
+	for _, bad := range []BusinessTime{{Weekday: 7}, {Weekday: -1}, {Minute: -1}, {Minute: 1440}} {
+		if _, err := NewEvalContext(EvalInput{At: noon, Business: &bad}); err == nil {
+			t.Errorf("%+v accepted", bad)
+		}
+	}
+	if kolkata, err := time.LoadLocation("Asia/Kolkata"); err == nil {
+		at := time.Date(2027, 4, 16, 18, 29, 0, 0, time.UTC) // Fri 23:59 in Kolkata
+		if bt := ResolveBusinessTime(at, kolkata); bt != *fri2359 {
+			t.Errorf("resolved %+v", bt)
+		}
+	}
+}
+
 // Validity windows are half-open; limits free up at exactly window_hours.
 func TestWindowAndLimitEdges(t *testing.T) {
 	s := mustCompile(t, setJSON(

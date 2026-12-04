@@ -1,0 +1,25 @@
+{
+ "checked_by": "decoder",
+ "expect_path": "/items/0/prices/1/branch",
+ "document": {
+  "schema_version": 1,
+  "timezone": "Europe/London",
+  "items": [
+   {
+    "sku": "cap",
+    "category": "caps",
+    "brand": "acme",
+    "prices": [
+     {
+      "branch": "B04",
+      "unit_price": 1000
+     },
+     {
+      "branch": "B04",
+      "unit_price": 5
+     }
+    ]
+   }
+  ]
+ }
+}

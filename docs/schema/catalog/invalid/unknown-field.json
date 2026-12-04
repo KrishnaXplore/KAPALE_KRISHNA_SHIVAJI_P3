@@ -1,0 +1,22 @@
+{
+ "checked_by": "schema",
+ "expect_path": "/items/0",
+ "document": {
+  "schema_version": 1,
+  "timezone": "Europe/London",
+  "items": [
+   {
+    "sku": "cap",
+    "category": "caps",
+    "brand": "acme",
+    "prices": [
+     {
+      "branch": "B04",
+      "unit_price": 1000
+     }
+    ],
+    "colour": "red"
+   }
+  ]
+ }
+}

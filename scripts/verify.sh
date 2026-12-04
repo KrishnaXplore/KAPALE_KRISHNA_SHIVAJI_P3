@@ -10,6 +10,12 @@
 #   fuzz.txt     every Fuzz target for FUZZTIME
 #   bench.txt    go test -bench, COUNT runs each (benchstat input)
 #   compare.txt  benchstat: baseline vs this run (when a baseline exists)
+#   quoteload.txt quote-write load test (harness/quoteload)
+#
+# PostgreSQL: a throwaway PostgreSQL 16 container (PG_IMAGE) serves the
+# database tests (P3_TEST_DATABASE_URL, with P3_REQUIRE_DB=1 so they fail
+# rather than skip) and the load test; it is removed on exit. Docker or
+# the database being unavailable fails the verification.
 #
 # Fails on any test, vet, schema or fuzz failure, and on a benchmark
 # regression: time/op (sec/op), B/op or allocs/op worse than the baseline
@@ -17,6 +23,7 @@
 # measurement rules). --set-baseline copies this run to docs/results/baseline.
 #
 # Settings (environment): COUNT=6 BENCHTIME=1s FUZZTIME=60s MAX_REGRESSION=20
+# LOAD_RATE=200 LOAD_DURATION=60s (per run; 2 runs per mode) PG_IMAGE=postgres:16-alpine
 # TEST_TIMEOUT=30m (per test binary: the oracle sweeps exceed go test's
 # default 10m under -race)
 # SAVE_CORPUS=1 copies the fuzzer's new interesting inputs into
@@ -31,6 +38,9 @@ BENCHTIME=${BENCHTIME:-1s}
 FUZZTIME=${FUZZTIME:-60s}
 MAX_REGRESSION=${MAX_REGRESSION:-20}
 TEST_TIMEOUT=${TEST_TIMEOUT:-30m}
+LOAD_RATE=${LOAD_RATE:-200}
+LOAD_DURATION=${LOAD_DURATION:-60s}
+PG_IMAGE=${PG_IMAGE:-postgres:16-alpine}
 
 root=$(cd "$(dirname "$0")/.." && pwd)
 cd "$root"
@@ -55,8 +65,28 @@ step "environment"
   else
     echo "cpu:        $(grep -m1 'model name' /proc/cpuinfo | cut -d: -f2- | xargs), $(nproc) cores"
   fi
-  echo "settings:   COUNT=$COUNT BENCHTIME=$BENCHTIME FUZZTIME=$FUZZTIME MAX_REGRESSION=$MAX_REGRESSION% TEST_TIMEOUT=$TEST_TIMEOUT"
+  echo "settings:   COUNT=$COUNT BENCHTIME=$BENCHTIME FUZZTIME=$FUZZTIME MAX_REGRESSION=$MAX_REGRESSION% TEST_TIMEOUT=$TEST_TIMEOUT LOAD_RATE=$LOAD_RATE LOAD_DURATION=$LOAD_DURATION"
 } | tee "$out/env.txt"
+
+step "database ($PG_IMAGE in Docker)"
+pg_name="p3-verify-$$"
+cleanup() { docker rm -f "$pg_name" >/dev/null 2>&1 || true; }
+trap cleanup EXIT
+docker run -d --rm --name "$pg_name" -e POSTGRES_USER=p3 -e POSTGRES_PASSWORD=p3 -e POSTGRES_DB=p3 \
+  -p 127.0.0.1::5432 "$PG_IMAGE" -c fsync=on -c synchronous_commit=on >/dev/null \
+  || { echo "FAIL: database unavailable (docker run $PG_IMAGE failed)"; exit 1; }
+ready=0
+for _ in $(seq 1 60); do
+  # Over TCP: the image's init server listens on the socket only, so this
+  # waits for the real server.
+  if docker exec "$pg_name" pg_isready -q -h 127.0.0.1 -U p3 -d p3; then ready=1; break; fi
+  sleep 1
+done
+[ "$ready" = 1 ] || { echo "FAIL: database unavailable (not ready after 60s)"; exit 1; }
+pg_port=$(docker port "$pg_name" 5432/tcp | sed -n '1s/.*://p')
+export P3_TEST_DATABASE_URL="postgres://p3:p3@127.0.0.1:$pg_port/p3?sslmode=disable"
+export P3_REQUIRE_DB=1
+echo "postgres:   $(docker exec "$pg_name" postgres --version) on 127.0.0.1:$pg_port" | tee -a "$out/env.txt"
 
 step "format, vet, schema"
 {
@@ -71,6 +101,11 @@ step "tests (race)"
 go test -race -count=1 -timeout "$TEST_TIMEOUT" -v ./... > "$out/test.txt" 2>&1 || { tail -40 "$out/test.txt"; exit 1; }
 grep -E '^(ok|FAIL|---)|no test files' "$out/test.txt" | grep -v -- '--- PASS' | tail -20 || true
 printf 'top-level tests passed: %s\n' "$(grep -c -- '^--- PASS' "$out/test.txt")"
+
+step "quote-write load ($LOAD_RATE/s, $LOAD_DURATION per run)"
+docker exec "$pg_name" psql -q -U p3 -c 'CREATE DATABASE quoteload'
+go run ./harness/quoteload -database-url "postgres://p3:p3@127.0.0.1:$pg_port/quoteload?sslmode=disable" \
+  -rate "$LOAD_RATE" -duration "$LOAD_DURATION" | tee "$out/quoteload.txt"
 
 step "fuzz ($FUZZTIME per target)"
 : > "$out/fuzz.txt"

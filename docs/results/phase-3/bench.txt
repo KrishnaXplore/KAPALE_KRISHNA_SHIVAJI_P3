@@ -1,0 +1,119 @@
+?   	p3/harness/compare	[no test files]
+PASS
+ok  	p3/harness/generator	0.144s
+PASS
+ok  	p3/harness/oracle	0.118s
+PASS
+ok  	p3/harness/solvers/bestfirst	0.126s
+PASS
+ok  	p3/harness/solvers/cpsat	0.124s
+PASS
+ok  	p3/harness/solvers/dp	0.113s
+goos: darwin
+goarch: arm64
+pkg: p3/internal/pricing
+cpu: Apple M4
+BenchmarkSettle/representative-10         	   50173	     22230 ns/op	       102.4 discount-records	     18334 p50-ns	     30416 p95-ns	     65583 p99-ns	       198.0 samples	       134.7 trace-entries	        59.71 units	   52461 B/op	     395 allocs/op
+BenchmarkSettle/representative-10         	   58261	     22380 ns/op	       102.4 discount-records	     17792 p50-ns	     27875 p95-ns	     83375 p99-ns	       198.0 samples	       134.7 trace-entries	        59.71 units	   52461 B/op	     395 allocs/op
+BenchmarkSettle/representative-10         	   58437	     20717 ns/op	       102.4 discount-records	     19125 p50-ns	     32292 p95-ns	    100000 p99-ns	       198.0 samples	       134.7 trace-entries	        59.71 units	   52461 B/op	     395 allocs/op
+BenchmarkSettle/representative-10         	   52794	     21321 ns/op	       102.4 discount-records	     18959 p50-ns	     31167 p95-ns	     49708 p99-ns	       198.0 samples	       134.7 trace-entries	        59.71 units	   52460 B/op	     395 allocs/op
+BenchmarkSettle/representative-10         	   56500	     21242 ns/op	       102.4 discount-records	     18834 p50-ns	     28833 p95-ns	     85083 p99-ns	       198.0 samples	       134.7 trace-entries	        59.71 units	   52461 B/op	     395 allocs/op
+BenchmarkSettle/representative-10         	   56760	     21111 ns/op	       102.4 discount-records	     18750 p50-ns	     34625 p95-ns	     48417 p99-ns	       198.0 samples	       134.7 trace-entries	        59.71 units	   52461 B/op	     395 allocs/op
+BenchmarkSettle/high-units-10             	   15177	     81661 ns/op	       511.6 discount-records	     73584 p50-ns	    154000 p95-ns	    203709 p99-ns	       100.0 samples	       600.8 trace-entries	       298.9 units	  196499 B/op	    1354 allocs/op
+BenchmarkSettle/high-units-10             	   14960	     83056 ns/op	       511.6 discount-records	     72667 p50-ns	    138750 p95-ns	    174292 p99-ns	       100.0 samples	       600.8 trace-entries	       298.9 units	  196494 B/op	    1354 allocs/op
+BenchmarkSettle/high-units-10             	   15228	     79802 ns/op	       511.6 discount-records	     76708 p50-ns	    136417 p95-ns	    240500 p99-ns	       100.0 samples	       600.8 trace-entries	       298.9 units	  196498 B/op	    1354 allocs/op
+BenchmarkSettle/high-units-10             	   14936	     81310 ns/op	       511.6 discount-records	     76625 p50-ns	     88791 p95-ns	    398583 p99-ns	       100.0 samples	       600.8 trace-entries	       298.9 units	  196495 B/op	    1354 allocs/op
+BenchmarkSettle/high-units-10             	   15456	     81782 ns/op	       511.6 discount-records	     72250 p50-ns	     85834 p95-ns	    167625 p99-ns	       100.0 samples	       600.8 trace-entries	       298.9 units	  196495 B/op	    1354 allocs/op
+BenchmarkSettle/high-units-10             	   15190	     96391 ns/op	       511.6 discount-records	     83292 p50-ns	    179166 p95-ns	    271584 p99-ns	       100.0 samples	       600.8 trace-entries	       298.9 units	  196507 B/op	    1354 allocs/op
+BenchmarkPrice/representative/v1-10       	     475	   2537328 ns/op	    274958 all-p50-ns	   8146750 all-p95-ns	  10126000 all-p99-ns	       200.0 carts	       139.0 proved	    133667 proved-p50-ns	   3400000 proved-p95-ns	   6704916 proved-p99-ns	  259444 B/op	    8955 allocs/op
+BenchmarkPrice/representative/v1-10       	     510	   2451955 ns/op	    310000 all-p50-ns	   9688209 all-p95-ns	  13742375 all-p99-ns	       200.0 carts	       139.0 proved	    166916 proved-p50-ns	   4128458 proved-p95-ns	   7018042 proved-p99-ns	  250925 B/op	    8570 allocs/op
+BenchmarkPrice/representative/v1-10       	     483	   2524825 ns/op	    331458 all-p50-ns	   8631792 all-p95-ns	  10466584 all-p99-ns	       200.0 carts	       139.0 proved	    149209 proved-p50-ns	   3604416 proved-p95-ns	   6906459 proved-p99-ns	  256726 B/op	    8833 allocs/op
+BenchmarkPrice/representative/v1-10       	     501	   2543952 ns/op	    272583 all-p50-ns	   7942666 all-p95-ns	  10261708 all-p99-ns	       200.0 carts	       139.0 proved	    117500 proved-p50-ns	   3454625 proved-p95-ns	   6491041 proved-p99-ns	  253939 B/op	    8710 allocs/op
+BenchmarkPrice/representative/v1-10       	     510	   2431918 ns/op	    269959 all-p50-ns	   8034625 all-p95-ns	  10088875 all-p99-ns	       200.0 carts	       139.0 proved	    125541 proved-p50-ns	   3400375 proved-p95-ns	   6762375 proved-p99-ns	  250925 B/op	    8570 allocs/op
+BenchmarkPrice/representative/v1-10       	     513	   2562754 ns/op	    389708 all-p50-ns	   9229209 all-p95-ns	  11522584 all-p99-ns	       200.0 carts	       139.0 proved	    171459 proved-p50-ns	   3563792 proved-p95-ns	   6479459 proved-p99-ns	  249906 B/op	    8525 allocs/op
+BenchmarkPrice/representative/v2-10       	     801	   1743795 ns/op	    146291 all-p50-ns	   7640583 all-p95-ns	  10192416 all-p99-ns	       200.0 carts	       164.0 proved	    115542 proved-p50-ns	   1762375 proved-p95-ns	   5642333 proved-p99-ns	  177940 B/op	    5254 allocs/op
+BenchmarkPrice/representative/v2-10       	     826	   1633815 ns/op	    135542 all-p50-ns	   7644833 all-p95-ns	   9036291 all-p99-ns	       200.0 carts	       164.0 proved	    106500 proved-p50-ns	   1730458 proved-p95-ns	   5207125 proved-p99-ns	  189292 B/op	    5767 allocs/op
+BenchmarkPrice/representative/v2-10       	     824	   1613592 ns/op	    130292 all-p50-ns	   7700542 all-p95-ns	   9159333 all-p99-ns	       200.0 carts	       164.0 proved	    104959 proved-p50-ns	   1678000 proved-p95-ns	   5146958 proved-p99-ns	  189543 B/op	    5779 allocs/op
+BenchmarkPrice/representative/v2-10       	     824	   1612046 ns/op	    136292 all-p50-ns	   7733625 all-p95-ns	   9107916 all-p99-ns	       200.0 carts	       164.0 proved	    104042 proved-p50-ns	   1689375 proved-p95-ns	   5174208 proved-p99-ns	  189543 B/op	    5779 allocs/op
+BenchmarkPrice/representative/v2-10       	     823	   1616884 ns/op	    144042 all-p50-ns	   7767500 all-p95-ns	   9675541 all-p99-ns	       200.0 carts	       164.0 proved	    111167 proved-p50-ns	   1709917 proved-p95-ns	   5302875 proved-p99-ns	  189679 B/op	    5785 allocs/op
+BenchmarkPrice/representative/v2-10       	     822	   1694432 ns/op	    128250 all-p50-ns	   7666959 all-p95-ns	   9056084 all-p99-ns	       200.0 carts	       164.0 proved	    100125 proved-p50-ns	   1695542 proved-p95-ns	   5138959 proved-p99-ns	  176150 B/op	    5169 allocs/op
+BenchmarkPrice/representative/v3-10       	    3061	    407767 ns/op	     62542 all-p50-ns	   1958542 all-p95-ns	   6367875 all-p99-ns	       200.0 carts	       198.0 proved	     61625 proved-p50-ns	   1472084 proved-p95-ns	   5999583 proved-p99-ns	  189344 B/op	    2911 allocs/op
+BenchmarkPrice/representative/v3-10       	    3282	    400018 ns/op	     67666 all-p50-ns	   1954542 all-p95-ns	   6372542 all-p99-ns	       200.0 carts	       198.0 proved	     67625 proved-p50-ns	   1484000 proved-p95-ns	   6010542 proved-p99-ns	  189145 B/op	    2902 allocs/op
+BenchmarkPrice/representative/v3-10       	    3291	    391700 ns/op	     63292 all-p50-ns	   1955417 all-p95-ns	   6322167 all-p99-ns	       200.0 carts	       198.0 proved	     62834 proved-p50-ns	   1469334 proved-p95-ns	   6160000 proved-p99-ns	  189074 B/op	    2899 allocs/op
+BenchmarkPrice/representative/v3-10       	    3286	    393029 ns/op	     64375 all-p50-ns	   1932375 all-p95-ns	   6309667 all-p99-ns	       200.0 carts	       198.0 proved	     63750 proved-p50-ns	   1482583 proved-p95-ns	   6017500 proved-p99-ns	  189105 B/op	    2901 allocs/op
+BenchmarkPrice/representative/v3-10       	    3315	    388401 ns/op	     71916 all-p50-ns	   1931333 all-p95-ns	   6363583 all-p99-ns	       200.0 carts	       198.0 proved	     71417 proved-p50-ns	   1529458 proved-p95-ns	   6348500 proved-p99-ns	  188853 B/op	    2891 allocs/op
+BenchmarkPrice/representative/v3-10       	    3231	    394892 ns/op	     70041 all-p50-ns	   2017791 all-p95-ns	   6532042 all-p99-ns	       200.0 carts	       198.0 proved	     69917 proved-p50-ns	   1516666 proved-p95-ns	   6187875 proved-p99-ns	  189329 B/op	    2909 allocs/op
+BenchmarkPrice/adversarial/v1-10          	     190	   6145895 ns/op	   5975875 all-p50-ns	   8137500 all-p95-ns	   8648958 all-p99-ns	       200.0 carts	         0 proved	  238109 B/op	    3463 allocs/op
+BenchmarkPrice/adversarial/v1-10          	     193	   6115417 ns/op	   6024250 all-p50-ns	   8127834 all-p95-ns	   8604458 all-p99-ns	       200.0 carts	         0 proved	  237967 B/op	    3461 allocs/op
+BenchmarkPrice/adversarial/v1-10          	     192	   6146456 ns/op	   5979541 all-p50-ns	   8159250 all-p95-ns	   9051750 all-p99-ns	       200.0 carts	         0 proved	  238248 B/op	    3471 allocs/op
+BenchmarkPrice/adversarial/v1-10          	     193	   6144147 ns/op	   5967125 all-p50-ns	   8159459 all-p95-ns	   8544708 all-p99-ns	       200.0 carts	         0 proved	  237967 B/op	    3461 allocs/op
+BenchmarkPrice/adversarial/v1-10          	     194	   6149848 ns/op	   5969375 all-p50-ns	   8159333 all-p95-ns	   8729375 all-p99-ns	       200.0 carts	         0 proved	  237992 B/op	    3456 allocs/op
+BenchmarkPrice/adversarial/v1-10          	     188	   6127457 ns/op	   5939542 all-p50-ns	   8103584 all-p95-ns	   8586208 all-p99-ns	       200.0 carts	         0 proved	  238454 B/op	    3480 allocs/op
+BenchmarkPrice/adversarial/v2-10          	     187	   6311776 ns/op	   5957458 all-p50-ns	   8903250 all-p95-ns	  12205208 all-p99-ns	       200.0 carts	         0 proved	  256874 B/op	    4798 allocs/op
+BenchmarkPrice/adversarial/v2-10          	     183	   6258401 ns/op	   5939500 all-p50-ns	   9124459 all-p95-ns	  12301625 all-p99-ns	       200.0 carts	         0 proved	  257451 B/op	    4816 allocs/op
+BenchmarkPrice/adversarial/v2-10          	     186	   6290046 ns/op	   5962167 all-p50-ns	   8986334 all-p95-ns	  12431292 all-p99-ns	       200.0 carts	         0 proved	  257219 B/op	    4812 allocs/op
+BenchmarkPrice/adversarial/v2-10          	     183	   6286195 ns/op	   5990208 all-p50-ns	   9771334 all-p95-ns	  12458042 all-p99-ns	       200.0 carts	         0 proved	  257450 B/op	    4816 allocs/op
+BenchmarkPrice/adversarial/v2-10          	     187	   6321279 ns/op	   5912666 all-p50-ns	   8916917 all-p95-ns	  12215708 all-p99-ns	       200.0 carts	         0 proved	  256875 B/op	    4798 allocs/op
+BenchmarkPrice/adversarial/v2-10          	     186	   6348263 ns/op	   5976875 all-p50-ns	   8640042 all-p95-ns	  12227958 all-p99-ns	       200.0 carts	         0 proved	  257218 B/op	    4812 allocs/op
+BenchmarkPrice/adversarial/v3-10          	     172	   6423875 ns/op	   5825958 all-p50-ns	   9842584 all-p95-ns	  13694208 all-p99-ns	       200.0 carts	         0 proved	  372963 B/op	    5721 allocs/op
+BenchmarkPrice/adversarial/v3-10          	     178	   6398792 ns/op	   5862792 all-p50-ns	   9667334 all-p95-ns	  13724583 all-p99-ns	       200.0 carts	         0 proved	  374176 B/op	    5793 allocs/op
+BenchmarkPrice/adversarial/v3-10          	     172	   6503263 ns/op	   5817334 all-p50-ns	   9766417 all-p95-ns	  13693584 all-p99-ns	       200.0 carts	         0 proved	  372963 B/op	    5721 allocs/op
+BenchmarkPrice/adversarial/v3-10          	     178	   6383344 ns/op	   5826667 all-p50-ns	   9869375 all-p95-ns	  13639334 all-p99-ns	       200.0 carts	         0 proved	  374176 B/op	    5793 allocs/op
+BenchmarkPrice/adversarial/v3-10          	     176	   6446435 ns/op	   5863000 all-p50-ns	  10510334 all-p95-ns	  13787542 all-p99-ns	       200.0 carts	         0 proved	  374273 B/op	    5818 allocs/op
+BenchmarkPrice/adversarial/v3-10          	     177	   6412593 ns/op	   5811041 all-p50-ns	   9666375 all-p95-ns	  13700667 all-p99-ns	       200.0 carts	         0 proved	  374214 B/op	    5806 allocs/op
+PASS
+ok  	p3/internal/pricing	137.488s
+goos: darwin
+goarch: arm64
+pkg: p3/internal/rules
+cpu: Apple M4
+BenchmarkPrepare/500-representative-10         	     418	   2788160 ns/op	  52.14 MB/s	   2732333 p50-ns	   2894083 p95-ns	   3248458 p99-ns	       300.0 samples	 4114323 B/op	   65560 allocs/op
+BenchmarkPrepare/500-representative-10         	     412	   2804961 ns/op	  51.83 MB/s	   2718917 p50-ns	   3334666 p95-ns	   6544083 p99-ns	       300.0 samples	 4114311 B/op	   65560 allocs/op
+BenchmarkPrepare/500-representative-10         	     441	   2728817 ns/op	  53.27 MB/s	   2732333 p50-ns	   2859375 p95-ns	   2901125 p99-ns	       300.0 samples	 4114313 B/op	   65560 allocs/op
+BenchmarkPrepare/500-representative-10         	     440	   2729101 ns/op	  53.27 MB/s	   2757541 p50-ns	   3002542 p95-ns	   3388208 p99-ns	       300.0 samples	 4114293 B/op	   65560 allocs/op
+BenchmarkPrepare/500-representative-10         	     440	   2740525 ns/op	  53.05 MB/s	   2757250 p50-ns	   3069750 p95-ns	   4148667 p99-ns	       300.0 samples	 4114265 B/op	   65560 allocs/op
+BenchmarkPrepare/500-representative-10         	     440	   2751505 ns/op	  52.83 MB/s	   2721792 p50-ns	   2861458 p95-ns	   2956209 p99-ns	       300.0 samples	 4114295 B/op	   65560 allocs/op
+BenchmarkPrepare/2000-fallback100-10           	     100	  11143393 ns/op	  52.30 MB/s	  11237000 p50-ns	  12228833 p95-ns	  13750042 p99-ns	       300.0 samples	17301347 B/op	  263618 allocs/op
+BenchmarkPrepare/2000-fallback100-10           	     100	  11263822 ns/op	  51.74 MB/s	  11248917 p50-ns	  12055041 p95-ns	  13005584 p99-ns	       300.0 samples	17301520 B/op	  263618 allocs/op
+BenchmarkPrepare/2000-fallback100-10           	     100	  11228830 ns/op	  51.90 MB/s	  11205542 p50-ns	  11920792 p95-ns	  12798583 p99-ns	       300.0 samples	17301559 B/op	  263619 allocs/op
+BenchmarkPrepare/2000-fallback100-10           	     100	  11469810 ns/op	  50.81 MB/s	  11159875 p50-ns	  12171416 p95-ns	  15071583 p99-ns	       300.0 samples	17301572 B/op	  263618 allocs/op
+BenchmarkPrepare/2000-fallback100-10           	     100	  11181705 ns/op	  52.12 MB/s	  11114750 p50-ns	  11498666 p95-ns	  11821250 p99-ns	       300.0 samples	17301514 B/op	  263618 allocs/op
+BenchmarkPrepare/2000-fallback100-10           	     100	  11242886 ns/op	  51.84 MB/s	  11186667 p50-ns	  12125916 p95-ns	  13491542 p99-ns	       300.0 samples	17301592 B/op	  263618 allocs/op
+BenchmarkPrepare/2000-cartwide-heavy-10        	     100	  10557298 ns/op	  52.34 MB/s	  10482917 p50-ns	  11041041 p95-ns	  12741750 p99-ns	       300.0 samples	16171682 B/op	  243912 allocs/op
+BenchmarkPrepare/2000-cartwide-heavy-10        	     100	  10468142 ns/op	  52.78 MB/s	  10522750 p50-ns	  11469708 p95-ns	  12102542 p99-ns	       300.0 samples	16171579 B/op	  243912 allocs/op
+BenchmarkPrepare/2000-cartwide-heavy-10        	     100	  10688196 ns/op	  51.70 MB/s	  10506166 p50-ns	  10980375 p95-ns	  11578791 p99-ns	       300.0 samples	16171592 B/op	  243912 allocs/op
+BenchmarkPrepare/2000-cartwide-heavy-10        	     100	  10507019 ns/op	  52.59 MB/s	  10469959 p50-ns	  10985708 p95-ns	  12236250 p99-ns	       300.0 samples	16171407 B/op	  243912 allocs/op
+BenchmarkPrepare/2000-cartwide-heavy-10        	     100	  10690540 ns/op	  51.68 MB/s	  10565875 p50-ns	  11905667 p95-ns	  15830125 p99-ns	       300.0 samples	16171543 B/op	  243912 allocs/op
+BenchmarkPrepare/2000-cartwide-heavy-10        	     100	  10593415 ns/op	  52.16 MB/s	  10476750 p50-ns	  10781791 p95-ns	  10918209 p99-ns	       300.0 samples	16171623 B/op	  243912 allocs/op
+BenchmarkCandidates/500-representative-10      	  357856	      3274 ns/op	       188.8 candidates/op	        20.00 cartwide-rules	        10.00 fallback-rules	      3292 p50-ns	      3500 p95-ns	      3625 p99-ns	     20000 samples	       0 B/op	       0 allocs/op
+BenchmarkCandidates/500-representative-10      	  359766	      3309 ns/op	       188.8 candidates/op	        20.00 cartwide-rules	        10.00 fallback-rules	      3291 p50-ns	      3500 p95-ns	      3625 p99-ns	     20000 samples	       0 B/op	       0 allocs/op
+BenchmarkCandidates/500-representative-10      	  354302	      3582 ns/op	       188.8 candidates/op	        20.00 cartwide-rules	        10.00 fallback-rules	      3291 p50-ns	      3541 p95-ns	      3625 p99-ns	     20000 samples	       0 B/op	       0 allocs/op
+BenchmarkCandidates/500-representative-10      	  363266	      3285 ns/op	       188.8 candidates/op	        20.00 cartwide-rules	        10.00 fallback-rules	      3333 p50-ns	      3583 p95-ns	      3750 p99-ns	     20000 samples	       0 B/op	       0 allocs/op
+BenchmarkCandidates/500-representative-10      	  363325	      3304 ns/op	       188.8 candidates/op	        20.00 cartwide-rules	        10.00 fallback-rules	      3333 p50-ns	      3583 p95-ns	      3667 p99-ns	     20000 samples	       0 B/op	       0 allocs/op
+BenchmarkCandidates/500-representative-10      	  365552	      3295 ns/op	       188.8 candidates/op	        20.00 cartwide-rules	        10.00 fallback-rules	      3334 p50-ns	      3625 p95-ns	      4250 p99-ns	     20000 samples	       0 B/op	       0 allocs/op
+BenchmarkCandidates/2000-fallback100-10        	  237853	      5064 ns/op	       773.4 candidates/op	        40.00 cartwide-rules	       100.0 fallback-rules	      5083 p50-ns	      5458 p95-ns	      5792 p99-ns	     20000 samples	       0 B/op	       0 allocs/op
+BenchmarkCandidates/2000-fallback100-10        	  236762	      5099 ns/op	       773.4 candidates/op	        40.00 cartwide-rules	       100.0 fallback-rules	      5208 p50-ns	      5667 p95-ns	      6542 p99-ns	     20000 samples	       0 B/op	       0 allocs/op
+BenchmarkCandidates/2000-fallback100-10        	  235074	      5062 ns/op	       773.4 candidates/op	        40.00 cartwide-rules	       100.0 fallback-rules	      5083 p50-ns	      5458 p95-ns	      5750 p99-ns	     20000 samples	       0 B/op	       0 allocs/op
+BenchmarkCandidates/2000-fallback100-10        	  235344	      5080 ns/op	       773.4 candidates/op	        40.00 cartwide-rules	       100.0 fallback-rules	      5125 p50-ns	      5459 p95-ns	      5792 p99-ns	     20000 samples	       0 B/op	       0 allocs/op
+BenchmarkCandidates/2000-fallback100-10        	  236520	      5070 ns/op	       773.4 candidates/op	        40.00 cartwide-rules	       100.0 fallback-rules	      5083 p50-ns	      5459 p95-ns	      5750 p99-ns	     20000 samples	       0 B/op	       0 allocs/op
+BenchmarkCandidates/2000-fallback100-10        	  235962	      5065 ns/op	       773.4 candidates/op	        40.00 cartwide-rules	       100.0 fallback-rules	      5083 p50-ns	      5458 p95-ns	      5792 p99-ns	     20000 samples	       0 B/op	       0 allocs/op
+BenchmarkCandidates/2000-cartwide-heavy-10     	  230632	      5242 ns/op	       958.4 candidates/op	       400.0 cartwide-rules	        20.00 fallback-rules	      5250 p50-ns	      5666 p95-ns	      6625 p99-ns	     20000 samples	       0 B/op	       0 allocs/op
+BenchmarkCandidates/2000-cartwide-heavy-10     	  231742	      5229 ns/op	       958.4 candidates/op	       400.0 cartwide-rules	        20.00 fallback-rules	      5208 p50-ns	      5583 p95-ns	      5834 p99-ns	     20000 samples	       0 B/op	       0 allocs/op
+BenchmarkCandidates/2000-cartwide-heavy-10     	  230959	      5254 ns/op	       958.4 candidates/op	       400.0 cartwide-rules	        20.00 fallback-rules	      5250 p50-ns	      5625 p95-ns	      6541 p99-ns	     20000 samples	       0 B/op	       0 allocs/op
+BenchmarkCandidates/2000-cartwide-heavy-10     	  231308	      5198 ns/op	       958.4 candidates/op	       400.0 cartwide-rules	        20.00 fallback-rules	      5208 p50-ns	      5542 p95-ns	      6250 p99-ns	     20000 samples	       0 B/op	       0 allocs/op
+BenchmarkCandidates/2000-cartwide-heavy-10     	  209658	      5206 ns/op	       958.4 candidates/op	       400.0 cartwide-rules	        20.00 fallback-rules	      5208 p50-ns	      5542 p95-ns	      5875 p99-ns	     20000 samples	       0 B/op	       0 allocs/op
+BenchmarkCandidates/2000-cartwide-heavy-10     	  231330	      5201 ns/op	       958.4 candidates/op	       400.0 cartwide-rules	        20.00 fallback-rules	      5208 p50-ns	      5500 p95-ns	      5833 p99-ns	     20000 samples	       0 B/op	       0 allocs/op
+BenchmarkEligible-10                           	  820659	      1421 ns/op	         9.473 ns/rule	       150.0 rules/op	       0 B/op	       0 allocs/op
+BenchmarkEligible-10                           	  815780	      1440 ns/op	         9.598 ns/rule	       150.0 rules/op	       0 B/op	       0 allocs/op
+BenchmarkEligible-10                           	  833514	      1444 ns/op	         9.628 ns/rule	       150.0 rules/op	       0 B/op	       0 allocs/op
+BenchmarkEligible-10                           	  791097	      1490 ns/op	         9.935 ns/rule	       150.0 rules/op	       0 B/op	       0 allocs/op
+BenchmarkEligible-10                           	  812938	      1498 ns/op	         9.985 ns/rule	       150.0 rules/op	       0 B/op	       0 allocs/op
+BenchmarkEligible-10                           	  814928	      1457 ns/op	         9.712 ns/rule	       150.0 rules/op	       0 B/op	       0 allocs/op
+BenchmarkNewEvalContext-10                     	43812141	        27.34 ns/op	       0 B/op	       0 allocs/op
+BenchmarkNewEvalContext-10                     	43865860	        28.02 ns/op	       0 B/op	       0 allocs/op
+BenchmarkNewEvalContext-10                     	43397544	        27.30 ns/op	       0 B/op	       0 allocs/op
+BenchmarkNewEvalContext-10                     	43910940	        27.41 ns/op	       0 B/op	       0 allocs/op
+BenchmarkNewEvalContext-10                     	43497040	        27.60 ns/op	       0 B/op	       0 allocs/op
+BenchmarkNewEvalContext-10                     	42543888	        27.53 ns/op	       0 B/op	       0 allocs/op
+PASS
+ok  	p3/internal/rules	114.656s

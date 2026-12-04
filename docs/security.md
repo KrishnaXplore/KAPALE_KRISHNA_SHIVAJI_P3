@@ -38,7 +38,7 @@ Every control-plane action is written to `audit_log` with the principal, time an
 ## 5. Promotion ID lifecycle
 
 - `id` is permanent. Editing a promotion keeps its ID across versions; its `limit_key` cannot change (DB trigger on `promotion_ids`).
-- Removing a promotion retires its ID; a retired ID **cannot be reused** for a different promotion.
+- Removing a promotion retires its ID; a retired ID **cannot be reused**, not even for the same promotion (publish rejects it; `promotion_ids` keeps `retired_at` set). Bringing a promotion back means a new ID, and with it a new `limit_key` unless the old one is deliberately shared.
 - Several promotions may share one `limit_key` deliberately (a "family" with one shared limit). Creating a new ID with a new `limit_key` to give customers a fresh allowance is a business decision recorded in the audit log, not a loophole.
 
 ## 6. Emergency revocation

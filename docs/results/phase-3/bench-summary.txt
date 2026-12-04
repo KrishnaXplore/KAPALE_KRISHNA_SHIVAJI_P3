@@ -1,0 +1,268 @@
+goos: darwin
+goarch: arm64
+pkg: p3/internal/pricing
+cpu: Apple M4
+                           │ docs/results/phase-3/bench.txt │
+                           │             sec/op             │
+Settle/representative-10                       21.28µ ±  5%
+Settle/high-units-10                           81.72µ ± 18%
+Price/representative/v1-10                     2.531m ±  4%
+Price/representative/v2-10                     1.625m ±  7%
+Price/representative/v3-10                     394.0µ ±  4%
+Price/adversarial/v1-10                        6.145m ±  0%
+Price/adversarial/v2-10                        6.301m ±  1%
+Price/adversarial/v3-10                        6.418m ±  1%
+geomean                                        956.5µ
+
+                         │ docs/results/phase-3/bench.txt │
+                         │        discount-records        │
+Settle/representative-10                       102.4 ± 0%
+Settle/high-units-10                           511.6 ± 0%
+geomean                                        228.9
+
+                         │ docs/results/phase-3/bench.txt │
+                         │            p50-sec             │
+Settle/representative-10                     18.79µ ±  5%
+Settle/high-units-10                         75.10µ ± 11%
+geomean                                      37.57µ
+
+                         │ docs/results/phase-3/bench.txt │
+                         │            p95-sec             │
+Settle/representative-10                     30.79µ ± 12%
+Settle/high-units-10                         137.6µ ± 38%
+geomean                                      65.09µ
+
+                         │ docs/results/phase-3/bench.txt │
+                         │            p99-sec             │
+Settle/representative-10                     74.48µ ± 35%
+Settle/high-units-10                         222.1µ ± 79%
+geomean                                      128.6µ
+
+                         │ docs/results/phase-3/bench.txt │
+                         │            samples             │
+Settle/representative-10                       198.0 ± 0%
+Settle/high-units-10                           100.0 ± 0%
+geomean                                        140.7
+
+                         │ docs/results/phase-3/bench.txt │
+                         │         trace-entries          │
+Settle/representative-10                       134.7 ± 0%
+Settle/high-units-10                           600.8 ± 0%
+geomean                                        284.5
+
+                         │ docs/results/phase-3/bench.txt │
+                         │             units              │
+Settle/representative-10                       59.71 ± 0%
+Settle/high-units-10                           298.9 ± 0%
+geomean                                        133.6
+
+                           │ docs/results/phase-3/bench.txt │
+                           │              B/op              │
+Settle/representative-10                       51.23Ki ± 0%
+Settle/high-units-10                           191.9Ki ± 0%
+Price/representative/v1-10                     246.5Ki ± 3%
+Price/representative/v2-10                     185.0Ki ± 7%
+Price/representative/v3-10                     184.7Ki ± 0%
+Price/adversarial/v1-10                        232.5Ki ± 0%
+Price/adversarial/v2-10                        251.2Ki ± 0%
+Price/adversarial/v3-10                        365.4Ki ± 0%
+geomean                                        190.9Ki
+
+                           │ docs/results/phase-3/bench.txt │
+                           │           allocs/op            │
+Settle/representative-10                        395.0 ±  0%
+Settle/high-units-10                           1.354k ±  0%
+Price/representative/v1-10                     8.640k ±  4%
+Price/representative/v2-10                     5.773k ± 10%
+Price/representative/v3-10                     2.901k ±  0%
+Price/adversarial/v1-10                        3.462k ±  1%
+Price/adversarial/v2-10                        4.812k ±  0%
+Price/adversarial/v3-10                        5.793k ±  1%
+geomean                                        3.049k
+
+                           │ docs/results/phase-3/bench.txt │
+                           │          all-p50-sec           │
+Price/representative/v1-10                     292.5µ ± 33%
+Price/representative/v2-10                     135.9µ ±  8%
+Price/representative/v3-10                     66.02µ ±  9%
+Price/adversarial/v1-10                        5.973m ±  1%
+Price/adversarial/v2-10                        5.960m ±  1%
+Price/adversarial/v3-10                        5.826m ±  1%
+geomean                                        903.6µ
+
+                           │ docs/results/phase-3/bench.txt │
+                           │          all-p95-sec           │
+Price/representative/v1-10                     8.389m ± 15%
+Price/representative/v2-10                     7.684m ±  1%
+Price/representative/v3-10                     1.955m ±  3%
+Price/adversarial/v1-10                        8.148m ±  1%
+Price/adversarial/v2-10                        8.952m ±  9%
+Price/adversarial/v3-10                        9.805m ±  7%
+geomean                                        6.696m
+
+                           │ docs/results/phase-3/bench.txt │
+                           │          all-p99-sec           │
+Price/representative/v1-10                     10.36m ± 33%
+Price/representative/v2-10                     9.134m ± 12%
+Price/representative/v3-10                     6.366m ±  3%
+Price/adversarial/v1-10                        8.627m ±  5%
+Price/adversarial/v2-10                        12.26m ±  2%
+Price/adversarial/v3-10                        13.70m ±  1%
+geomean                                        9.777m
+
+                           │ docs/results/phase-3/bench.txt │
+                           │             carts              │
+Price/representative/v1-10                       200.0 ± 0%
+Price/representative/v2-10                       200.0 ± 0%
+Price/representative/v3-10                       200.0 ± 0%
+Price/adversarial/v1-10                          200.0 ± 0%
+Price/adversarial/v2-10                          200.0 ± 0%
+Price/adversarial/v3-10                          200.0 ± 0%
+geomean                                          200.0
+
+                           │ docs/results/phase-3/bench.txt │
+                           │             proved             │
+Price/representative/v1-10                     139.0 ± 0%
+Price/representative/v2-10                     164.0 ± 0%
+Price/representative/v3-10                     198.0 ± 0%
+Price/adversarial/v1-10                        0.000 ± 0%
+Price/adversarial/v2-10                        0.000 ± 0%
+Price/adversarial/v3-10                        0.000 ± 0%
+geomean                                                   ¹
+¹ summaries must be >0 to compute geomean
+
+                           │ docs/results/phase-3/bench.txt │
+                           │         proved-p50-sec         │
+Price/representative/v1-10                     141.4µ ± 21%
+Price/representative/v2-10                     105.7µ ±  9%
+Price/representative/v3-10                     65.69µ ±  9%
+geomean                                        99.41µ
+
+                           │ docs/results/phase-3/bench.txt │
+                           │         proved-p95-sec         │
+Price/representative/v1-10                     3.509m ± 18%
+Price/representative/v2-10                     1.703m ±  4%
+Price/representative/v3-10                     1.483m ±  3%
+geomean                                        2.069m
+
+                           │ docs/results/phase-3/bench.txt │
+                           │         proved-p99-sec         │
+Price/representative/v1-10                      6.734m ± 4%
+Price/representative/v2-10                      5.191m ± 9%
+Price/representative/v3-10                      6.089m ± 4%
+geomean                                         5.970m
+
+pkg: p3/internal/rules
+                                  │ docs/results/phase-3/bench.txt │
+                                  │             sec/op             │
+Prepare/500-representative-10                          2.746m ± 2%
+Prepare/2000-fallback100-10                            11.24m ± 2%
+Prepare/2000-cartwide-heavy-10                         10.58m ± 1%
+Candidates/500-representative-10                       3.300µ ± 9%
+Candidates/2000-fallback100-10                         5.068µ ± 1%
+Candidates/2000-cartwide-heavy-10                      5.218µ ± 1%
+Eligible-10                                            1.451µ ± 3%
+NewEvalContext-10                                      27.47n ± 2%
+geomean                                                32.12µ
+
+                                  │ docs/results/phase-3/bench.txt │
+                                  │            p50-sec             │
+Prepare/500-representative-10                          2.732m ± 1%
+Prepare/2000-fallback100-10                            11.20m ± 1%
+Prepare/2000-cartwide-heavy-10                         10.49m ± 1%
+Candidates/500-representative-10                       3.312µ ± 1%
+Candidates/2000-fallback100-10                         5.083µ ± 2%
+Candidates/2000-cartwide-heavy-10                      5.208µ ± 1%
+geomean                                                174.4µ
+
+                                  │ docs/results/phase-3/bench.txt │
+                                  │            p95-sec             │
+Prepare/500-representative-10                         2.948m ± 13%
+Prepare/2000-fallback100-10                           12.09m ±  5%
+Prepare/2000-cartwide-heavy-10                        11.01m ±  8%
+Candidates/500-representative-10                      3.562µ ±  2%
+Candidates/2000-fallback100-10                        5.459µ ±  4%
+Candidates/2000-cartwide-heavy-10                     5.563µ ±  2%
+geomean                                               186.8µ
+
+                                  │ docs/results/phase-3/bench.txt │
+                                  │            p99-sec             │
+Prepare/500-representative-10                         3.318m ± 97%
+Prepare/2000-fallback100-10                           13.25m ± 14%
+Prepare/2000-cartwide-heavy-10                        12.17m ± 30%
+Candidates/500-representative-10                      3.646µ ± 17%
+Candidates/2000-fallback100-10                        5.792µ ± 13%
+Candidates/2000-cartwide-heavy-10                     6.062µ ±  9%
+geomean                                               202.3µ
+
+                                  │ docs/results/phase-3/bench.txt │
+                                  │            samples             │
+Prepare/500-representative-10                           300.0 ± 0%
+Prepare/2000-fallback100-10                             300.0 ± 0%
+Prepare/2000-cartwide-heavy-10                          300.0 ± 0%
+Candidates/500-representative-10                       20.00k ± 0%
+Candidates/2000-fallback100-10                         20.00k ± 0%
+Candidates/2000-cartwide-heavy-10                      20.00k ± 0%
+geomean                                                2.449k
+
+                                  │ docs/results/phase-3/bench.txt │
+                                  │              B/op              │
+Prepare/500-representative-10                       3.924Mi ± 0%
+Prepare/2000-fallback100-10                         16.50Mi ± 0%
+Prepare/2000-cartwide-heavy-10                      15.42Mi ± 0%
+Candidates/500-representative-10                      0.000 ± 0%
+Candidates/2000-fallback100-10                        0.000 ± 0%
+Candidates/2000-cartwide-heavy-10                     0.000 ± 0%
+Eligible-10                                           0.000 ± 0%
+NewEvalContext-10                                     0.000 ± 0%
+geomean                                                          ¹
+¹ summaries must be >0 to compute geomean
+
+                                  │ docs/results/phase-3/bench.txt │
+                                  │           allocs/op            │
+Prepare/500-representative-10                        65.56k ± 0%
+Prepare/2000-fallback100-10                          263.6k ± 0%
+Prepare/2000-cartwide-heavy-10                       243.9k ± 0%
+Candidates/500-representative-10                      0.000 ± 0%
+Candidates/2000-fallback100-10                        0.000 ± 0%
+Candidates/2000-cartwide-heavy-10                     0.000 ± 0%
+Eligible-10                                           0.000 ± 0%
+NewEvalContext-10                                     0.000 ± 0%
+geomean                                                          ¹
+¹ summaries must be >0 to compute geomean
+
+                               │ docs/results/phase-3/bench.txt │
+                               │              B/s               │
+Prepare/500-representative-10                      50.49Mi ± 2%
+Prepare/2000-fallback100-10                        49.47Mi ± 2%
+Prepare/2000-cartwide-heavy-10                     49.83Mi ± 1%
+geomean                                            49.93Mi
+
+                                  │ docs/results/phase-3/bench.txt │
+                                  │         candidates/op          │
+Candidates/500-representative-10                        188.8 ± 0%
+Candidates/2000-fallback100-10                          773.4 ± 0%
+Candidates/2000-cartwide-heavy-10                       958.4 ± 0%
+geomean                                                 519.2
+
+                                  │ docs/results/phase-3/bench.txt │
+                                  │         cartwide-rules         │
+Candidates/500-representative-10                        20.00 ± 0%
+Candidates/2000-fallback100-10                          40.00 ± 0%
+Candidates/2000-cartwide-heavy-10                       400.0 ± 0%
+geomean                                                 68.40
+
+                                  │ docs/results/phase-3/bench.txt │
+                                  │         fallback-rules         │
+Candidates/500-representative-10                        10.00 ± 0%
+Candidates/2000-fallback100-10                          100.0 ± 0%
+Candidates/2000-cartwide-heavy-10                       20.00 ± 0%
+geomean                                                 27.14
+
+            │ docs/results/phase-3/bench.txt │
+            │            sec/rule            │
+Eligible-10                      9.670n ± 3%
+
+            │ docs/results/phase-3/bench.txt │
+            │            rules/op            │
+Eligible-10                       150.0 ± 0%

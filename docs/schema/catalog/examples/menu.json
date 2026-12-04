@@ -1,0 +1,9 @@
+{
+  "schema_version": 1,
+  "timezone": "Europe/London",
+  "items": [
+    {"sku": "shirt-blue", "category": "shirts", "brand": "acme", "tags": ["cotton"], "prices": [{"branch": "B04", "unit_price": 2000}, {"branch": "B05", "unit_price": 2100}]},
+    {"sku": "cap", "category": "caps", "brand": "acme", "prices": [{"branch": "B04", "unit_price": 1000}]},
+    {"sku": "cola-l", "category": "drinks", "brand": "fizz", "tags": ["cold"], "attributes": [{"name": "size", "value": "L"}], "prices": [{"branch": "B04", "unit_price": 300}]}
+  ]
+}

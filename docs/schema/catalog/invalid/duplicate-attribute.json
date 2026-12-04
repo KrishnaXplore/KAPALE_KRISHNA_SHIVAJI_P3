@@ -1,0 +1,31 @@
+{
+ "checked_by": "decoder",
+ "expect_path": "/items/0/attributes/1/name",
+ "document": {
+  "schema_version": 1,
+  "timezone": "Europe/London",
+  "items": [
+   {
+    "sku": "cap",
+    "category": "caps",
+    "brand": "acme",
+    "prices": [
+     {
+      "branch": "B04",
+      "unit_price": 1000
+     }
+    ],
+    "attributes": [
+     {
+      "name": "size",
+      "value": "L"
+     },
+     {
+      "name": "size",
+      "value": "M"
+     }
+    ]
+   }
+  ]
+ }
+}

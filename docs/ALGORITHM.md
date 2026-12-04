@@ -111,7 +111,7 @@ Rejected at publish: conditions on another promotion's outcome, on totals after 
 ### Domain definitions
 
 - **Unit**: one item of a line; units of a line are identical (same SKU, attributes, catalog price). Unit key = (line, index).
-- **Visit**: one committed, non-cancelled order of the customer, at any branch or channel, in the business-calendar month of the configured timezone (default UTC). Multiple orders on one day are multiple visits. ([ADR 0007](decisions/0007-visit-is-committed-order.md))
+- **Visit**: one committed, non-cancelled order of the customer, at any branch or channel, in the business-calendar month of the business timezone, which the catalog version carries (pinned per quote; `catalog_versions.timezone`). Multiple orders on one day are multiple visits. ([ADR 0007](decisions/0007-visit-is-committed-order.md))
 - **Customer limit**: at most `count` committed redemptions per `limit_key` in the trailing `window_hours` elapsed hours. Eligible again at exactly `window_hours`. `limit_key` defaults to `id`, cannot change for an existing ID, and IDs are never reused ([security.md](security.md#5-promotion-id-lifecycle)).
 - **Validity window**: half-open `[from, to)`.
 

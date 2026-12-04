@@ -1,0 +1,4 @@
+gofmt: ok
+internal/catalog/catalog_test.go:101:115: p3/internal/rules.Attr struct literal uses unkeyed fields
+internal/catalog/catalog_test.go:103:115: p3/internal/rules.Attr struct literal uses unkeyed fields
+RESULT: OK

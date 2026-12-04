@@ -45,7 +45,7 @@ Error body: `{"error": {"code": "search_budget_exceeded", "message": "...", "det
 ```
 The quote is durable before `201` is returned. Quoting creates no order, claim or visit.
 
-**Stamp and retry contract.** The gateway stamps the request once (`request_id`, rule, catalog, semantics and search versions, `evaluated_at`, work budget). Gateway retries after a replica failure reuse the stamp; a retry after a lost response returns the existing quote (`quotes.request_id UNIQUE`). A client retry with the same `Idempotency-Key` returns the same quote. Nothing is re-stamped, so a retry can never move a quote to a newer version or a later time.
+**Stamp and retry contract.** The gateway stamps the request once (`request_id`, rule, catalog, semantics and search versions, `evaluated_at`, work budget). Gateway retries after a replica failure reuse the stamp; a retry after a lost response returns the existing quote (`UNIQUE (caller_scope, request_id)`). The gateway derives `request_id` from the authenticated caller and its `Idempotency-Key`, so a client retry with the same key returns the same quote; the same key with a different request is `422 idempotency_key_reused`. Nothing is re-stamped, so a retry can never move a quote to a newer version or a later time.
 
 ### `GET /quotes/{id}/replay`
 Reprices from saved inputs (priced cart, evaluation time, customer facts, rule, catalog and **semantics** versions, work budget). `200 {"match": true, "quote": {...}, "replayed": {...}}`; `match: false` is an incident (alert), never expected.

@@ -1,0 +1,107 @@
+goos: darwin
+goarch: arm64
+pkg: p3/internal/pricing
+cpu: Apple M4
+                           │ docs/results/phase-2/bench.txt │  docs/results/phase-3/bench.txt   │
+                           │             sec/op             │   sec/op     vs base              │
+Price/representative/v1-10                      2.605m ± 8%   2.531m ± 4%       ~ (p=0.093 n=6)
+Price/representative/v2-10                      1.575m ± 2%   1.625m ± 7%  +3.18% (p=0.004 n=6)
+Price/representative/v3-10                      383.2µ ± 1%   394.0µ ± 4%  +2.82% (p=0.002 n=6)
+Price/adversarial/v1-10                         6.140m ± 1%   6.145m ± 0%       ~ (p=0.699 n=6)
+Price/adversarial/v2-10                         6.280m ± 9%   6.301m ± 1%       ~ (p=0.818 n=6)
+Price/adversarial/v3-10                         6.419m ± 2%   6.418m ± 1%       ~ (p=0.937 n=6)
+geomean                                         2.702m        2.718m       +0.57%
+
+                           │ docs/results/phase-2/bench.txt │   docs/results/phase-3/bench.txt    │
+                           │          all-p50-sec           │ all-p50-sec   vs base               │
+Price/representative/v1-10                     278.0µ ± 18%   292.5µ ± 33%        ~ (p=0.240 n=6)
+Price/representative/v2-10                     131.6µ ±  7%   135.9µ ±  8%        ~ (p=0.310 n=6)
+Price/representative/v3-10                     59.27µ ±  8%   66.02µ ±  9%  +11.39% (p=0.009 n=6)
+Price/adversarial/v1-10                        5.943m ±  1%   5.973m ±  1%   +0.50% (p=0.015 n=6)
+Price/adversarial/v2-10                        5.921m ±  2%   5.960m ±  1%        ~ (p=0.485 n=6)
+Price/adversarial/v3-10                        5.901m ±  2%   5.826m ±  1%        ~ (p=0.065 n=6)
+geomean                                        875.5µ         903.6µ         +3.21%
+
+                           │ docs/results/phase-2/bench.txt │   docs/results/phase-3/bench.txt   │
+                           │          all-p95-sec           │ all-p95-sec   vs base              │
+Price/representative/v1-10                     8.305m ± 19%   8.389m ± 15%       ~ (p=0.699 n=6)
+Price/representative/v2-10                     7.503m ±  5%   7.684m ±  1%       ~ (p=0.065 n=6)
+Price/representative/v3-10                     1.921m ±  1%   1.955m ±  3%  +1.78% (p=0.004 n=6)
+Price/adversarial/v1-10                        8.119m ±  1%   8.148m ±  1%       ~ (p=0.310 n=6)
+Price/adversarial/v2-10                        8.877m ± 28%   8.952m ±  9%       ~ (p=0.699 n=6)
+Price/adversarial/v3-10                       10.205m ± 19%   9.805m ±  7%       ~ (p=0.240 n=6)
+geomean                                        6.670m         6.696m        +0.39%
+
+                           │ docs/results/phase-2/bench.txt │   docs/results/phase-3/bench.txt   │
+                           │          all-p99-sec           │ all-p99-sec   vs base              │
+Price/representative/v1-10                     10.22m ± 25%   10.36m ± 33%       ~ (p=0.485 n=6)
+Price/representative/v2-10                     9.073m ±  3%   9.134m ± 12%       ~ (p=0.240 n=6)
+Price/representative/v3-10                     6.307m ±  2%   6.366m ±  3%       ~ (p=0.394 n=6)
+Price/adversarial/v1-10                        8.651m ±  3%   8.627m ±  5%       ~ (p=0.485 n=6)
+Price/adversarial/v2-10                        12.27m ± 29%   12.26m ±  2%       ~ (p=0.818 n=6)
+Price/adversarial/v3-10                        14.38m ± 40%   13.70m ±  1%       ~ (p=0.394 n=6)
+geomean                                        9.813m         9.777m        -0.36%
+
+                           │ docs/results/phase-2/bench.txt │   docs/results/phase-3/bench.txt   │
+                           │             carts              │   carts     vs base                │
+Price/representative/v1-10                       200.0 ± 0%   200.0 ± 0%       ~ (p=1.000 n=6) ¹
+Price/representative/v2-10                       200.0 ± 0%   200.0 ± 0%       ~ (p=1.000 n=6) ¹
+Price/representative/v3-10                       200.0 ± 0%   200.0 ± 0%       ~ (p=1.000 n=6) ¹
+Price/adversarial/v1-10                          200.0 ± 0%   200.0 ± 0%       ~ (p=1.000 n=6) ¹
+Price/adversarial/v2-10                          200.0 ± 0%   200.0 ± 0%       ~ (p=1.000 n=6) ¹
+Price/adversarial/v3-10                          200.0 ± 0%   200.0 ± 0%       ~ (p=1.000 n=6) ¹
+geomean                                          200.0        200.0       +0.00%
+¹ all samples are equal
+
+                           │ docs/results/phase-2/bench.txt │   docs/results/phase-3/bench.txt   │
+                           │             proved             │   proved    vs base                │
+Price/representative/v1-10                     139.0 ± 0%     139.0 ± 0%       ~ (p=1.000 n=6) ¹
+Price/representative/v2-10                     164.0 ± 0%     164.0 ± 0%       ~ (p=1.000 n=6) ¹
+Price/representative/v3-10                     198.0 ± 0%     198.0 ± 0%       ~ (p=1.000 n=6) ¹
+Price/adversarial/v1-10                        0.000 ± 0%     0.000 ± 0%       ~ (p=1.000 n=6) ¹
+Price/adversarial/v2-10                        0.000 ± 0%     0.000 ± 0%       ~ (p=1.000 n=6) ¹
+Price/adversarial/v3-10                        0.000 ± 0%     0.000 ± 0%       ~ (p=1.000 n=6) ¹
+geomean                                                   ²               +0.00%               ²
+¹ all samples are equal
+² summaries must be >0 to compute geomean
+
+                           │ docs/results/phase-2/bench.txt │    docs/results/phase-3/bench.txt     │
+                           │         proved-p50-sec         │ proved-p50-sec  vs base               │
+Price/representative/v1-10                     127.8µ ± 12%     141.4µ ± 21%        ~ (p=0.240 n=6)
+Price/representative/v2-10                     99.19µ ±  9%    105.73µ ±  9%        ~ (p=0.093 n=6)
+Price/representative/v3-10                     59.02µ ±  7%     65.69µ ±  9%  +11.30% (p=0.009 n=6)
+geomean                                        90.79µ           99.41µ         +9.49%
+
+                           │ docs/results/phase-2/bench.txt │    docs/results/phase-3/bench.txt    │
+                           │         proved-p95-sec         │ proved-p95-sec  vs base              │
+Price/representative/v1-10                     3.425m ± 17%     3.509m ± 18%       ~ (p=0.394 n=6)
+Price/representative/v2-10                     1.648m ±  4%     1.703m ±  4%  +3.34% (p=0.026 n=6)
+Price/representative/v3-10                     1.461m ±  2%     1.483m ±  3%       ~ (p=0.065 n=6)
+geomean                                        2.020m           2.069m        +2.43%
+
+                           │ docs/results/phase-2/bench.txt │    docs/results/phase-3/bench.txt    │
+                           │         proved-p99-sec         │ proved-p99-sec  vs base              │
+Price/representative/v1-10                      6.721m ± 9%      6.734m ± 4%       ~ (p=0.699 n=6)
+Price/representative/v2-10                      5.172m ± 5%      5.191m ± 9%       ~ (p=0.699 n=6)
+Price/representative/v3-10                      5.948m ± 4%      6.089m ± 4%  +2.37% (p=0.015 n=6)
+geomean                                         5.913m           5.970m       +0.97%
+
+                           │ docs/results/phase-2/bench.txt │   docs/results/phase-3/bench.txt   │
+                           │              B/op              │     B/op      vs base              │
+Price/representative/v1-10                     240.8Ki ± 5%   246.5Ki ± 3%       ~ (p=0.169 n=6)
+Price/representative/v2-10                     174.6Ki ± 0%   185.0Ki ± 7%       ~ (p=0.379 n=6)
+Price/representative/v3-10                     173.5Ki ± 0%   184.7Ki ± 0%  +6.43% (p=0.002 n=6)
+Price/adversarial/v1-10                        232.5Ki ± 0%   232.5Ki ± 0%       ~ (p=0.325 n=6)
+Price/adversarial/v2-10                        251.4Ki ± 1%   251.2Ki ± 0%       ~ (p=0.699 n=6)
+Price/adversarial/v3-10                        365.2Ki ± 0%   365.4Ki ± 0%       ~ (p=0.844 n=6)
+geomean                                        232.0Ki        237.6Ki       +2.41%
+
+                           │ docs/results/phase-2/bench.txt │   docs/results/phase-3/bench.txt    │
+                           │           allocs/op            │  allocs/op    vs base               │
+Price/representative/v1-10                      8.553k ± 7%   8.640k ±  4%        ~ (p=0.461 n=6)
+Price/representative/v2-10                      5.498k ± 1%   5.773k ± 10%        ~ (p=0.379 n=6)
+Price/representative/v3-10                      2.638k ± 1%   2.901k ±  0%  +10.01% (p=0.002 n=6)
+Price/adversarial/v1-10                         3.463k ± 0%   3.462k ±  1%        ~ (p=0.771 n=6)
+Price/adversarial/v2-10                         4.816k ± 2%   4.812k ±  0%        ~ (p=0.394 n=6)
+Price/adversarial/v3-10                         5.779k ± 1%   5.793k ±  1%        ~ (p=0.900 n=6)
+geomean                                         4.782k        4.907k         +2.62%
