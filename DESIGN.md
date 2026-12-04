@@ -1,7 +1,7 @@
 # P3 · Promotion and Pricing Engine — Design
 
 Go · PostgreSQL 16 · Docker Compose (1 gateway + 2 pricing replicas) · k6. Money is int64 minor units (cents).
-This 2-page document is the design submission. Search, rule semantics, trace, allocation and alternatives are in **Appendix A**: [`docs/ALGORITHM.md`](docs/ALGORITHM.md).
+This document is the design submission. Search, rule semantics, trace, allocation and alternatives are in **Appendix A**: [`docs/ALGORITHM.md`](docs/ALGORITHM.md).
 
 ## 1. The hard core
 
@@ -48,8 +48,15 @@ Rule versions, quotes and allocations are **write-once**. Redemptions and visits
 
 ## 4. Consistency model
 
-- **Publish (atomic across replicas):** the gateway stores the version as `prepared`; both replicas compile it and return its checksum; only when **both** acknowledge does the gateway set `active_version` and swap its pointer in one atomic store. A quote cannot mix versions, even mid-load.
-- **Quote = optimistic read, durable before reply.** In-memory facts may be a moment stale; redeem is the authority. The quote and its allocations are committed before the response, so any quote ID a client holds can be replayed. **Replay** re-prices the stored cart under the stored version, `evaluated_at` and facts, never live state, and compares totals and `trace_hash`.
+- **Publish (atomic across replicas).**
+  1. The gateway validates the rules and stores the version as `prepared`.
+  2. Both replicas compile it and return its checksum.
+  3. Only when **both** have acknowledged does the gateway set `active_version` and swap its pointer in one atomic store.
+
+  A quote cannot mix versions, even when a publish happens mid-load.
+- **Durability.** A quote and its allocations are committed before the response is sent, so a quote ID the client has received can always be replayed.
+- **Replay** re-prices the stored cart under the stored version, `evaluated_at` and facts snapshot, never live state. It compares totals and `trace_hash`.
+- **Quote = optimistic read.** In-memory facts may be a moment stale; redeem is the authority.
 - **Redeem = one transaction** on the quote's saved version. Locks are always taken in the same order, **visits row first, then redemption rows in `rule_id` order**, so two redeems for the same customer cannot deadlock:
   ```sql
   INSERT INTO customer_visits VALUES ($cust, $month, 1)                 -- 1. always first
@@ -72,20 +79,26 @@ Every row is exercised by a script in `harness/`, with the invariant checker run
 |---|---|---|
 | Replica killed mid-load | The gateway stops routing to it and retries the quote on the other replica | load report: achieved rps, failures, p95 |
 | Replica killed during `prepare` | Publish aborts; the version stays `prepared`; the old version stays active | no quote stamped with an unactivated version |
-| Replica restarts, or its `LISTEN` drops | Leaves `/ready`; starts `LISTEN` **first**, then loads versions and facts, then applies queued notifications (absolute values, so repeats are harmless) | no missed commit; replay matches |
-| Redeem response lost, or Postgres restarted mid-race; client retries | Idempotency key returns the original result | exactly one persisted claim |
+| Replica restarts | Starts `LISTEN` **first**, then loads all versions and the facts snapshot, then applies queued notifications (absolute values, so repeats are harmless), then reports `/ready` | no missed commit; replay matches |
+| `LISTEN` connection dropped | Replica leaves `/ready` and repeats the same steps: `LISTEN`, snapshot, apply queue | limits hold (enforced at redeem) |
+| Redeem response lost, client retries | Idempotency key returns the original result | exactly one persisted claim |
+| Postgres restarted during the race | Transactions abort; clients retry with the same key | exactly one persisted claim |
 | 200 concurrent redeems, distinct quotes and keys | The row conflict serializes them: one commits, 199 roll back with 409 | 1 committed order with the offer (= the claim row), 199 × 409, nothing written for them |
-| Two redeems sharing two limited rules | Fixed lock order | no deadlock; one wins |
+| Two redeems for one customer sharing two limited rules | Fixed lock order: visits row, then rules by id | no deadlock; one wins |
 | Postgres down | Quotes return 503 (no unstored quote); redeem writes nothing | no partial order |
 | Search hits 200k nodes or 35 ms | Explicit 503 `search_budget_exceeded`, counted in the load report | 0 on golden and load carts |
-| Allocation sum ≠ discount, or > unit price | Quote rejected (500), logged | checked on every quote |
+| Allocation sum ≠ discount, or allocation > unit price | Quote rejected (500) and logged | checked on every quote |
 
 **Live invariants:** one claim per (customer, rule) per 720 hours; allocations sum exactly and never exceed a unit's price; one version per quote; replay matches; 1,000 identical runs give an identical trace.
 
 ## 6. Deliberately left out
 
-- **Multi-tenancy:** the brief is one chain, so each retailer gets its own deployment (extension: `tenant_id` on versions, quotes and redemptions). **New rule *types*** need code; only rule *data* is published live.
-- Tax, shipping, multiple currencies, loyalty, authentication, an authoring UI and a catalog service (the harness mock supplies prices, frozen into the quote). **Gateway HA** (single point of failure). **Memory:** all versions and facts in memory (fine at demo scale). **Level 3 draft simulation** (we do property tests).
-- **Search shortcuts** (decomposition, memoization, dominance, LP bounds), a quote cache and an asynchronous insert: only if profiling needs them, and only behind the brute-force check.
+- **Multi-tenancy.** The brief is one chain; each retailer would get its own deployment. Extension: add `tenant_id` to versions, quotes and redemptions, with one active pointer per tenant.
+- **New rule *types* at runtime.** Rule *data* is published live; a new type needs code.
+- **Out of domain:** tax, shipping, multiple currencies, loyalty points, authentication, an authoring UI and a catalog service. Prices come from the harness mock and are frozen into the quote.
+- **High availability for the gateway.** It is a single point of failure; production would keep the active pointer in Postgres and fail over.
+- **Memory.** All versions and all customer facts are held in memory, which is fine at demo scale. Production would page out old versions and cache facts in an LRU.
+- **Level 3 draft simulation.** We do property-based allocation tests instead.
+- **Search shortcuts** (decomposition, memoization, removing rules another rule always beats, LP bounds), a quote cache and an asynchronous quote insert. These are added only if profiling shows the need, and only with the brute-force check passing.
 
 **Residual risk:** the search is exponential in the worst case. The node and time budget turns that into a counted, explicit failure, never a wrong price; we measure that real carts never reach it. The panel may prefer a flagged greedy price; we don't, because a silent over-charge is the till-vs-app bug the brief describes.

@@ -1,6 +1,6 @@
 # Appendix A — Pricing algorithm, rule semantics and verification
 
-Appendix to the design document [`DESIGN.md`](../DESIGN.md), which is the 2-page submission. This appendix holds the detail behind it.
+Appendix to the design document [`DESIGN.md`](../DESIGN.md), which is the submission. This appendix holds the detail behind it.
 
 ## 1. Rule model
 
