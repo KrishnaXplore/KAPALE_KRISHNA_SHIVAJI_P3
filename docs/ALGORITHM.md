@@ -1,6 +1,6 @@
-# Pricing algorithm, rule semantics and verification
+# Appendix A — Pricing algorithm, rule semantics and verification
 
-Companion to [`DESIGN.md`](../DESIGN.md).
+Appendix to the design document [`DESIGN.md`](../DESIGN.md), which is the 2-page submission. This appendix holds the detail behind it.
 
 ## 1. Rule model
 
@@ -32,6 +32,15 @@ At most one rule per `exclusivity_group` is applied, at every level.
 
 **Arithmetic.** A percent saving is `floor(base × pct / 100)`. Priority never beats a lower total; it only breaks ties.
 
+**Publish-time validation.** A version is rejected as a whole, with every error listed, if any rule has:
+- `pct` outside (0, 100]
+- a negative or zero `amount`
+- a `bundle` price ≥ the sum of its components' prices
+- `buy.qty` or `get.qty` < 1
+- an unknown `type` or field
+- a duplicate `id`
+- a window whose `from` ≥ `to`
+
 ## 2. Compile
 
 Each version compiles into an immutable `CompiledRuleSet` at publish, and at replica boot for every stored version:
@@ -45,32 +54,37 @@ Each version compiles into an immutable `CompiledRuleSet` at publish, and at rep
 1. **Candidates.** Look up rules from the index, then filter by window (at `evaluated_at`), branch, channel, `min_qty` and facts. Each rule filtered out gets a reason.
 2. **Unit classes.** Units collapse into classes `(sku, unit_price)`. The search branches on how many units of a class an application takes, which removes symmetric duplicates. `bxgy` applications are built over price-sorted classes, so the free unit is always the cheapest eligible one.
 3. **Branching** (depth-first, in tie order).
-   - Each candidate rule is either excluded or included. Including a non-stackable item rule also chooses its application count per unit class.
+   - Each candidate rule is either excluded or included. Including a non-stackable item rule also chooses its application count per unit class, and the **total count must be ≥ 1**. Count 0 is the same as excluding the rule and would be explored twice.
    - Order rules are branched last, so leaving out a stackable rule that drops the subtotal below a threshold is possible when it is cheaper.
    - The whole cart is one search: cart-wide rounding and thresholds can couple item groups that look independent, so there is no decomposition.
 4. **Bound** (never underestimates remaining savings, so pruning cannot drop the optimum). It adds:
    - the savings fixed so far
-   - plus, for each still-free unit, the largest non-stackable item saving any open rule could give it
+   - plus, for each still-free unit, the largest non-stackable item saving any open rule could credit to that unit. Each unit is counted once:
+     - `percent_off` / `amount_off`: the unit's own saving.
+     - `bxgy`: the whole saving is credited to the free unit; the buy units get 0.
+     - `bundle`: each component unit is credited `bundle_saving × unit_price / bundle_sum`, rounded up. Crediting the full saving to every component would also be safe, but it would make pruning weak.
    - plus the **sum** of open stackable item savings, computed at base prices
    - plus the largest open non-stackable order saving **plus the sum of all open stackable order savings**, each computed on the largest reachable subtotal and with thresholds assumed met
 
    The total is capped at the subtotal. Order savings are summed, not maxed: two stackable order offers worth $3 and $4 save $7 together, so bounding them by $4 could prune the winner.
 
-   **Pruning rule:** a branch is cut only when its bound is **strictly** worse than the best total found so far. A branch whose bound *equals* the best total stays open, because it might still win the tie-break.
+   **Pruning rule:** a branch is cut only when `bound < best savings`, i.e. strictly worse. A branch whose bound *equals* the best savings stays open. When a complete answer has the **same** total as the current best, the two are compared by the full tie order below, and the winner becomes the new best. This matters because the search starts from the greedy answer. Pruning on `≤`, or keeping the first answer found, would return greedy's choice instead of the one the tie order picks, and the tie-break golden carts would fail.
 5. **First answer to beat:** the greedy result. It is also logged as the baseline.
-6. **Tie order:**
+6. **Tie order** (a total order over complete answers):
    1. Lowest total.
-   2. Applied rules sorted by (priority desc, id asc), compared element by element.
-   3. Canonical unit assignment.
+   2. Applied rules, each list sorted by (priority desc, id asc), compared element by element. The first difference decides: higher priority wins, then lower id. **If one list is a prefix of the other, the shorter list wins** (fewer promotions for the same price).
+   3. Canonical unit assignment: the (rule, line, unit) triples sorted, compared element by element; lexicographically smaller wins.
 
    Go map iteration is never used for ordering.
-7. **Node budget** (200k). If it is reached before the search proves the optimum, the quote fails with `search_budget_exceeded` (HTTP 503). It never returns a price it hasn't proved optimal.
+7. **Search budget:** 200k nodes **and** 35 ms of wall time, whichever comes first. If either runs out before the optimum is proven, the quote fails with `search_budget_exceeded` (HTTP 503) and is counted. It never returns a price it hasn't proved optimal. A successful answer is still fully deterministic. A time-limit failure is an error, never a different price, and the harness asserts that budget failures are 0 on golden and load carts.
+
+   **Expected panel question:** "Why does a till get a 503 instead of a valid greedy price flagged non-optimal?" **Answer:** the brief requires the lowest valid total, and the complaint it describes is exactly a till charging more than the app. A flagged greedy price would reproduce that bug silently. The measured count on load carts is 0, and the budget sits well above the measured p99 node count and time.
 
 **Latency argument.**
 - The index reduces 500 rules to the few that touch the cart.
 - Branching width is at most 30 unit classes.
 - The greedy first answer makes the bound effective from the first node.
-- The node budget caps the worst case.
+- The node and time budget caps the worst case. Time per node is measured in a Go benchmark, so 200k nodes can be checked against 35 ms.
 
 **Persistence boundary.** The *pricing calculation* reads only in-memory inputs: the preloaded compiled version and the in-memory facts. The *quote response* then waits for one PostgreSQL insert of the quote and its allocations, and is sent only after commit. The reported p95 is end-to-end and includes that insert.
 
