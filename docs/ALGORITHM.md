@@ -101,6 +101,7 @@ Each saving is stored **per unit**: `(line, unit, rule, amount)`. A unit's **cap
   Because the saving is capped at the total capacity, each exact share is at most that unit's capacity. A unit receives the extra cent only when its remainder is positive, so floor < exact share ≤ capacity, and therefore floor + 1 ≤ capacity. So **no unit is ever allocated more than it costs**. Example: two 1¢ discounts over two 1¢ lines give one cent to each line, not two to the last.
 - **Brief's example:** 1000 over three equal $10 lines gives 333 / 333 / 334.
 - **Refund** of any set of units = Σ (unit price − stored allocations). Returning the line carrying 334 refunds 666. Partial quantities work because the split is stored per unit at quote time.
+- **Each unit is refunded at most once.** `refund_units` has PK `(order_id, line_no, unit_no)`, and every refund request carries an idempotency key. A retry returns the original refund. A request that includes an already-refunded unit is rejected without writing anything.
 
 ## 6. Alternatives considered
 
@@ -118,14 +119,15 @@ Each saving is stored **per unit**: `(line, unit, rule, amount)`. A unit's **cap
 ## 7. Verification
 
 - **Golden pack:** 40 golden carts, including the 8 greedy traps.
-- **Determinism:** 1,000 runs of the same cart with **fixed `evaluated_at` and fixed facts** must give an identical total and `trace_hash`. The quote ID is excluded from the hash.
+- **Determinism:** 1,000 runs of the same cart with a **fixed version, fixed `evaluated_at` and fixed facts** must give an identical total and `trace_hash`. Generated quote IDs are excluded from the hash.
 - **Differential:** random small carts priced by B&B and by brute force must agree on total and trace. The generator deliberately includes **stacked order discounts**, thresholds near the subtotal, equal-total ties, and order savings that exceed the subtotal. Pruning on vs off is also compared.
 - **Metamorphic:**
   - Shuffling line order doesn't change the total.
   - In a rule set **with no order-level rules**, adding an item that no rule targets raises the total by exactly its price. (With order rules, a new item can legitimately trigger a threshold.)
 - **Replay under load:** a publish mid-load, then 200 replays of old quotes.
-- **Redemption race:** 200 **distinct quotes with distinct idempotency keys**, all for the same customer and the same limited offer, redeemed concurrently across both replicas. Distinct quotes are needed so that `UNIQUE(quote_id)` and the idempotency key cannot produce the single winner by themselves; only the 720-hour guard can. Expected: exactly 1 persisted claim row and 1 success, and 199 responses of 409 with a revised quote.
+- **Redemption race:** 200 **distinct quotes with distinct idempotency keys**, all for the same customer and the same limited offer, redeemed concurrently across both replicas. Distinct quotes are needed so that `UNIQUE(quote_id)` and the idempotency key cannot produce the single winner by themselves; only the 720-hour guard can. Expected: exactly **one committed order whose applied rules include the offer**, and its ID matches the one claim row. 199 responses are 409 with a revised quote, with no order, claim or visit written for them. The checker queries `orders` joined with `quotes.trace`, not just `redemptions`.
 - **Chaos:** the scripts in DESIGN §5.
+- **Refunds:** concurrent and retried refunds of the same unit return its amount exactly once.
 - **Property tests (Level 3, `pgregory.net/rapid`):**
   - Σ allocations = discount.
   - 0 ≤ allocation ≤ unit capacity, including stacked order rules.

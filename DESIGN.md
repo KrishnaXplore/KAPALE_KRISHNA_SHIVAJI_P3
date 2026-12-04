@@ -41,7 +41,7 @@ quote_allocations (quote_id, line_no, unit_no, rule_id, amount)   PK(quote_id, l
 orders            (id PK, quote_id UNIQUE, idempotency_key UNIQUE, status)
 redemptions       (customer_id, rule_id, last_redeemed_at, order_id)   PK(customer_id, rule_id)
 customer_visits   (customer_id, month, count)                          PK(customer_id, month)
-refunds           (id PK, order_id, line_no, unit_nos INT[], amount)
+refund_units      (order_id, line_no, unit_no, refund_id, amount)    PK(order_id, line_no, unit_no)
 ```
 
 Rule versions, quotes and allocations are **write-once**. Redemptions and visits are the only mutable shared state.
@@ -67,7 +67,7 @@ Rule versions, quotes and allocations are **write-once**. Redemptions and visits
   - Also covers a first-ever claim, where `SELECT … FOR UPDATE` would lock nothing. The same transaction increments visits, checks Nth-visit eligibility and runs `NOTIFY facts_changed`, which Postgres delivers only on commit.
   - **Any claim lost ⇒ the whole transaction rolls back.** No order, claim or visit is written. The response is **409** with a revised quote that omits the offer; its trace shows `limit_used` with the winning order, branch and time.
   - The customer accepts by redeeming the revised quote, which re-checks everything.
-- **Abandoned order:** nothing was claimed, and the quote expires (15-minute TTL). A full cancel releases the claim if it still belongs to that order; a partial refund keeps it.
+- **Abandoned order:** nothing was claimed. After 15 minutes the quote can no longer be **redeemed**, but it stays stored and **replayable forever**. A full cancel releases the claim if it still belongs to that order; a partial refund keeps it.
 
 ## 5. Failure modes and chaos tests
 
@@ -79,7 +79,7 @@ Every row is exercised by a script in `harness/`, with the invariant checker run
 | Replica killed during `prepare` | Publish aborts; the version stays `prepared`; the old version stays active | no quote stamped with an unactivated version |
 | Replica restarts | Loads all versions and facts, then reports `/ready`; receives no traffic until then | replay matches |
 | Redeem response lost, client retries | Idempotency key returns the original result | exactly one persisted claim |
-| 200 concurrent redeems, distinct quotes and keys | The row conflict serializes them: one commits, 199 roll back with 409 | 1 claim row, 1 success, 0 orders without a claim |
+| 200 concurrent redeems, distinct quotes and keys | The row conflict serializes them: one commits, 199 roll back with 409 | 1 committed order with the offer (= the claim row), 199 × 409, nothing written for them |
 | Postgres restarted during the race | Transactions abort; clients retry with the same key | exactly one persisted claim |
 | `LISTEN` connection dropped | Replica leaves `/ready`, reloads facts, rejoins | limits hold (enforced at redeem) |
 | Postgres down | Quotes return 503 (no unstored quote); redeem writes nothing | no partial order |
