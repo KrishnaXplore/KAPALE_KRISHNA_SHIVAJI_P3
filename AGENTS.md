@@ -26,6 +26,8 @@ harness/           generator, mocks, invariant checker, k6, chaos scripts
 - Never depend on Go map iteration order; sort explicitly.
 - Concurrency SQL stays visible in `internal/postgres`; no ORM.
 - Every bug fix or rule type gets a regression test (golden cart in `internal/pricing/testdata/`).
+- Respect the per-stage latency budget in docs/PHASES.md. Hot-path code ships benchmarks (ns/op, B/op, allocs/op) with representative and adversarial cases; report measured numbers, never estimates.
+- Rules are composable config (typed DSL, no executable code). New behaviour is a new primitive, never a special case in the optimizer.
 - If an implementation forces a design change, update `DESIGN.md`/`docs/ALGORITHM.md` in the same commit and say why.
 
 ## Commands

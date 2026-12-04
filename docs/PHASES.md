@@ -1,48 +1,68 @@
-# Build phases
+# Build phases (production plan)
 
-Deadline: **5 Dec 2026, 10:00**. Every phase ends with something that works, a passing test and a commit. Run one phase per new session: `CLAUDE.md` loads `AGENTS.md` automatically, so prompts stay short.
+We are building a promotion and pricing engine a retail chain could run, not a test-passing prototype. Promotions are **fully configurable** through a typed, composable rule language. Every phase must meet a correctness gate **and** a latency/execution gate before it is marked done. "It compiles" is never done.
 
-**Rules for every phase**
-- Commit at least every **2 hours**. Longer phases have checkpoint commits (marked ✓ below).
-- Report results honestly. A missed target is reported as unmet, with evidence; it is never claimed as met.
-- **The last 90 minutes (08:30–10:00) are reserved for submission** and are never used for features.
+The earlier phase 1a (`internal/rules`, six fixed types) is a **prototype**. Phase 1 reuses its strict parsing, error collection, basis points, half-open windows, tie order, index and checksum.
 
-**What to cut if time runs short, in this order**
-1. Phase 3 (property tests, the Level 3 bonus) goes first.
-2. Then the chaos scripts in 2d. Keep the race test and the load report.
-3. Never cut Level 1 (1a–1d), 2a replay, or 2c redemption.
+## Engineering principles (non-negotiable)
 
-| # | Phase | Build | Done when | Time | Status | Result / commit |
-|---|---|---|---|---|---|---|
-| [0](phases/phase-0.md) | Fix docs | Resolve `docs/ALGORITHM.md`, merge `design` → `main`, push | `main` on GitHub has the final design | 10 min | ☑ | docs aligned, pushed · `1f83408` |
-| [1a](phases/phase-1a.md) | Rules | `internal/rules`: model for **all six rule types**, publish-time validation, compile and index | Invalid rules rejected with every error listed; every type parses and compiles | 1.5 h | ☑ | 55 tests pass (race), 94.9% coverage · `887675f` |
-| [1b](phases/phase-1b.md) | Search | `internal/pricing`: greedy, brute force, branch-and-bound, tie order, **supporting every rule type** (percent, amount, bxgy, bundle, threshold, Nth visit, 30-day limit via facts) | $34 trap passes; B&B = brute force on random small carts covering every rule type. ✓ checkpoint after greedy + brute force; ✓ after B&B | 3 h | ☐ |  |
-| [1c](phases/phase-1c.md) | Money + trace | Allocation (largest remainder), trace format, reason codes | 333/333/334 and the 666 refund; allocations sum exactly; 1,000 runs give identical traces | 1.5 h | ☐ |  |
-| [1d](phases/phase-1d.md) | Golden carts | **Local regression pack:** 40 carts we write in `internal/pricing/testdata/` (8 greedy traps, all worked examples). If Aptos supplies its **official golden pack**, add a runner for it and report its results separately. | Local pack: 40/40 pass. Official pack: result reported on its own line, or "not supplied" → **Level 1 done** | 1.5 h | ☐ |  |
-| [2a](phases/phase-2a.md) | Service | Postgres schema, replica HTTP API, quote persistence, replay, `compose.yaml`, `Dockerfile` | `docker compose up` works; quote → replay matches. ✓ checkpoint after schema + persistence; ✓ after Compose | 2.5 h | ☐ |  |
-| [2b](phases/phase-2b.md) | Gateway + publish | Version stamping, prepare/activate, readiness, retry | Publish while **concurrent quote requests** run (a Go test or script, not k6); every quote has one version | 1.5 h | ☐ |  |
-| [2c](phases/phase-2c.md) | Checkout + refunds | Customer lock, claims, 409 revised quote, idempotency, unit refunds | 200-way race: exactly 1 promoted order; no double refund | 2 h | ☐ |  |
-| [2d](phases/phase-2d.md) | Harness + load | Generator, invariant checker, k6 script, chaos scripts; **repeat the publish-mid-load test at full k6 load** | p95 reported with achieved rate and errors. If p95 ≥ 50 ms: **marked unmet**, profile captured, fix identified → **Level 2 done** either way, with an honest status | 2 h | ☐ |  |
-| [3](phases/phase-3.md) | Property tests *(first to cut)* | `rapid` allocation and refund properties | Pass → **Level 3 done** | 45 min | ☐ |  |
-| [4](phases/phase-4.md) | **Submission buffer** (final 90 min) | Clean-clone `docker compose up` check, README (run, measured results, known limits, next week), final DESIGN check, zip, send | `KapaleKrishnaShivaji_P3.zip` sent to hr.india@aptos.com | 90 min | ☐ |  |
+| Principle | Meaning here |
+|---|---|
+| Dynamic | Marketing composes new promotions from conditions, selectors, patterns and benefits without a release. |
+| Extensible | A new primitive is one file plus its validation; the optimizer does not change. |
+| Correct | Never an invalid price; never a lost minor unit; never a claimed optimum that is not proven. |
+| Deterministic | Same inputs → same total, units, allocations and trace, byte for byte. |
+| Concurrent | Branches and replicas cannot double-redeem or mix versions. |
+| Low latency | The pricing hot path never touches the database and has a budget for every stage. |
+| Auditable | Every quote can be explained and replayed from saved inputs. |
+| Fault tolerant | Crashes, retries and network loss never corrupt state silently. |
+| Observable | Every stage of a request is measured; bottlenecks are found from data, not guesses. |
+| Secure | Only authenticated, authorised users can publish or change promotions. |
+| Testable | Every invariant has an automated test, including an independent brute-force oracle. |
 
-Total ≈ 18 h before breaks and debugging, so it is tight. Cut in the order above rather than eating into the buffer. Sleep between 2b and 2c rather than writing the concurrency code tired.
+## Latency budget (the contract every phase works against)
 
-## Phase prompts (copy one per new session)
+Targets: **200 req/s, 500 active promotions, 30-line carts, end-to-end p95 < 50 ms** (gateway in, response out, including the durable quote write).
 
-- **1a:** Phase 1a. Read docs/ALGORITHM.md §1. Build internal/rules: model for all six rule types, validation, compile/index. Add tests, run `go test ./internal/rules`, commit, report briefly.
-- **1b:** Phase 1b. Read docs/ALGORITHM.md §1–2. Build the search in internal/pricing supporting every rule type: greedy incumbent and brute-force oracle first (commit), then branch-and-bound and tie order (commit). Test the $34 trap, and B&B vs brute force on random small carts covering every rule type. Report briefly.
-- **1c:** Phase 1c. Read docs/ALGORITHM.md §3. Add allocation, trace and reason codes in internal/pricing. Test 333/333/334, the 666 refund, exact sums and 1,000 identical runs. Commit, report briefly.
-- **1d:** Phase 1d. Read INSTRUCTIONS.md §3 and docs/ALGORITHM.md §4. Write the local regression pack of 40 carts in internal/pricing/testdata (8 greedy traps, all worked examples) with a table test, plus a runner that can load an official pack if one is supplied. Commit, report briefly.
-- **2a:** Phase 2a. Read DESIGN.md (Data model; Quote and replay). Build internal/postgres and internal/quotes, then commit. Then build internal/httpapi, cmd/p3 replica mode, compose.yaml and Dockerfile, then commit. Test quote → replay. Report briefly.
-- **2b:** Phase 2b. Read DESIGN.md (Publish). Build internal/gateway and cmd/p3 gateway mode. Test a publish while concurrent quote requests run: one version per quote. Commit, report briefly.
-- **2c:** Phase 2c. Read DESIGN.md (Checkout; Refund). Build internal/checkout. Test the 200-way race (distinct quotes and keys), retries and overlapping refunds. Commit, report briefly.
-- **2d:** Phase 2d. Read docs/ALGORITHM.md §4 and the DESIGN.md failure table. Build harness/ (generator, invariant checker, k6 script, chaos scripts). Run the load test with a publish mid-load. Report p95, achieved rate and errors; if p95 ≥ 50 ms, mark it unmet and capture a profile and fix. Commit, report briefly.
-- **3:** Phase 3. Read docs/ALGORITHM.md §3–4. Add `pgregory.net/rapid` property tests for allocation and refunds. Commit, report briefly.
-- **4:** Phase 4. From a clean clone, run `docker compose up` and the tests. Update README.md (run commands, measured results, known limits, next week). Check that DESIGN.md matches what was built. Report briefly.
+| Stage | Owner phase | p95 budget | How it stays inside |
+|---|---|---|---|
+| Gateway admit, stamp version, route | 6, 7 | 1 ms | In-memory version pointer, keep-alive pool to replicas, no per-request DB call |
+| Decode and validate request | 6 | 1 ms | Size limits, single-pass decode, pooled buffers |
+| Candidate retrieval | 1 | 0.5 ms | Inverted index (SKU, category, attribute → rule bitset), precomputed at publish |
+| Context eligibility (stage 1 conditions) | 1 | 0.5 ms | Conditions compiled to flat instruction plans, no reflection, no map iteration |
+| Pattern generation and optimization | 2 | 25 ms (typical ≪ 5 ms) | Unit classes, bitsets, safe bounds, dominance pruning, component decomposition, memoization, work budget |
+| Allocation and trace | 3 | 1 ms | Integer largest remainder, preallocated slices, trace built from the winner only |
+| Durable quote write | 4 | 8 ms | One INSERT per quote, prepared statement, pooled connection, write-once row; group commit if measured to help |
+| Encode response | 6 | 0.5 ms | Direct encoding, no intermediate maps |
+| Headroom | — | ~12 ms | GC pauses, scheduling, network |
 
-Each phase has its own file in [`docs/phases/`](phases/) with scope, pass condition, prompt and result.
+**Hard execution limits** (explicit errors, never a silent sub-optimal price):
+- Pricing calculation deadline **35 ms**; deterministic work budget **200,000 units**. If optimality is not proven → `503 search_budget_exceeded`, counted in metrics.
+- Replay uses the saved work budget with a separate **2 s** deadline.
+- Publish-time complexity limits (slots per rule, nesting depth, max repeats, max rules) so marketing cannot publish what the optimizer cannot price in time.
 
-After each phase: check its "Done when" yourself, tick ☑, write the test result and commit hash in **Result / commit** here and in its `docs/phases/phase-<n>.md`, and commit.
+**Measurement rules**
+- Every hot-path package ships Go benchmarks reporting ns/op, B/op and allocs/op, with representative **and** adversarial (dense-overlap) cases.
+- CI compares benchmarks against a stored baseline and fails on a >20 % regression.
+- Latency claims come from measured p50/p95/p99, never from estimates. A missed target is reported as unmet with a profile and a fix.
 
-Shortest prompt for any phase: **"Do Phase 1a from docs/PHASES.md."** The detailed prompts above are optional.
+## Phases
+
+| # | Phase | Correctness gate | Latency / execution gate | Status | Result / commit |
+|---|---|---|---|---|---|
+| [0](phases/phase-0.md) | System design and contracts | Schema, invariants, optimization model, consistency, DB, API and test strategy written and reviewed | Latency budget per stage agreed; complexity limits defined | ☐ | |
+| [1](phases/phase-1.md) | Dynamic rule language | Every Aptos rule expressible as config; invalid rules rejected with every error; conditions classified into 3 stages | Compile 500 rules < 50 ms; candidate lookup p99 < 0.5 ms; eligibility zero-alloc | ☐ | |
+| [2](phases/phase-2.md) | Pricing and optimization engine | B&B = brute-force oracle on ≥ 10,000 random carts; $34 trap; exclusivity; deterministic tie-break | Representative 30-line/500-rule cart p95 < 5 ms; adversarial cases measured; budget error explicit | ☐ | |
+| [3](phases/phase-3.md) | Monetary correctness | 333/333/334; refund 666; sums exact; caps hold; overflow impossible | Allocation + trace < 1 ms p99 for 30 lines; zero floats | ☐ | |
+| [4](phases/phase-4.md) | Persistence and versioning | Immutable versions; atomic activation; 200/200 replays match | Quote write p95 < 8 ms at 200 req/s; replay < 2 s | ☐ | |
+| [5](phases/phase-5.md) | Concurrency and redemption | 200 concurrent redeems → exactly 1; idempotent retries; no double refund | Redeem p95 < 30 ms uncontended; lock wait measured under contention | ☐ | |
+| [6](phases/phase-6.md) | Production API layer | Auth on control plane; strict validation; typed errors; OpenAPI | API overhead < 2 ms p95; rate limiting does not touch the hot path's p95 | ☐ | |
+| [7](phases/phase-7.md) | Deployment and observability | Compose stack with gateway + 2 replicas + Postgres; readiness gates traffic | Per-stage latency histograms; pprof available; metrics cost < 1 % CPU | ☐ | |
+| [8](phases/phase-8.md) | System verification and performance | Golden pack, fuzzing, chaos, publish-under-load, invariant checker | k6 200 req/s: end-to-end p95 < 50 ms reported honestly, with profile if missed | ☐ | |
+| [9](phases/phase-9.md) | Final verification and submission | All acceptance criteria re-run from a clean clone | Benchmark report and load report committed | ☐ | |
+
+Tests are written **in** every phase. Phase 8 adds system-level verification on top; it is not where testing starts.
+
+## How to run a phase
+
+One phase per new session: **"Do Phase N from docs/phases/phase-N.md."** After it passes: tick ☑, write the test and benchmark results and the commit hash here and in the phase file, commit.
