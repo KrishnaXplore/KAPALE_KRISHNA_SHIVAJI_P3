@@ -35,5 +35,5 @@
 - **Version Control:** Commit to your own GitHub repo at least every two hours.
 - **Submission:**
   - **Deadline:** 05 December 2026, 10:00 AM
-  - **Format:** `KAPALE_KRISHNA_SHIVAJI_P3.zip`
+  - **Format:** `KapaleKrishnaShivaji_P3.zip`
   - **Submit to:** [hr.india@aptos.com](mailto:hr.india@aptos.com) or share a Drive link.
