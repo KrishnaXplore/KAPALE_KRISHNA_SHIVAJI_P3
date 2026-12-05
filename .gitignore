@@ -5,6 +5,10 @@
 *.prof
 coverage.*
 .env
+.secrets/
+.bin/
+*.key
+KapaleKrishnaShivaji_P3.zip
 
 # harness tool environments (CP-SAT venv)
 /.cache/

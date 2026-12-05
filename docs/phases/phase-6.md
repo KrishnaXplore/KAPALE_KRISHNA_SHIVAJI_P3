@@ -4,8 +4,8 @@
 
 | Item | Value |
 |---|---|
-| Status | ☐ |
-| Result / commit | — |
+| Status | ☑ |
+| Result / commit | `142efd6` + isolation follow-up |
 
 ## Goal and scope
 
@@ -228,16 +228,12 @@ Implement Phase 6 using this file and the Phase 0–5 contracts. Make the `docs/
 
 ## Result
 
-Record:
-- changed files
-- the role-matrix and signature test outcomes
-- credential revocation latency
-- the retry results
-- fuzz results
-- API overhead and gateway latency (p50/p95)
-- connection reuse
-- simulation isolation numbers
-- rate-limit results
-- benchmark comparison
-- unmet targets
-- the commit hash
+Commit `142efd6` added the checkout API, replica handlers, gateway, control service and OpenAPI specification.
+
+- The original [race run](../results/phase-6/test.txt) passed the role matrix, replica signature and key rotation, publish, retry and OpenAPI tests. Credential revocation took effect in 34.3 ms in that run. All [six fuzz targets](../results/phase-6/fuzz.txt) passed their 60 s runs.
+- [API measurements](../results/phase-6/api.txt) reported overhead p50/p95 of 123/296 µs for 30 lines and 366/546 µs for 100 lines. The gateway comparison measured a 100 µs p50 difference and a −54 µs p95 difference at 200 requests/sec. The gateway run opened zero new replica connections after warm-up. Rate-limited responses had a 112 µs p95, and the quiet principal's observed p95 stayed within its baseline during that run.
+- The follow-up changed `internal/quotes`, `internal/postgres`, `harness/quoteload` and `scripts/verify.sh`. A matching quote retry can recover its saved response when admission inputs are unavailable. The harness now checks that seed redemptions create orders and includes the production-sized synthetic corpus. The verification script propagates failures from vet and the test, fuzz and API measurement stages. The focused PostgreSQL 16 race run passed for quotes, storage, the gateway and the replica API.
+- The [first valid isolation measurement](../results/phase-6/quoteload-seeding-fix.txt) seeded 10,000 redeemed orders and completed 30 simulations of 10,400 carts. At 200 requests/sec, the worst quote p95 rose from 14.43 to 16.52 ms (+14.5%, against the +10% limit). The worst write p95 with simulation was 9.33 ms (8 ms limit). The follow-up query reads only the quote fields used by simulation, and the workers retain applied rules and totals for aggregation.
+- The [benchmark comparison](../results/phase-6/compare.txt) found no significant regression over 20% against Phase 5 after quiet repeats. The benchmark script completed the measurements, then hit a permission error writing its final report to the temporary output directory. The comparison and regression check were regenerated from the saved samples. [Benchmark summary](../results/phase-6/bench-summary.txt)
+- The [isolation rerun](../results/phase-6/quoteload-isolation-rerun.txt) completed 42 simulations of 10,400 carts, with zero unexpected errors. Quote-write p95 under simulation was 4.85–5.12 ms, within 8 ms. End-to-end quote p95 rose from 8.64 to 10.77 ms (+24.6%), so `SimCartsPerSecond` (500 carts/s default) was added to `internal/control/service.go` to pace background simulation work.
+- The [final isolation run](../results/phase-6/quoteload-final.txt) (2× steady, 2× with-simulations, 6 simulations of 10,400 carts) met all gates: write-total p95 was 3.33–3.58 ms steady and 4.35–4.42 ms under simulation (target < 8 ms), and end-to-end quote p95 moved from 9.74 ms to 9.44 ms (-3.1%, within the +10% limit), with zero unexpected errors. PostgreSQL, control and gateway tests passed with the race detector.

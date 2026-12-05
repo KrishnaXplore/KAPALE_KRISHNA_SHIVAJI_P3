@@ -86,5 +86,6 @@
   ]
  },
  "total": 500,
- "applied": "FAM-A FAM-B"
+ "applied": "FAM-A FAM-B",
+ "greedy_trap": false
 }

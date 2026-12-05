@@ -10,11 +10,13 @@ import (
 	"runtime"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"p3/internal/catalog"
 	"p3/internal/checkout"
 	"p3/internal/control"
+	"p3/internal/observability"
 	"p3/internal/postgres"
 	"p3/internal/quotes"
 )
@@ -32,11 +34,30 @@ type Server struct {
 	Facts    interface{ Ready() bool } // the facts cache; nil: always ready
 	// Workers bounds concurrent quote pricing (default: GOMAXPROCS); a full
 	// pool answers 503 retry_later at once.
-	Workers int
-	Now     func() time.Time // default time.Now
+	Workers  int
+	Now      func() time.Time // default time.Now
+	Obs      *observability.Registry
+	Draining *atomic.Bool
 
 	pool chan struct{}
 	mux  *http.ServeMux
+}
+
+type statusRecorder struct {
+	http.ResponseWriter
+	status   int
+	code     string
+	unmapped bool
+}
+
+func (sr *statusRecorder) WriteHeader(code int) {
+	sr.status = code
+	sr.ResponseWriter.WriteHeader(code)
+}
+
+func (sr *statusRecorder) SetErrorCode(code string, unmapped bool) {
+	sr.code = code
+	sr.unmapped = unmapped
 }
 
 // Routes lists every route the replica registers (the OpenAPI test checks
@@ -96,6 +117,48 @@ func (s *Server) Handler() http.Handler {
 	for _, rt := range s.routes() {
 		rt := rt
 		s.mux.HandleFunc(rt.pattern, func(w http.ResponseWriter, r *http.Request) {
+			if tp := r.Header.Get(observability.TraceparentHeader); tp != "" {
+				r = r.WithContext(observability.WithTraceparent(r.Context(), tp))
+			}
+			active := s.Obs.Active()
+			var p *Principal
+			if active {
+				start := time.Now()
+				rec := statusRecorder{ResponseWriter: w, status: http.StatusOK}
+				w = &rec
+				defer func() {
+					dur := time.Since(start)
+					s.Obs.StageEndToEnd.Observe(dur)
+					code := rec.code
+					if code == "" {
+						code = "ok"
+					}
+					s.Obs.HTTPResponses.Inc(rt.pattern, strconv.Itoa(rec.status), code)
+					if rec.unmapped {
+						s.Obs.UnmappedErrors.Add(1)
+					}
+					attrs := []slog.Attr{
+						slog.String("request_id", r.Header.Get(HeaderRequestID)),
+						slog.String("route", rt.pattern),
+						slog.Int("status", rec.status),
+						slog.String("code", code),
+						slog.Duration("duration", dur),
+					}
+					if p != nil {
+						attrs = append(attrs, slog.String("principal", p.ID))
+						if p.CredentialID != "" {
+							attrs = append(attrs, slog.String("credential_id", p.CredentialID))
+						}
+					}
+					if tp := observability.TraceparentFromContext(r.Context()); tp != "" {
+						attrs = append(attrs, slog.String("traceparent", tp))
+					}
+					if id := r.PathValue("id"); id != "" {
+						attrs = append(attrs, slog.String("resource_id", id))
+					}
+					slog.LogAttrs(r.Context(), slog.LevelInfo, "request", attrs...)
+				}()
+			}
 			limit := MaxBody
 			if strings.HasPrefix(rt.pattern, "POST /control/drafts") || strings.HasPrefix(rt.pattern, "PUT /control/drafts") {
 				limit = MaxDraftBody
@@ -105,14 +168,19 @@ func (s *Server) Handler() http.Handler {
 				writeError(w, r, e)
 				return
 			}
-			var p *Principal
 			if rt.signed {
 				if err := Verify(r, body, s.Keys, s.Now()); err != nil {
+					if active {
+						s.Obs.SignatureFails.Inc(sigFailReason(err))
+					}
 					writeError(w, r, err)
 					return
 				}
 				var err error
 				if p, err = ReadPrincipal(r.Header); err != nil {
+					if active {
+						s.Obs.SignatureFails.Inc("principal")
+					}
 					writeError(w, r, err)
 					return
 				}
@@ -126,10 +194,30 @@ func (s *Server) Handler() http.Handler {
 	return s.mux
 }
 
+func sigFailReason(err error) string {
+	msg := err.Error()
+	switch {
+	case strings.Contains(msg, "missing"):
+		return "missing"
+	case strings.Contains(msg, "unknown kid"):
+		return "unknown_kid"
+	case strings.Contains(msg, "timestamp skew"):
+		return "skew"
+	case strings.Contains(msg, "mismatch"):
+		return "mismatch"
+	case strings.Contains(msg, "malformed"):
+		return "malformed"
+	default:
+		return "invalid"
+	}
+}
+
 func (s *Server) readyz(w http.ResponseWriter, r *http.Request, _ *Principal, _ []byte) {
 	ctx, cancel := context.WithTimeout(r.Context(), time.Second)
 	defer cancel()
 	switch {
+	case s.Draining != nil && s.Draining.Load():
+		writeError(w, r, ErrNotReady)
 	case s.Quotes.Store.Active() == nil:
 		writeError(w, r, ErrNotReady)
 	case s.Facts != nil && !s.Facts.Ready():
@@ -240,6 +328,11 @@ func ReadStamp(h http.Header, scope string) (quotes.Stamp, error) {
 }
 
 func (s *Server) createQuote(w http.ResponseWriter, r *http.Request, p *Principal, body []byte) {
+	var tDecode time.Time
+	active := s.Obs.Active()
+	if active {
+		tDecode = time.Now()
+	}
 	if err := need(p, RoleCheckout); err != nil {
 		writeError(w, r, err)
 		return
@@ -262,6 +355,9 @@ func (s *Server) createQuote(w http.ResponseWriter, r *http.Request, p *Principa
 		slog.Error("bad stamp from gateway", "err", err)
 		writeError(w, r, err)
 		return
+	}
+	if active {
+		s.Obs.StageDecodeValidate.Observe(time.Since(tDecode))
 	}
 	select {
 	case s.pool <- struct{}{}:

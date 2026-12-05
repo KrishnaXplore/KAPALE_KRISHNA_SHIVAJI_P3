@@ -37,6 +37,9 @@ type Service struct {
 	// SimQueue bounds waiting simulations (default 4). Beyond it:
 	// ErrSimulationBusy.
 	SimWorkers, SimQueue int
+	// SimCartsPerSecond limits aggregate background work across the simulation
+	// pool. The zero value admits 500 carts per second in bursts of four.
+	SimCartsPerSecond int
 	// FourEyes: the publisher must not have edited the draft.
 	FourEyes bool
 
@@ -156,85 +159,105 @@ func (s *Service) Simulate(ctx context.Context, d *postgres.Draft, since time.Ti
 	if err != nil {
 		return nil, err
 	}
-	orders, err := s.DB.RecentOrders(ctx, since, maxOrders)
-	if err != nil {
-		return nil, err
-	}
 	res := &SimResult{DraftID: d.DraftID, Checksum: d.Checksum, Window: [2]time.Time{since.UTC(), time.Now().UTC()},
-		Orders: len(orders), CorpusCarts: len(s.Corpus), RuleUsage: map[string]int{}, OtherErrors: map[string]int{}}
+		CorpusCarts: len(s.Corpus), RuleUsage: map[string]int{}, OtherErrors: map[string]int{}}
 	type job struct {
+		order *postgres.HistoricalOrder
 		cart  quotes.SimCart
-		old   int64
-		err   error
-		order bool
 	}
-	jobs := make([]job, 0, len(orders)+len(s.Corpus))
-	missing := map[string]bool{}
-	for _, o := range orders {
-		if o.Quote == nil {
-			continue
-		}
-		c, err := s.Quotes.OrderCart(ctx, o.Quote, o.RedeemedAt, cat)
-		if err != nil && (errors.Is(err, catalog.ErrUnknownSKU) || errors.Is(err, catalog.ErrNoPrice)) {
-			missing[err.Error()] = true
-		}
-		jobs = append(jobs, job{cart: c, old: o.Total, err: err, order: true})
-	}
-	for _, c := range s.Corpus {
-		jobs = append(jobs, job{cart: c})
-	}
-	type outcome struct {
-		res *pricing.Result
-		err error
-		dur time.Duration
-	}
-	outs := make([]outcome, len(jobs))
+	jobs := make(chan job)
 	var wg sync.WaitGroup
-	next := make(chan int)
+	var mu sync.Mutex
+	var durs []time.Duration
+	missing := map[string]bool{}
 	for w := 0; w < s.simWorkers(); w++ {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			for i := range next {
-				if jobs[i].err != nil {
-					outs[i].err = jobs[i].err
-					continue
+			for j := range jobs {
+				cart := j.cart
+				var err error
+				if j.order != nil {
+					cart, err = s.Quotes.OrderCart(ctx, j.order.Quote, j.order.RedeemedAt, cat)
 				}
+				var priced *pricing.Result
 				t := time.Now()
-				outs[i].res, outs[i].err = quotes.SimulateCart(snap, jobs[i].cart)
-				outs[i].dur = time.Since(t)
+				if err == nil {
+					priced, err = quotes.SimulateCart(snap, cart)
+				}
+				elapsed := time.Since(t)
+				mu.Lock()
+				res.Carts++
+				switch {
+				case errors.Is(err, pricing.ErrSearchBudget):
+					res.BudgetErrors++
+				case err != nil:
+					res.OtherErrors[errorKind(err)]++
+					if errors.Is(err, catalog.ErrUnknownSKU) || errors.Is(err, catalog.ErrNoPrice) {
+						missing[err.Error()] = true
+					}
+				default:
+					durs = append(durs, elapsed)
+					for _, a := range priced.Applied {
+						res.RuleUsage[a.RuleID] += a.Count
+					}
+					if j.order != nil {
+						res.OldTotal += j.order.Total
+						res.NewTotal += priced.Total
+					}
+				}
+				mu.Unlock()
 			}
 		}()
 	}
-	for i := range jobs {
-		if ctx.Err() != nil {
-			break
-		}
-		next <- i
+	rate := s.SimCartsPerSecond
+	if rate <= 0 {
+		rate = 500
 	}
-	close(next)
+	const burst = 4
+	ticks := time.NewTicker(max(time.Nanosecond, burst*time.Second/time.Duration(rate)))
+	defer ticks.Stop()
+	remaining := burst
+	submit := func(j job) error {
+		if remaining == 0 {
+			select {
+			case <-ctx.Done():
+				return ctx.Err()
+			case <-ticks.C:
+				remaining = burst
+			}
+		}
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case jobs <- j:
+			remaining--
+			return nil
+		}
+	}
+	err = s.DB.VisitRecentOrders(ctx, since, maxOrders, 128, func(orders []postgres.HistoricalOrder) error {
+		res.Orders += len(orders)
+		for i := range orders {
+			if err := submit(job{order: &orders[i]}); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+	if err == nil {
+		for _, cart := range s.Corpus {
+			if err = submit(job{cart: cart}); err != nil {
+				break
+			}
+		}
+	}
+	close(jobs)
 	wg.Wait()
-	if err := ctx.Err(); err != nil {
+	if err != nil {
 		return nil, err
 	}
-	var durs []time.Duration
-	for i, o := range outs { // in job order: deterministic summary
-		res.Carts++
-		switch {
-		case errors.Is(o.err, pricing.ErrSearchBudget):
-			res.BudgetErrors++
-		case o.err != nil:
-			res.OtherErrors[errorKind(o.err)]++
-		default:
-			durs = append(durs, o.dur)
-			for _, a := range o.res.Applied {
-				res.RuleUsage[a.RuleID] += a.Count
-			}
-			if jobs[i].order {
-				res.OldTotal += jobs[i].old
-				res.NewTotal += o.res.Total
-			}
-		}
+	if err := ctx.Err(); err != nil {
+		return nil, err
 	}
 	for k := range missing {
 		res.MissingSKUs = append(res.MissingSKUs, k)

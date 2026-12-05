@@ -63,9 +63,12 @@ Every Aptos requirement and every review gap maps to a mechanism and the test th
 | Scenario | Expected | Test |
 |---|---|---|
 | Official 40-cart golden pack | all pass; reported separately from local fixtures, or "not supplied" | pack runner |
-| Local 40-cart regression pack | 40/40, incl. 8 greedy traps and every `pick` case | `go test ./internal/pricing` |
+| Local 40-cart regression pack | 40/40, incl. 8 greedy traps (each proven: a greedy baseline returns a higher total) and every `pick` case | `go test ./internal/pricing` |
+| Invariant checker | quotes, orders, claims, refunds, visits, operations, versions and audit rows consistent | `harness/invariants` after every chaos scenario and the load run |
 | Replica killed mid-quote / mid-prepare | rerouted with the same stamp; failed prepare keeps the active version | chaos script |
 | Gateway killed between pointer commit and swap | restart reads durable pointer before admitting; no mixed versions | chaos script |
 | Postgres restarted mid-checkout / mid-refund | rolled back; retry returns stored result | chaos script |
-| NOTIFY dropped | reconciliation corrects the cache within 60 s | chaos script |
+| NOTIFY dropped (facts and credentials listeners) | replica unready until re-subscribed; reconciliation corrects the cache within 60 s; a revoked credential is still rejected within 30 s (poll) | chaos script |
+| Write responses lost (proxy cuts connections after the request) | redeem/refund retries byte-identical; one order per quote | chaos script (`harness/chaos/proxy`) |
+| Over-limit principal | `429` for it; other principals' p95 unchanged | chaos script; Phase 6 `TestRateLimitIsolation` |
 | Backup restore drill | restored DB passes the invariant checker; RPO/RTO measured | `harness/chaos/restore.sh` |

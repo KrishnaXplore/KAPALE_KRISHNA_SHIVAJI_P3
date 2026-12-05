@@ -1,0 +1,52 @@
+quoteload: rate 200/s, 1m0s per run, 2 runs per mode, pool 16, GOMAXPROCS 10, carts representative (30 lines), publish every 5s
+seeded 10000 orders in 26.333s
+
+== steady #1: 12000 sent in 59.995s, 11880 stored (198.0/s), 120 over search budget (expected: unproven carts), 0 errors, 0 publishes, peak in-flight 28
+   pool wait    p50 0s         p95 2µs        p99 3µs        max 47.147ms
+   db write     p50 1.496ms    p95 4.5ms      p99 19.956ms   max 121.652ms
+   write total  p50 1.497ms    p95 4.55ms     p99 20.812ms   max 121.653ms
+   pricing      p50 686µs      p95 5.644ms    p99 20.645ms   max 84.35ms
+   end to end   p50 2.422ms    p95 9.79ms     p99 47.062ms   max 136.097ms
+
+== with-publishes #1: 12000 sent in 59.999s, 11879 stored (198.0/s), 121 over search budget (expected: unproven carts), 0 errors, 11 publishes, peak in-flight 11
+   pool wait    p50 0s         p95 2µs        p99 3µs        max 10.753ms
+   db write     p50 1.52ms     p95 3.51ms     p99 10.712ms   max 48.517ms
+   write total  p50 1.521ms    p95 3.512ms    p99 10.866ms   max 48.518ms
+   pricing      p50 754µs      p95 4.453ms    p99 12.573ms   max 33.028ms
+   end to end   p50 2.301ms    p95 8.282ms    p99 19.11ms    max 53.895ms
+
+== with-simulations #1: 12000 sent in 59.995s, 11877 stored (198.0/s), 123 over search budget (expected: unproven carts), 0 errors, 0 publishes, peak in-flight 31
+   pool wait    p50 1µs        p95 2µs        p99 3µs        max 29.049ms
+   db write     p50 2.112ms    p95 9.091ms    p99 18.06ms    max 76.168ms
+   write total  p50 2.113ms    p95 9.326ms    p99 19.795ms   max 76.168ms
+   pricing      p50 1.139ms    p95 9.452ms    p99 20.02ms    max 135.209ms
+   end to end   p50 3.511ms    p95 16.522ms   p99 37.205ms   max 158.298ms
+
+== steady #2: 12000 sent in 59.995s, 11880 stored (198.0/s), 120 over search budget (expected: unproven carts), 0 errors, 0 publishes, peak in-flight 66
+   pool wait    p50 1µs        p95 3µs        p99 15.348ms   max 119.472ms
+   db write     p50 1.711ms    p95 6.336ms    p99 27.943ms   max 266.662ms
+   write total  p50 1.711ms    p95 6.621ms    p99 44.691ms   max 266.662ms
+   pricing      p50 818µs      p95 8.417ms    p99 51.673ms   max 261.009ms
+   end to end   p50 2.693ms    p95 14.428ms   p99 116.665ms  max 325.585ms
+
+== with-publishes #2: 12000 sent in 59.998s, 11880 stored (198.0/s), 120 over search budget (expected: unproven carts), 0 errors, 11 publishes, peak in-flight 25
+   pool wait    p50 0s         p95 2µs        p99 4µs        max 50.813ms
+   db write     p50 1.466ms    p95 3.595ms    p99 11.715ms   max 90.514ms
+   write total  p50 1.467ms    p95 3.6ms      p99 11.895ms   max 90.536ms
+   pricing      p50 797µs      p95 5.064ms    p99 14.641ms   max 92.331ms
+   end to end   p50 2.306ms    p95 8.934ms    p99 23.42ms    max 121.997ms
+
+== with-simulations #2: 12000 sent in 59.995s, 11877 stored (198.0/s), 123 over search budget (expected: unproven carts), 0 errors, 0 publishes, peak in-flight 20
+   pool wait    p50 0s         p95 2µs        p99 3µs        max 33.21ms
+   db write     p50 1.795ms    p95 6.893ms    p99 17.188ms   max 74.353ms
+   write total  p50 1.796ms    p95 6.906ms    p99 17.515ms   max 78.591ms
+   pricing      p50 961µs      p95 7.95ms     p99 16.583ms   max 67.031ms
+   end to end   p50 2.913ms    p95 13.229ms   p99 30.388ms   max 129.221ms
+
+summary (write total = pool acquisition through durable commit; target p95 < 8ms):
+  steady            write-total p95 per run: [4.550125ms 6.621334ms] (spread 2.071209ms); end-to-end p95 per run: [9.789583ms 14.427542ms]
+  with-publishes    write-total p95 per run: [3.511583ms 3.60025ms] (spread 88.667µs); end-to-end p95 per run: [8.282125ms 8.934167ms]
+  with-simulations  write-total p95 per run: [9.325708ms 6.9055ms] (spread 2.420208ms); end-to-end p95 per run: [16.522375ms 13.229333ms]
+  simulation isolation: quote end-to-end p95 14.427542ms → 16.522375ms (+14.5%, limit +10%): NOT met; 30 simulations, 10400 carts each
+  version store: active hits 206222, cache hits 300000, loads 24, coalesced 0
+RESULT: target NOT met

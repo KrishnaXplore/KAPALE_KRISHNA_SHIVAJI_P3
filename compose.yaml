@@ -1,0 +1,151 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-p3}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-p3-dev-password}
+      POSTGRES_DB: ${POSTGRES_DB:-p3}
+    entrypoint:
+      - sh
+      - -c
+      - mkdir -p /var/lib/postgresql/wal && chown postgres:postgres /var/lib/postgresql/wal && exec docker-entrypoint.sh "$$@"
+      - --
+    command:
+      - postgres
+      - -c
+      - wal_level=replica
+      - -c
+      - archive_mode=on
+      - -c
+      - archive_command=cp %p /var/lib/postgresql/wal/%f
+      - -c
+      - fsync=on
+      - -c
+      - synchronous_commit=on
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+      - pg_wal:/var/lib/postgresql/wal
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-p3} -d ${POSTGRES_DB:-p3}"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+      start_period: 5s
+    restart: unless-stopped
+
+  migrate:
+    build: .
+    command:
+      - migrate
+      - --database-url
+      - postgres://${POSTGRES_USER:-p3}:${POSTGRES_PASSWORD:-p3-dev-password}@postgres:5432/${POSTGRES_DB:-p3}?sslmode=disable
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  replica-1:
+    build: .
+    command:
+      - replica
+      - --database-url
+      - postgres://${POSTGRES_USER:-p3}:${POSTGRES_PASSWORD:-p3-dev-password}@postgres:5432/${POSTGRES_DB:-p3}?sslmode=disable
+      - --addr
+      - :8081
+    environment:
+      P3_HMAC_KEY: ${P3_HMAC_KEY}
+      P3_HMAC_KEYS: ${P3_HMAC_KEYS:-${P3_HMAC_KEY}}
+      P3_ADMIN_ADDR: :9090
+      P3_LOG_LEVEL: ${P3_LOG_LEVEL:-info}
+      P3_OBSERVABILITY: ${P3_OBSERVABILITY:-on}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/p3", "healthcheck", "http://127.0.0.1:8081/healthz"]
+      interval: 2s
+      timeout: 2s
+      retries: 15
+      start_period: 5s
+    restart: unless-stopped
+
+  replica-2:
+    build: .
+    command:
+      - replica
+      - --database-url
+      - postgres://${POSTGRES_USER:-p3}:${POSTGRES_PASSWORD:-p3-dev-password}@postgres:5432/${POSTGRES_DB:-p3}?sslmode=disable
+      - --addr
+      - :8081
+    environment:
+      P3_HMAC_KEY: ${P3_HMAC_KEY}
+      P3_HMAC_KEYS: ${P3_HMAC_KEYS:-${P3_HMAC_KEY}}
+      P3_ADMIN_ADDR: :9090
+      P3_LOG_LEVEL: ${P3_LOG_LEVEL:-info}
+      P3_OBSERVABILITY: ${P3_OBSERVABILITY:-on}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/p3", "healthcheck", "http://127.0.0.1:8081/healthz"]
+      interval: 2s
+      timeout: 2s
+      retries: 15
+      start_period: 5s
+    restart: unless-stopped
+
+  gateway:
+    build: .
+    command:
+      - gateway
+      - --database-url
+      - postgres://${POSTGRES_USER:-p3}:${POSTGRES_PASSWORD:-p3-dev-password}@postgres:5432/${POSTGRES_DB:-p3}?sslmode=disable
+      - --addr
+      - :8080
+      - --replicas
+      - http://replica-1:8081,http://replica-2:8081
+    environment:
+      P3_HMAC_KEY: ${P3_HMAC_KEY}
+      P3_SSO_JWKS: /run/secrets/jwks.json
+      P3_SSO_ISSUER: ${P3_SSO_ISSUER:-p3-demo}
+      P3_SSO_AUDIENCE: ${P3_SSO_AUDIENCE:-p3-control}
+      P3_CUSTOMER_JWKS: /run/secrets/jwks.json
+      P3_CUSTOMER_ISSUER: ${P3_CUSTOMER_ISSUER:-p3-demo}
+      P3_CUSTOMER_AUDIENCE: ${P3_CUSTOMER_AUDIENCE:-p3-checkout}
+      P3_FOUR_EYES: ${P3_FOUR_EYES:-on}
+      P3_RATE_SERVICE: ${P3_RATE_SERVICE:-200/400}
+      P3_RATE_USER: ${P3_RATE_USER:-20/40}
+      P3_ADMIN_ADDR: :9090
+      P3_LOG_LEVEL: ${P3_LOG_LEVEL:-info}
+      P3_OBSERVABILITY: ${P3_OBSERVABILITY:-on}
+    volumes:
+      - ./.secrets:/run/secrets:ro
+    ports:
+      - "8080:8080"
+    depends_on:
+      replica-1:
+        condition: service_healthy
+      replica-2:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/p3", "healthcheck", "http://127.0.0.1:8080/healthz"]
+      interval: 2s
+      timeout: 2s
+      retries: 15
+      start_period: 5s
+    restart: unless-stopped
+
+  prometheus:
+    image: prom/prometheus:latest
+    profiles: ["obs"]
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    ports:
+      - "9090:9090"
+    depends_on:
+      - gateway
+    restart: unless-stopped
+
+volumes:
+  pg_data:
+  pg_wal:

@@ -54,8 +54,8 @@ Every control-plane write (draft save, simulation, publish, revoke, credential i
 - Per-principal rate limits at the gateway (token bucket per principal, in memory, sharded locks; defaults 200 req/s burst 400 for services, 20 req/s burst 40 for users): `429 rate_limited` with `Retry-After` at once, without slowing other principals. Quote concurrency is bounded by the replica worker pool (`GOMAXPROCS`), so overload returns `503 retry_later` at once instead of queueing past the latency budget. Simulations run one at a time on their own pool (`GOMAXPROCS/4`) behind a bounded queue (`429` when full).
 - Strict decoding: JSON only, unknown fields (with the JSON path), duplicate keys, trailing data and nesting deeper than 32 are `400`; a `price`, `unit_price` or `amount` on a line is `400 price_not_accepted` before any other check; malformed quote, order and draft IDs are `404` before any lookup. Error messages never carry SQL, stack traces or secrets.
 - Secrets (DB password, HMAC keys, token-verification keys) from environment/secret files, never in the repo; lifecycle in §8.
-- TLS between services in production; the Compose demo uses a private network and documents this gap.
-- Graceful shutdown: on SIGTERM a server stops accepting connections and lets in-flight requests finish (≤ 10 s), then pools close; the gateway stops routing to a replica that fails its `/readyz` probe (every 1 s) or a connection, retrying quotes once on another replica with the same stamp.
+- TLS between services in production (documented gap: the Compose demo uses plain HTTP on a private Docker network, and `p3 token` is a demo-only local EdDSA issuer).
+- Graceful shutdown: on SIGTERM a server sets `draining` so `/readyz` returns `503 not_ready` at once, waits ≥ 2 s (two gateway `/readyz` probe intervals) so the gateway stops routing to it, drains in-flight requests via `http.Server.Shutdown` (≤ 10 s), stops the facts listener, credential listener and pollers, and closes pools. The gateway stops routing to a replica that fails its `/readyz` probe (every 1 s) or a connection, retrying quotes once on another replica with the same stamp.
 
 ## 8. Credential lifecycle
 

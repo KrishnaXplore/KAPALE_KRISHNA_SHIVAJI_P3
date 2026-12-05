@@ -91,16 +91,30 @@ func (db *DB) InsertQuote(ctx context.Context, q *QuoteRow) (*QuoteRow, bool, Wr
 		return nil, false, tm, wrap("insert quote", err)
 	}
 	// Lost the race (or a retry): the existing row, read in a new statement.
-	existing, err := scanQuote(conn.QueryRow(ctx, `SELECT `+quoteCols+` FROM quotes WHERE caller_scope = $1 AND request_id = $2`,
-		q.CallerScope, q.RequestID))
+	existing, err := readQuoteRequest(ctx, conn, q.CallerScope, q.RequestID, q.Fingerprint)
 	tm.Write = time.Since(acquired)
+	return existing, false, tm, err
+}
+
+// QuoteByRequest finds a saved quote and checks its request fingerprint.
+func (db *DB) QuoteByRequest(ctx context.Context, scope, requestID, fingerprint string) (*QuoteRow, error) {
+	return readQuoteRequest(ctx, db.Pool, scope, requestID, fingerprint)
+}
+
+func readQuoteRequest(ctx context.Context, db interface {
+	QueryRow(context.Context, string, ...any) pgx.Row
+}, scope, requestID, fingerprint string) (*QuoteRow, error) {
+	existing, err := scanQuote(db.QueryRow(ctx, `SELECT `+quoteCols+` FROM quotes WHERE caller_scope = $1 AND request_id = $2`, scope, requestID))
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, ErrNotFound
+	}
 	if err != nil {
-		return nil, false, tm, wrap("insert quote: read existing", err)
+		return nil, wrap("read quote by request", err)
 	}
-	if existing.Fingerprint != q.Fingerprint {
-		return nil, false, tm, fmt.Errorf("%w: %s/%s", ErrFingerprint, q.CallerScope, q.RequestID)
+	if existing.Fingerprint != fingerprint {
+		return nil, fmt.Errorf("%w: %s/%s", ErrFingerprint, scope, requestID)
 	}
-	return existing, false, tm, nil
+	return existing, nil
 }
 
 // Quote reads a quote by ID (ErrNotFound if none).

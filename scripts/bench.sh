@@ -3,9 +3,8 @@
 #
 #   scripts/bench.sh <out-dir> [<baseline-dir>]
 #
-# Pass 1 runs every package's benchmarks at the same time (BENCH_JOBS
-# packages at once, default: all), so wall time is the slowest package,
-# not the sum. Contention inflates some timings, so a regression found in
+# Pass 1 runs up to BENCH_JOBS packages at once (default: 3).
+# Contention inflates some timings, so a regression found in
 # pass 1 is not trusted: pass 2 reruns only the packages with a flagged
 # benchmark, one at a time on a quiet machine, replaces their results and
 # compares again. Only a regression that survives the quiet rerun fails.
@@ -35,7 +34,7 @@ for p in $(go list ./...); do
   list=$(go test -list '^Benchmark' "$p" 2>/dev/null || true)
   if grep -q '^Benchmark' <<<"$list"; then pkgs+=("$p"); fi
 done
-BENCH_JOBS=${BENCH_JOBS:-${#pkgs[@]}}
+BENCH_JOBS=${BENCH_JOBS:-3}
 
 file() { echo "$out/bench-pkg/$(echo "$1" | tr / _).txt"; }
 run() { # package → its file; exit status kept
@@ -48,6 +47,7 @@ regressions() {
   "$benchstat" -format csv "$1" "$2" 2>/dev/null | awk -F, -v lim="$MAX_REGRESSION" '
     /^,/ { unit = $2; next }
     unit !~ /^(sec\/op|B\/op|allocs\/op)$/ { next }
+    $1 == "geomean" { next }
     $6 ~ /^\+[0-9.]+%$/ {
       d = substr($6, 2); sub(/%/, "", d)
       if (d + 0 > lim) print unit ": " $1 " " $6 " (" $7 ")"

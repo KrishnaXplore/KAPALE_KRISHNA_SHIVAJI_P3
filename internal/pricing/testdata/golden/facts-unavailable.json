@@ -1,0 +1,76 @@
+{
+ "why": "Phase 8 \u00a71: when customer facts are unavailable, rules needing customer limits or customer.* eligibility are rejected facts_unavailable while unconditional rules still apply.",
+ "facts_unavailable": true,
+ "rules": [
+  {
+   "id": "LIM",
+   "pattern": [
+    {
+     "slot": "i",
+     "select": {
+      "category": {
+       "in": [
+        "a"
+       ]
+      }
+     },
+     "qty": 1,
+     "role": "target",
+     "pick": "any"
+    }
+   ],
+   "benefit": {
+    "type": "percent_off",
+    "slot": "i",
+    "basis_points": 5000
+   },
+   "policy": {
+    "priority": 10,
+    "customer_limit": {
+     "count": 1,
+     "window_hours": 24
+    }
+   }
+  },
+  {
+   "id": "OPEN",
+   "pattern": [
+    {
+     "slot": "i",
+     "select": {
+      "category": {
+       "in": [
+        "a"
+       ]
+      }
+     },
+     "qty": 1,
+     "role": "target",
+     "pick": "any"
+    }
+   ],
+   "benefit": {
+    "type": "percent_off",
+    "slot": "i",
+    "basis_points": 1000
+   },
+   "policy": {
+    "priority": 1
+   }
+  }
+ ],
+ "cart": [
+  [
+   "a1",
+   "a",
+   1000,
+   1
+  ]
+ ],
+ "total": 900,
+ "applied": "OPEN",
+ "rejected": {
+  "LIM": "facts_unavailable"
+ },
+ "greedy_trap": false
+}

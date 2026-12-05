@@ -12,7 +12,9 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"strconv"
 	"strings"
+	"sync/atomic"
 	"syscall"
 	"time"
 
@@ -21,6 +23,7 @@ import (
 	"p3/internal/control"
 	"p3/internal/gateway"
 	"p3/internal/httpapi"
+	"p3/internal/observability"
 	"p3/internal/postgres"
 	"p3/internal/quotes"
 )
@@ -58,13 +61,23 @@ func replicaKeys() (httpapi.Keys, error) {
 	return keys, nil
 }
 
-func serveUntilSignal(addr string, h http.Handler, run func(ctx context.Context) error) error {
+func serveUntilSignal(addr, adminAddr string, h, adminH http.Handler, draining *atomic.Bool, run func(ctx context.Context) error) error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	if run != nil {
 		if err := run(ctx); err != nil {
 			return err
 		}
+	}
+	var adminSrv *http.Server
+	if adminAddr != "" && adminAddr != "off" && adminH != nil {
+		adminSrv = &http.Server{Addr: adminAddr, Handler: adminH, ReadHeaderTimeout: 5 * time.Second}
+		go func() {
+			if err := adminSrv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+				slog.Error("admin server error", "addr", adminAddr, "err", err)
+			}
+		}()
+		slog.Info("admin listening", "addr", adminAddr)
 	}
 	srv := &http.Server{Addr: addr, Handler: h, ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 30 * time.Second,
 		WriteTimeout: 60 * time.Second, IdleTimeout: 120 * time.Second, MaxHeaderBytes: 64 << 10}
@@ -73,12 +86,63 @@ func serveUntilSignal(addr string, h http.Handler, run func(ctx context.Context)
 	slog.Info("listening", "addr", addr)
 	select {
 	case err := <-errc:
+		if adminSrv != nil {
+			sctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+			_ = adminSrv.Shutdown(sctx)
+			cancel()
+		}
 		return err
 	case <-ctx.Done():
 	}
+	if draining != nil {
+		draining.Store(true)
+	}
+	drainWait := 2 * time.Second
+	if v := strings.TrimSpace(os.Getenv("P3_DRAIN_WAIT")); v != "" {
+		if d, err := time.ParseDuration(v); err == nil && d >= 0 {
+			drainWait = d
+		}
+	}
+	if drainWait > 0 {
+		slog.Info("draining", "wait", drainWait)
+		time.Sleep(drainWait)
+	}
 	sctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
-	return srv.Shutdown(sctx)
+	err := srv.Shutdown(sctx)
+	if adminSrv != nil {
+		_ = adminSrv.Shutdown(sctx)
+	}
+	return err
+}
+
+func registerPoolCollector(reg *observability.Registry, db *postgres.DB) {
+	reg.RegisterCollector(func() []observability.GaugeSample {
+		st := db.Pool.Stat()
+		return []observability.GaugeSample{
+			{Name: "p3_db_pool_acquired_conns", Help: "Acquired DB pool connections", Value: float64(st.AcquiredConns())},
+			{Name: "p3_db_pool_idle_conns", Help: "Idle DB pool connections", Value: float64(st.IdleConns())},
+			{Name: "p3_db_pool_total_conns", Help: "Total DB pool connections", Value: float64(st.TotalConns())},
+			{Name: "p3_db_pool_acquire_wait_seconds", Help: "Cumulative DB pool acquire wait seconds", Value: st.AcquireDuration().Seconds()},
+		}
+	})
+}
+
+func parseRateLimit(envName, def string) (gateway.Limit, error) {
+	v := envOr(envName, def)
+	rStr, bStr, ok := strings.Cut(strings.TrimSpace(v), "/")
+	if !ok {
+		return gateway.Limit{}, fmt.Errorf("%s must be rate/burst (got %q)", envName, v)
+	}
+	rate, err := strconv.ParseFloat(strings.TrimSpace(rStr), 64)
+	if err != nil || rate <= 0 {
+		return gateway.Limit{}, fmt.Errorf("%s invalid rate in %q", envName, v)
+	}
+	burst, err := strconv.ParseFloat(strings.TrimSpace(bStr), 64)
+	if err != nil || burst <= 0 {
+		return gateway.Limit{}, fmt.Errorf("%s invalid burst in %q", envName, v)
+	}
+	return gateway.Limit{Rate: rate, Burst: burst}, nil
 }
 
 // Corpus is the benchmark corpus every simulation includes: n carts each
@@ -95,9 +159,12 @@ func Corpus(n int) []quotes.SimCart {
 }
 
 func replica(args []string) error {
+	observability.InitLogger(os.Stdout)
+	reg := observability.NewRegistry(observability.Enabled())
 	fs := flag.NewFlagSet("replica", flag.ExitOnError)
 	url := fs.String("database-url", os.Getenv("DATABASE_URL"), "PostgreSQL URL")
 	addr := fs.String("addr", envOr("P3_ADDR", ":8081"), "listen address")
+	adminAddr := fs.String("admin-addr", envOr("P3_ADMIN_ADDR", ":9090"), "admin listen address")
 	conns := fs.Int("max-conns", 32, "connection pool size")
 	corpusN := fs.Int("corpus", 200, "benchmark carts per generator spec per simulation")
 	fs.Parse(args) //nolint:errcheck
@@ -114,10 +181,43 @@ func replica(args []string) error {
 	store := quotes.NewStore(db, 0)
 	facts := &quotes.FactsCache{DB: db}
 	qs := &quotes.Service{DB: db, Store: store, Facts: facts, Revocations: quotes.DBRevocations{DB: db}}
+	registerPoolCollector(reg, db)
+	reg.RegisterCollector(func() []observability.GaugeSample {
+		fs := facts.Stats()
+		ready := 0.0
+		if fs.Ready {
+			ready = 1.0
+		}
+		out := []observability.GaugeSample{
+			{Name: "p3_facts_ready", Help: "Facts cache ready (1=ready, 0=not)", Value: ready},
+			{Name: "p3_facts_entries", Help: "Facts cache entries", Value: float64(fs.Entries)},
+			{Name: "p3_facts_corrections_total", Help: "Facts cache reconciliation corrections", Value: float64(fs.Corrections)},
+			{Name: "p3_facts_dropped_total", Help: "Facts cache dropped notifications", Value: float64(fs.Dropped)},
+		}
+		if len(fs.NotifyLag) > 0 {
+			out = append(out, observability.GaugeSample{Name: "p3_facts_notify_lag_seconds", Help: "Latest facts notify lag seconds", Value: fs.NotifyLag[len(fs.NotifyLag)-1].Seconds()})
+		}
+		if len(fs.SnapshotAge) > 0 {
+			out = append(out, observability.GaugeSample{Name: "p3_facts_snapshot_age_seconds", Help: "Latest facts snapshot age seconds", Value: fs.SnapshotAge[len(fs.SnapshotAge)-1].Seconds()})
+		}
+		ss := store.Stats()
+		out = append(out,
+			observability.GaugeSample{Name: "p3_store_active_hits_total", Help: "Version store active hits", Value: float64(ss.ActiveHits)},
+			observability.GaugeSample{Name: "p3_store_cache_hits_total", Help: "Version store LRU cache hits", Value: float64(ss.CacheHits)},
+			observability.GaugeSample{Name: "p3_store_loads_total", Help: "Version store DB loads", Value: float64(ss.Loads)},
+			observability.GaugeSample{Name: "p3_store_coalesced_total", Help: "Version store coalesced loads", Value: float64(ss.Coalesced)},
+			observability.GaugeSample{Name: "p3_store_peak_rules", Help: "Version store peak resident rule versions", Value: float64(ss.PeakRules)},
+			observability.GaugeSample{Name: "p3_store_peak_catalogs", Help: "Version store peak resident catalog versions", Value: float64(ss.PeakCatalogs)},
+		)
+		return out
+	})
+	var draining atomic.Bool
 	srv := &httpapi.Server{Keys: keys, DB: db, Quotes: qs, Facts: facts,
+		Obs:      reg,
+		Draining: &draining,
 		Checkout: &checkout.Service{DB: db, Quotes: qs},
 		Control:  &control.Service{DB: db, Quotes: qs, Corpus: Corpus(*corpusN)}}
-	return serveUntilSignal(*addr, srv.Handler(), func(ctx context.Context) error {
+	return serveUntilSignal(*addr, *adminAddr, srv.Handler(), observability.AdminHandler(reg), &draining, func(ctx context.Context) error {
 		if err := facts.Start(ctx); err != nil {
 			return err
 		}
@@ -143,9 +243,12 @@ func replica(args []string) error {
 }
 
 func gatewayCmd(args []string) error {
+	observability.InitLogger(os.Stdout)
+	reg := observability.NewRegistry(observability.Enabled())
 	fs := flag.NewFlagSet("gateway", flag.ExitOnError)
 	url := fs.String("database-url", os.Getenv("DATABASE_URL"), "PostgreSQL URL")
 	addr := fs.String("addr", envOr("P3_ADDR", ":8080"), "listen address")
+	adminAddr := fs.String("admin-addr", envOr("P3_ADMIN_ADDR", ":9090"), "admin listen address")
 	replicas := fs.String("replicas", os.Getenv("P3_REPLICAS"), "comma-separated replica base URLs")
 	ssoJWKS := fs.String("sso-jwks", os.Getenv("P3_SSO_JWKS"), "SSO JWKS file or URL")
 	custJWKS := fs.String("customer-jwks", os.Getenv("P3_CUSTOMER_JWKS"), "customer-token JWKS file or URL")
@@ -158,20 +261,36 @@ func gatewayCmd(args []string) error {
 	if *replicas == "" {
 		return errors.New("gateway: no replicas (-replicas or P3_REPLICAS)")
 	}
+	svcLim, err := parseRateLimit("P3_RATE_SERVICE", "200/400")
+	if err != nil {
+		return err
+	}
+	usrLim, err := parseRateLimit("P3_RATE_USER", "20/40")
+	if err != nil {
+		return err
+	}
 	ctx := context.Background()
 	db, err := postgres.Open(ctx, *url, 8)
 	if err != nil {
 		return err
 	}
 	defer db.Close()
-	g := &gateway.Gateway{DB: db, Creds: &gateway.Credentials{DB: db}, Replicas: strings.Split(*replicas, ","), Kid: kid, Key: key, FourEyes: *fourEyes}
+	registerPoolCollector(reg, db)
+	var draining atomic.Bool
+	g := &gateway.Gateway{
+		DB: db, Creds: &gateway.Credentials{DB: db}, Replicas: strings.Split(*replicas, ","),
+		Kid: kid, Key: key, FourEyes: *fourEyes,
+		Obs: reg, Draining: &draining,
+	}
+	g.Limits.Service = svcLim
+	g.Limits.User = usrLim
 	if *ssoJWKS != "" {
 		g.SSO = &gateway.Verifier{Issuer: envOr("P3_SSO_ISSUER", "p3-sso"), Audience: envOr("P3_SSO_AUDIENCE", "p3"), Keys: &gateway.JWKS{Source: *ssoJWKS}}
 	}
 	if *custJWKS != "" {
 		g.Customer = &gateway.Verifier{Issuer: envOr("P3_CUSTOMER_ISSUER", "p3-customers"), Audience: envOr("P3_CUSTOMER_AUDIENCE", "p3"), Keys: &gateway.JWKS{Source: *custJWKS}}
 	}
-	return serveUntilSignal(*addr, g.Handler(), func(ctx context.Context) error {
+	return serveUntilSignal(*addr, *adminAddr, g.Handler(), observability.AdminHandler(reg), &draining, func(ctx context.Context) error {
 		if err := g.Creds.Start(ctx); err != nil {
 			return err
 		}

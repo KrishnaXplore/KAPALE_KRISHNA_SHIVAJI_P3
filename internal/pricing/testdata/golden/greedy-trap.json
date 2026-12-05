@@ -86,5 +86,6 @@
  "rejected": {
   "X": "worse_total"
  },
- "greedy": 4000
+ "greedy": 4000,
+ "greedy_trap": true
 }

@@ -1,0 +1,55 @@
+{
+ "why": "Phase 8 \u00a71: amount_off capped at unit price and repeat.max=2 caps applications at 2 of 3 units.",
+ "rules": [
+  {
+   "id": "CAP",
+   "pattern": [
+    {
+     "slot": "i",
+     "select": {
+      "category": {
+       "in": [
+        "a"
+       ]
+      }
+     },
+     "qty": 1,
+     "role": "target",
+     "pick": "any"
+    }
+   ],
+   "benefit": {
+    "type": "amount_off",
+    "slot": "i",
+    "amount": 500
+   },
+   "policy": {
+    "priority": 1,
+    "repeat": {
+     "max": 2
+    }
+   }
+  }
+ ],
+ "cart": [
+  [
+   "a1",
+   "a",
+   300,
+   3
+  ]
+ ],
+ "total": 300,
+ "applied": "CAP\u00d72",
+ "discounts": [
+  300,
+  300,
+  0
+ ],
+ "paid": [
+  0,
+  0,
+  300
+ ],
+ "greedy_trap": false
+}

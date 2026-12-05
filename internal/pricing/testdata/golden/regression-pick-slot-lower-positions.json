@@ -138,5 +138,6 @@
     2
    ]
   ]
- }
+ },
+ "greedy_trap": false
 }

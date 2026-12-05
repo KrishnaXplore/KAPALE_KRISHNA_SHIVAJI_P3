@@ -1,14 +1,94 @@
 {
- "why": "ALGORITHM §5: a line whose remaining balance is 0 after item discounts takes no share of an order saving; the 1000 goes 500/500 to the other lines.",
+ "why": "ALGORITHM \u00a75: a line whose remaining balance is 0 after item discounts takes no share of an order saving; the 1000 goes 500/500 to the other lines.",
  "rules": [
-  {"id": "FREE", "pattern": [{"slot": "t", "select": {"sku": {"in": ["a"]}}, "qty": 1, "role": "target"}], "benefit": {"type": "percent_off", "slot": "t", "basis_points": 10000}, "policy": {"priority": 2, "stackable": true}},
-  {"id": "TEN", "pattern": [], "benefit": {"type": "order_amount_off", "amount": 1000}, "policy": {"priority": 1, "stackable": true}}
+  {
+   "id": "FREE",
+   "pattern": [
+    {
+     "slot": "t",
+     "select": {
+      "sku": {
+       "in": [
+        "a"
+       ]
+      }
+     },
+     "qty": 1,
+     "role": "target"
+    }
+   ],
+   "benefit": {
+    "type": "percent_off",
+    "slot": "t",
+    "basis_points": 10000
+   },
+   "policy": {
+    "priority": 2,
+    "stackable": true
+   }
+  },
+  {
+   "id": "TEN",
+   "pattern": [],
+   "benefit": {
+    "type": "order_amount_off",
+    "amount": 1000
+   },
+   "policy": {
+    "priority": 1,
+    "stackable": true
+   }
+  }
  ],
- "cart": [["a", "x", 1000, 1], ["b", "x", 1000, 1], ["c", "x", 1000, 1]],
+ "cart": [
+  [
+   "a",
+   "x",
+   1000,
+   1
+  ],
+  [
+   "b",
+   "x",
+   1000,
+   1
+  ],
+  [
+   "c",
+   "x",
+   1000,
+   1
+  ]
+ ],
  "total": 1000,
  "applied": "FREE TEN",
- "discounts": [1000, 0, 0],
- "order_discounts": [0, 500, 500],
- "paid": [0, 500, 500],
- "refund": {"units": [[0, 0], [2, 0]], "amount": 500}
+ "discounts": [
+  1000,
+  0,
+  0
+ ],
+ "order_discounts": [
+  0,
+  500,
+  500
+ ],
+ "paid": [
+  0,
+  500,
+  500
+ ],
+ "refund": {
+  "units": [
+   [
+    0,
+    0
+   ],
+   [
+    2,
+    0
+   ]
+  ],
+  "amount": 500
+ },
+ "greedy_trap": false
 }

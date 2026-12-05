@@ -1,12 +1,50 @@
 {
- "why": "ALGORITHM §5: within a line the order share goes over its units by largest remainder, the extra cent to the last unit; a refund of the first two units returns their stored paid amounts.",
+ "why": "ALGORITHM \u00a75: within a line the order share goes over its units by largest remainder, the extra cent to the last unit; a refund of the first two units returns their stored paid amounts.",
  "rules": [
-  {"id": "TEN", "pattern": [], "benefit": {"type": "order_amount_off", "amount": 1000}, "policy": {"priority": 1}}
+  {
+   "id": "TEN",
+   "pattern": [],
+   "benefit": {
+    "type": "order_amount_off",
+    "amount": 1000
+   },
+   "policy": {
+    "priority": 1
+   }
+  }
  ],
- "cart": [["a", "x", 1000, 3]],
+ "cart": [
+  [
+   "a",
+   "x",
+   1000,
+   3
+  ]
+ ],
  "total": 2000,
  "applied": "TEN",
- "order_discounts": [333, 333, 334],
- "paid": [667, 667, 666],
- "refund": {"units": [[0, 0], [0, 1]], "amount": 1334}
+ "order_discounts": [
+  333,
+  333,
+  334
+ ],
+ "paid": [
+  667,
+  667,
+  666
+ ],
+ "refund": {
+  "units": [
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    1
+   ]
+  ],
+  "amount": 1334
+ },
+ "greedy_trap": false
 }

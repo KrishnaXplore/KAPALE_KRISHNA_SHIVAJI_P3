@@ -1,0 +1,30 @@
+-- p3/internal/catalog FuzzDecode
+fuzz: elapsed: 1m1s, execs: 156519 (0/sec), new interesting: 4 (total: 248)
+PASS
+ok  	p3/internal/catalog	65.970s
+exit 0
+-- p3/internal/httpapi FuzzQuoteRequest
+fuzz: elapsed: 1m1s, execs: 167795 (0/sec), new interesting: 98 (total: 104)
+PASS
+ok  	p3/internal/httpapi	61.335s
+exit 0
+-- p3/internal/httpapi FuzzRefundRequest
+fuzz: elapsed: 1m1s, execs: 434861 (0/sec), new interesting: 89 (total: 143)
+PASS
+ok  	p3/internal/httpapi	61.327s
+exit 0
+-- p3/internal/httpapi FuzzControlDraft
+fuzz: elapsed: 1m1s, execs: 485880 (0/sec), new interesting: 106 (total: 110)
+PASS
+ok  	p3/internal/httpapi	61.378s
+exit 0
+-- p3/internal/httpapi FuzzGatewayHeaders
+fuzz: elapsed: 1m1s, execs: 878426 (0/sec), new interesting: 319 (total: 331)
+PASS
+ok  	p3/internal/httpapi	61.280s
+exit 0
+-- p3/internal/rules FuzzCompile
+fuzz: elapsed: 1m1s, execs: 2729015 (0/sec), new interesting: 0 (total: 221)
+PASS
+ok  	p3/internal/rules	61.436s
+exit 0

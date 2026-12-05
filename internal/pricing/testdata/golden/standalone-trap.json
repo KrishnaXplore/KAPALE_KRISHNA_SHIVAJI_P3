@@ -1,0 +1,88 @@
+{
+ "why": "Phase 8 \u00a71 greedy trap: standalone SA saves 450 immediately, blocking RA+OB (300+250=550).",
+ "rules": [
+  {
+   "id": "SA",
+   "pattern": [
+    {
+     "slot": "i",
+     "select": {
+      "category": {
+       "in": [
+        "a"
+       ]
+      }
+     },
+     "qty": 1,
+     "role": "target",
+     "pick": "any"
+    }
+   ],
+   "benefit": {
+    "type": "percent_off",
+    "slot": "i",
+    "basis_points": 4500
+   },
+   "policy": {
+    "priority": 10,
+    "standalone": true
+   }
+  },
+  {
+   "id": "RA",
+   "pattern": [
+    {
+     "slot": "i",
+     "select": {
+      "category": {
+       "in": [
+        "a"
+       ]
+      }
+     },
+     "qty": 1,
+     "role": "target",
+     "pick": "any"
+    }
+   ],
+   "benefit": {
+    "type": "percent_off",
+    "slot": "i",
+    "basis_points": 3000
+   },
+   "policy": {
+    "priority": 5
+   }
+  },
+  {
+   "id": "OB",
+   "benefit": {
+    "type": "order_amount_off",
+    "amount": 250
+   },
+   "policy": {
+    "priority": 1
+   }
+  }
+ ],
+ "cart": [
+  [
+   "a1",
+   "a",
+   1000,
+   1
+  ],
+  [
+   "b1",
+   "b",
+   500,
+   1
+  ]
+ ],
+ "total": 950,
+ "applied": "RA OB",
+ "rejected": {
+  "SA": "worse_total"
+ },
+ "greedy_trap": true
+}

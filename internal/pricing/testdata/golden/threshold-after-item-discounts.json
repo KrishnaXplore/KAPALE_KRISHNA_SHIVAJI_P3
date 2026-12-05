@@ -82,5 +82,6 @@
  "applied": "OFF5 SPEND95",
  "rejected": {
   "OFF10": "worse_total"
- }
+ },
+ "greedy_trap": false
 }

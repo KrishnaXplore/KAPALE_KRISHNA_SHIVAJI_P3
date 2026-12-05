@@ -63,6 +63,12 @@ type factsMap struct {
 	m  map[string]quotes.Facts
 }
 
+type unavailableFacts struct{}
+
+func (unavailableFacts) Facts(context.Context, string, time.Time) (quotes.Facts, bool, error) {
+	return quotes.Facts{}, false, errors.New("facts unavailable")
+}
+
 func (f *factsMap) Facts(_ context.Context, id string, _ time.Time) (quotes.Facts, bool, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -133,6 +139,16 @@ func TestCreateRetryAndIdempotency(t *testing.T) {
 	q2, err := e.svc.Create(ctx, stamp(a, "svc-a", "r1", generator.PricingAt.Add(time.Minute)), cart(1, "cust-1"))
 	if err != nil || !q2.Reused || q2.Row.QuoteID != q1.Row.QuoteID || q2.Row.TraceHash != q1.Row.TraceHash || !q2.Row.EvaluatedAt.Equal(q1.Row.EvaluatedAt) {
 		t.Fatalf("retry: %+v %v", q2, err)
+	}
+	// A provider outage must not prevent returning an already saved quote.
+	outage := *e.svc
+	outage.Facts = unavailableFacts{}
+	q2, err = outage.Create(ctx, stamp(a, "svc-a", "r1", generator.PricingAt), cart(1, "cust-1"))
+	if err != nil || !q2.Reused || q2.Row.QuoteID != q1.Row.QuoteID || q2.Row.TraceHash != q1.Row.TraceHash {
+		t.Fatalf("retry during facts outage: %+v %v", q2, err)
+	}
+	if _, err := outage.Create(ctx, stamp(a, "svc-a", "r1", generator.PricingAt), cart(2, "cust-1")); !errors.Is(err, quotes.ErrIdempotency) {
+		t.Fatalf("reused during facts outage: %v", err)
 	}
 	// Same request ID, different input.
 	if _, err := e.svc.Create(ctx, stamp(a, "svc-a", "r1", generator.PricingAt), cart(2, "cust-1")); !errors.Is(err, quotes.ErrIdempotency) {

@@ -1,0 +1,113 @@
+{
+ "why": "Phase 8 \u00a71: availability window, channel, and day_of_week eligibility.",
+ "rules": [
+  {
+   "id": "OTHER_CH",
+   "availability": {
+    "channels": [
+     "pos"
+    ]
+   },
+   "pattern": [
+    {
+     "slot": "i",
+     "select": {
+      "category": {
+       "in": [
+        "a"
+       ]
+      }
+     },
+     "qty": 1,
+     "role": "target",
+     "pick": "any"
+    }
+   ],
+   "benefit": {
+    "type": "percent_off",
+    "slot": "i",
+    "basis_points": 5000
+   },
+   "policy": {
+    "priority": 10
+   }
+  },
+  {
+   "id": "EXPIRED",
+   "availability": {
+    "to": "2027-04-01T00:00:00Z"
+   },
+   "pattern": [
+    {
+     "slot": "i",
+     "select": {
+      "category": {
+       "in": [
+        "a"
+       ]
+      }
+     },
+     "qty": 1,
+     "role": "target",
+     "pick": "any"
+    }
+   ],
+   "benefit": {
+    "type": "percent_off",
+    "slot": "i",
+    "basis_points": 5000
+   },
+   "policy": {
+    "priority": 9
+   }
+  },
+  {
+   "id": "WED",
+   "eligibility": {
+    "day_of_week": {
+     "in": [
+      "wed"
+     ]
+    }
+   },
+   "pattern": [
+    {
+     "slot": "i",
+     "select": {
+      "category": {
+       "in": [
+        "a"
+       ]
+      }
+     },
+     "qty": 1,
+     "role": "target",
+     "pick": "any"
+    }
+   ],
+   "benefit": {
+    "type": "percent_off",
+    "slot": "i",
+    "basis_points": 1500
+   },
+   "policy": {
+    "priority": 1
+   }
+  }
+ ],
+ "cart": [
+  [
+   "a1",
+   "a",
+   1000,
+   1
+  ]
+ ],
+ "total": 850,
+ "applied": "WED",
+ "rejected": {
+  "OTHER_CH": "branch_or_channel",
+  "EXPIRED": "outside_window"
+ },
+ "greedy_trap": false
+}

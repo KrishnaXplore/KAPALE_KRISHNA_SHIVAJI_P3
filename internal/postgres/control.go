@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -110,47 +111,52 @@ type HistoricalOrder struct {
 	Quote      *QuoteRow
 }
 
-// RecentOrders returns up to limit orders redeemed at or after since,
-// newest first.
-func (db *DB) RecentOrders(ctx context.Context, since time.Time, limit int) ([]HistoricalOrder, error) {
-	rows, err := db.Pool.Query(ctx, `SELECT order_id, total, redeemed_at, quote_id FROM orders WHERE redeemed_at >= $1 ORDER BY redeemed_at DESC, order_id LIMIT $2`, since, limit)
+// VisitRecentOrders fixes the order membership at admission. Only one batch
+// of quote JSON is resident at a time. Each query releases its connection
+// before visit runs, so pricing can load a historical catalog on the same pool.
+func (db *DB) VisitRecentOrders(ctx context.Context, since time.Time, limit, batchSize int, visit func([]HistoricalOrder) error) error {
+	if batchSize < 1 {
+		return errors.New("simulation batch size must be positive")
+	}
+	rows, err := db.Pool.Query(ctx, `SELECT order_id FROM orders WHERE redeemed_at >= $1
+		ORDER BY redeemed_at DESC, order_id LIMIT $2`, since, limit)
 	if err != nil {
-		return nil, wrap("recent orders", err)
+		return wrap("recent orders", err)
 	}
-	var out []HistoricalOrder
-	var ids []string
-	for rows.Next() {
-		var o HistoricalOrder
-		var qid string
-		if err := rows.Scan(&o.OrderID, &o.Total, &o.RedeemedAt, &qid); err != nil {
-			return nil, err
-		}
-		out = append(out, o)
-		ids = append(ids, qid)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, wrap("recent orders", err)
-	}
-	byID := map[string]*QuoteRow{}
-	qrows, err := db.Pool.Query(ctx, `SELECT `+quoteCols+` FROM quotes WHERE quote_id = ANY($1)`, ids)
+	ids, err := pgx.CollectRows(rows, pgx.RowTo[string])
 	if err != nil {
-		return nil, wrap("order quotes", err)
+		return wrap("recent order IDs", err)
 	}
-	defer qrows.Close()
-	for qrows.Next() {
-		q, err := scanQuote(qrows)
+	for batch := range slices.Chunk(ids, batchSize) {
+		rows, err := db.Pool.Query(ctx, `
+			SELECT o.order_id, o.total, o.redeemed_at, q.quote_id, q.catalog_version,
+			       q.branch, q.channel, coalesce(q.customer_id, ''), q.lines, q.facts
+			FROM unnest($1::text[]) WITH ORDINALITY AS b(id, pos)
+			JOIN orders o ON o.order_id = b.id JOIN quotes q ON q.quote_id = o.quote_id
+			ORDER BY b.pos`, batch)
 		if err != nil {
-			return nil, err
+			return wrap("recent order batch", err)
 		}
-		byID[q.QuoteID] = q
+		orders, err := pgx.CollectRows(rows, scanHistoricalOrder)
+		if err != nil {
+			return wrap("recent order batch", err)
+		}
+		if len(orders) != len(batch) {
+			return errors.New("simulation order disappeared during read")
+		}
+		if err := visit(orders); err != nil {
+			return err
+		}
 	}
-	if err := qrows.Err(); err != nil {
-		return nil, wrap("order quotes", err)
-	}
-	for i := range out {
-		out[i].Quote = byID[ids[i]]
-	}
-	return out, nil
+	return nil
+}
+
+func scanHistoricalOrder(row pgx.CollectableRow) (HistoricalOrder, error) {
+	o := HistoricalOrder{Quote: &QuoteRow{}}
+	q := o.Quote
+	err := row.Scan(&o.OrderID, &o.Total, &o.RedeemedAt, &q.QuoteID, &q.CatalogVersion,
+		&q.Branch, &q.Channel, &q.CustomerID, &q.Lines, &q.Facts)
+	return o, err
 }
 
 // Credential is a service credential.

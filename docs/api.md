@@ -89,6 +89,6 @@ The body is the operation's stored response: a retry with the same key returns t
 
 ## Operations
 
-`GET /healthz` (process alive), `GET /readyz` (replica: active version loaded, facts cache ready, database answers; gateway: active pointer loaded and a replica ready). `GET /metrics` (Prometheus) and `/debug/pprof/*` on the admin port arrive in Phase 7.
+`GET /healthz` (process alive), `GET /readyz` (replica: active version loaded, facts cache ready, database answers, not draining; gateway: active pointer loaded and a replica ready). `GET /metrics` (Prometheus) and `/debug/pprof/*` are served on the **admin port** only (`P3_ADMIN_ADDR`, default `:9090`, never published by Compose to the host except for the demo's Prometheus).
 
 Replica-only: `POST /internal/prepare` `{"rule_version", "catalog_version"}` → `{"rule_checksum", "catalog_checksum"}` (principal `system:gateway`; never routed publicly).

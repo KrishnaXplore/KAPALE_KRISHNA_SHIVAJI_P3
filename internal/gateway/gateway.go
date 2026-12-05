@@ -20,6 +20,7 @@ import (
 
 	"p3/internal/control"
 	"p3/internal/httpapi"
+	"p3/internal/observability"
 	"p3/internal/postgres"
 	"p3/internal/pricing"
 )
@@ -43,6 +44,8 @@ type Gateway struct {
 	// Transport is the keep-alive pool to the replicas (default: one sized
 	// for the expected concurrency).
 	Transport http.RoundTripper
+	Obs       *observability.Registry
+	Draining  *atomic.Bool
 
 	client  *http.Client
 	limiter RateLimiter
@@ -220,7 +223,7 @@ func (g *Gateway) Handler() http.Handler {
 		httpapi.WriteRaw(w, http.StatusOK, []byte(`{"status":"ok"}`))
 	})
 	mux.HandleFunc("GET /readyz", func(w http.ResponseWriter, r *http.Request) {
-		if g.Active() == nil || !slices.Contains(g.ReadyReplicas(), true) {
+		if (g.Draining != nil && g.Draining.Load()) || g.Active() == nil || !slices.Contains(g.ReadyReplicas(), true) {
 			httpapi.WriteError(w, r, httpapi.ErrNotReady)
 			return
 		}
@@ -236,7 +239,46 @@ func (g *Gateway) Handler() http.Handler {
 	return mux
 }
 
+type statusRecorder struct {
+	http.ResponseWriter
+	status   int
+	code     string
+	unmapped bool
+}
+
+func (sr *statusRecorder) WriteHeader(code int) {
+	sr.status = code
+	sr.ResponseWriter.WriteHeader(code)
+}
+
+func (sr *statusRecorder) SetErrorCode(code string, unmapped bool) {
+	sr.code = code
+	sr.unmapped = unmapped
+}
+
 func (g *Gateway) serve(w http.ResponseWriter, r *http.Request, pol policy) {
+	active := g.Obs.Active()
+	var start time.Time
+	if active {
+		start = time.Now()
+		rec := statusRecorder{ResponseWriter: w, status: http.StatusOK}
+		w = &rec
+		defer func() {
+			g.Obs.StageEndToEnd.Observe(time.Since(start))
+			code := rec.code
+			if code == "" {
+				if rec.status >= 400 {
+					code = strconv.Itoa(rec.status)
+				} else {
+					code = "ok"
+				}
+			}
+			g.Obs.HTTPResponses.Inc(pol.pattern, strconv.Itoa(rec.status), code)
+			if rec.unmapped {
+				g.Obs.UnmappedErrors.Add(1)
+			}
+		}()
+	}
 	p, err := g.authenticate(r)
 	if err != nil {
 		httpapi.WriteError(w, r, err)
@@ -247,6 +289,16 @@ func (g *Gateway) serve(w http.ResponseWriter, r *http.Request, pol policy) {
 		lim = g.Limits.User
 	}
 	if ok, wait := g.limiter.Allow(p.ID, lim, g.Now()); !ok {
+		if active {
+			class := "service"
+			if strings.HasPrefix(p.ID, "user:") {
+				class = "user"
+			}
+			g.Obs.RateLimited.Inc(class)
+			if sr, ok := w.(*statusRecorder); ok {
+				sr.code = "rate_limited"
+			}
+		}
 		w.Header().Set("Retry-After", strconv.Itoa(max(1, int((wait+time.Second-1)/time.Second))))
 		httpapi.WriteJSON(w, http.StatusTooManyRequests, map[string]any{"error": map[string]string{"code": "rate_limited", "message": "rate limit exceeded"}})
 		return
@@ -273,6 +325,9 @@ func (g *Gateway) serve(w http.ResponseWriter, r *http.Request, pol policy) {
 		return
 	}
 	if pol.local != nil {
+		if active {
+			g.Obs.StageGatewayAdmit.Observe(time.Since(start))
+		}
 		pol.local(w, r, p, body)
 		return
 	}
@@ -282,6 +337,11 @@ func (g *Gateway) serve(w http.ResponseWriter, r *http.Request, pol policy) {
 			hdr.Set(k, v)
 		}
 	}
+	tp := r.Header.Get(observability.TraceparentHeader)
+	if tp == "" {
+		tp = observability.NewTraceparent()
+	}
+	hdr.Set(observability.TraceparentHeader, tp)
 	if pol.stamp {
 		if err := g.stampQuote(hdr, p, r.Header.Get(httpapi.HeaderIdempotency)); err != nil {
 			httpapi.WriteError(w, r, err)
@@ -289,6 +349,9 @@ func (g *Gateway) serve(w http.ResponseWriter, r *http.Request, pol policy) {
 		}
 	}
 	httpapi.SetPrincipal(hdr, p)
+	if active {
+		g.Obs.StageGatewayAdmit.Observe(time.Since(start))
+	}
 	g.forward(w, r, pol.retry, r.Method, r.URL.EscapedPath(), r.URL.RawQuery, hdr, body)
 }
 

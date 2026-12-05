@@ -121,6 +121,17 @@ func (s *Service) Create(ctx context.Context, st Stamp, req Request) (*Quote, er
 	start := time.Now()
 	d, err := s.Draft(ctx, st, req, func(month time.Time) (Inputs, error) { return s.admissionInputs(ctx, req.CustomerID, month) })
 	if err != nil {
+		// A completed request can still be served if its pricing inputs are
+		// currently unavailable. Keep the normal path to a single write.
+		if ctx.Err() == nil && !errors.Is(err, ErrBadStamp) && !errors.Is(err, ErrUnsupported) {
+			stored, lookupErr := s.DB.QuoteByRequest(ctx, st.CallerScope, st.RequestID, fingerprint(req))
+			if lookupErr == nil {
+				return &Quote{Row: stored, Reused: true, Timing: Timing{Pricing: time.Since(start)}}, nil
+			}
+			if errors.Is(lookupErr, postgres.ErrFingerprint) {
+				return nil, fmt.Errorf("%w: %v", ErrIdempotency, lookupErr)
+			}
+		}
 		return nil, err
 	}
 	tm := Timing{Pricing: time.Since(start)}

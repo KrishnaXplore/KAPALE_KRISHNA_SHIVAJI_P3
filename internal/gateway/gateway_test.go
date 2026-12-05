@@ -10,11 +10,13 @@ import (
 	"net/http"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
 	"p3/internal/gateway"
 	"p3/internal/httpapi"
+	"p3/internal/observability"
 	"p3/internal/postgres"
 )
 
@@ -577,4 +579,39 @@ func TestRoutesMatchGateway(t *testing.T) {
 		}
 	}
 	_ = fmt.Sprint
+}
+
+func TestGatewayObservabilityAndDraining(t *testing.T) {
+	e := newEnv(t, envOpts{})
+	reg := observability.NewRegistry(true)
+	var draining atomic.Bool
+	e.gw.Obs = reg
+	e.gw.Draining = &draining
+
+	if r := e.do(call{method: "GET", path: "/readyz"}); r.status != 200 {
+		t.Fatalf("readyz before drain: %d %s", r.status, r.body)
+	}
+	draining.Store(true)
+	if r := e.do(call{method: "GET", path: "/readyz"}); r.status != 503 || r.code() != "not_ready" {
+		t.Fatalf("readyz while draining: %d %s", r.status, r.body)
+	}
+	draining.Store(false)
+
+	till := e.till("till-b1", "B1")
+	if r := e.do(call{method: "POST", path: "/quotes", token: till, body: cart("B1", "burger:1")}); r.status != 201 {
+		t.Fatalf("quote: %d %s", r.status, r.body)
+	}
+
+	var buf bytes.Buffer
+	reg.WritePrometheus(&buf)
+	out := buf.String()
+	for _, want := range []string{
+		"p3_stage_gateway_admit_seconds_count 1",
+		"p3_stage_end_to_end_seconds_count 1",
+		`p3_http_responses_total{route="POST /quotes",status="201",code="ok"} 1`,
+	} {
+		if !strings.Contains(out, want) {
+			t.Fatalf("missing %q in metrics:\n%s", want, out)
+		}
+	}
 }

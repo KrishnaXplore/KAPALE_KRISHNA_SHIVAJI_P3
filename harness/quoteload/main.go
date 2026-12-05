@@ -133,10 +133,10 @@ func fail(err error) {
 	os.Exit(1)
 }
 
-type staticFacts struct{}
+type staticFacts int64
 
-func (staticFacts) Facts(context.Context, string, time.Time) (quotes.Facts, bool, error) {
-	return quotes.Facts{Facts: &rules.CustomerFacts{VisitsThisMonth: 2}, Revision: 1}, true, nil
+func (visits staticFacts) Facts(context.Context, string, time.Time) (quotes.Facts, bool, error) {
+	return quotes.Facts{Facts: &rules.CustomerFacts{VisitsThisMonth: int64(visits)}, Revision: 1}, true, nil
 }
 
 type harness struct {
@@ -158,11 +158,13 @@ type harness struct {
 // seedOrders redeems n quotes (one customer each, so the per-customer gate
 // never serializes them) to give simulations a 10,000-order history.
 func (h *harness) seedOrders(ctx context.Context, n int) error {
-	co := &checkout.Service{DB: h.db, Quotes: h.svc}
+	seedQuotes := *h.svc
+	seedQuotes.Facts = staticFacts(0) // every seed customer starts without prior visits
+	co := &checkout.Service{DB: h.db, Quotes: &seedQuotes}
 	p := checkout.Principal{ID: "load", Scope: "load"}
 	start := time.Now()
 	var next atomic.Int64
-	var firstErr atomic.Value
+	var firstErr atomic.Pointer[error]
 	var wg sync.WaitGroup
 	for w := 0; w < 12; w++ {
 		wg.Add(1)
@@ -173,39 +175,59 @@ func (h *harness) seedOrders(ctx context.Context, n int) error {
 				if i >= n || firstErr.Load() != nil {
 					return
 				}
-				req := h.carts[i%len(h.carts)]
-				req.CustomerID = fmt.Sprintf("seed-%s-%d", h.runID, i)
-				a := h.store.Active()
-				st := quotes.Stamp{CallerScope: "load", RequestID: fmt.Sprintf("%s-seed-%d", h.runID, i),
-					RuleVersion: a.RuleVersion, CatalogVersion: a.CatalogVersion, SemanticsVersion: pricing.SemanticsV1,
-					SearchVersion: pricing.DefaultSearchVersion, EvaluatedAt: time.Now(), WorkBudget: pricing.DefaultWorkBudget}
-				q, err := h.svc.Create(ctx, st, req)
-				if errors.Is(err, pricing.ErrSearchBudget) {
-					continue
-				}
-				if err == nil {
-					_, err = co.Redeem(ctx, p, fmt.Sprintf("%s-seed-%d", h.runID, i), checkout.RedeemRequest{QuoteID: q.Row.QuoteID, CustomerID: req.CustomerID})
-				}
-				if err != nil {
-					firstErr.Store(err)
+				if err := h.seedOrder(ctx, &seedQuotes, co, p, i); err != nil {
+					firstErr.CompareAndSwap(nil, &err)
+					return
 				}
 			}
 		}()
 	}
 	wg.Wait()
-	if err, _ := firstErr.Load().(error); err != nil {
-		return fmt.Errorf("seeding orders: %w", err)
+	if err := firstErr.Load(); err != nil {
+		return fmt.Errorf("seeding orders: %w", *err)
 	}
-	var orders int
-	h.db.Pool.QueryRow(ctx, `SELECT count(*) FROM orders`).Scan(&orders) //nolint:errcheck
-	fmt.Printf("seeded orders in %v (%d orders in the database)\n", time.Since(start).Round(time.Millisecond), orders)
+	fmt.Printf("seeded %d orders in %v\n", n, time.Since(start).Round(time.Millisecond))
 	return nil
+}
+
+func (h *harness) seedOrder(ctx context.Context, qs *quotes.Service, co *checkout.Service, p checkout.Principal, i int) error {
+	a := h.store.Active()
+	key := fmt.Sprintf("%s-seed-%d", h.runID, i)
+	for offset := range h.carts {
+		req := h.carts[(i+offset)%len(h.carts)]
+		req.CustomerID = "seed-" + key
+		st := quotes.Stamp{CallerScope: p.Scope, RequestID: key,
+			RuleVersion: a.RuleVersion, CatalogVersion: a.CatalogVersion, SemanticsVersion: pricing.SemanticsV1,
+			SearchVersion: pricing.DefaultSearchVersion, EvaluatedAt: time.Now(), WorkBudget: pricing.DefaultWorkBudget}
+		q, err := qs.Create(ctx, st, req)
+		if errors.Is(err, pricing.ErrSearchBudget) {
+			continue
+		}
+		if err != nil {
+			return err
+		}
+		result, err := co.Redeem(ctx, p, key, checkout.RedeemRequest{QuoteID: q.Row.QuoteID, CustomerID: req.CustomerID})
+		if err != nil {
+			return err
+		}
+		if result.Response.Status != 200 || result.Response.Order == nil {
+			return fmt.Errorf("seed %d redeem returned %d %s (%s)", i, result.Response.Status, result.Response.Code, result.Response.Reason)
+		}
+		return nil
+	}
+	return fmt.Errorf("no seed cart priced within budget for order %d", i)
 }
 
 // simulate runs draft simulations of the active rules back to back until
 // stop, on the control service's bounded pool.
 func (h *harness) simulate(ctx context.Context, stop <-chan struct{}) error {
 	sim := &control.Service{DB: h.db, Quotes: h.svc}
+	for _, spec := range []generator.PricingSpec{generator.PricingRepresentative, generator.PricingAdversarial} {
+		for seed := uint64(1); seed <= 200; seed++ {
+			in := generator.PricingInput(spec, seed)
+			sim.Corpus = append(sim.Corpus, quotes.SimCart{Lines: in.Lines, Branch: in.Branch, Channel: in.Channel, At: in.At, Location: in.Location})
+		}
+	}
 	doc := []byte(`{"schema_version":1,"rules":[` + strings.Join(h.rules, ",") + `]}`)
 	d, err := sim.SaveDraft(ctx, "", "rules", doc, "quoteload")
 	if err != nil {
@@ -221,6 +243,9 @@ func (h *harness) simulate(ctx context.Context, stop <-chan struct{}) error {
 		if err != nil {
 			return err
 		}
+		if res.Orders != h.simulating {
+			return fmt.Errorf("simulation ran on %d historical orders, want %d", res.Orders, h.simulating)
+		}
 		h.sims.Add(1)
 		h.simCarts.Store(int64(res.Carts))
 	}
@@ -229,7 +254,7 @@ func (h *harness) simulate(ctx context.Context, stop <-chan struct{}) error {
 func newHarness(db *postgres.DB) *harness {
 	spec := generator.PricingRepresentative
 	h := &harness{db: db, pub: &control.Publisher{DB: db}, store: quotes.NewStore(db, 0), runID: fmt.Sprint(time.Now().UnixNano())}
-	h.svc = &quotes.Service{DB: db, Store: h.store, Facts: staticFacts{}, Revocations: quotes.DBRevocations{DB: db}}
+	h.svc = &quotes.Service{DB: db, Store: h.store, Facts: staticFacts(2), Revocations: quotes.DBRevocations{DB: db}}
 	for seed := uint64(0); seed < 200; seed++ {
 		in := generator.PricingInput(spec, seed)
 		req := quotes.Request{Branch: in.Branch, Channel: in.Channel, CustomerID: "cust"}
@@ -290,6 +315,7 @@ func (h *harness) run(ctx context.Context, name string, rate int, d time.Duratio
 		publishes int
 	)
 	stop := make(chan struct{})
+	simsBefore := h.sims.Load()
 	if h.simulating > 0 {
 		wg.Add(1)
 		go func() {
@@ -365,6 +391,9 @@ func (h *harness) run(ctx context.Context, name string, rate int, d time.Duratio
 	elapsed := time.Since(start)
 	close(stop)
 	wg.Wait()
+	if h.simulating > 0 && h.sims.Load() == simsBefore {
+		errs["no simulation completed during the run"]++
+	}
 
 	res := result{name: name}
 	budget := 0

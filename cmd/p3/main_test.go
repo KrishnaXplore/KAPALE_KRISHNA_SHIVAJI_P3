@@ -3,6 +3,8 @@ package main
 import (
 	"context"
 	"io"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
@@ -97,5 +99,40 @@ func TestTokenTool(t *testing.T) {
 	}
 	if _, err := v.Verify(context.Background(), cust); err == nil {
 		t.Fatal("a customer token passed as SSO")
+	}
+}
+
+func TestHealthcheck(t *testing.T) {
+	status := http.StatusOK
+	c := &http.Client{Transport: roundTripFunc(func(*http.Request) (*http.Response, error) {
+		rec := httptest.NewRecorder()
+		rec.WriteHeader(status)
+		return rec.Result(), nil
+	})}
+	if err := healthcheckWithClient(c, "http://localhost/healthz"); err != nil {
+		t.Fatalf("200 healthcheck failed: %v", err)
+	}
+	status = http.StatusServiceUnavailable
+	if err := healthcheckWithClient(c, "http://localhost/healthz"); err == nil {
+		t.Fatal("503 healthcheck succeeded")
+	}
+	if err := healthcheck(nil); err == nil {
+		t.Fatal("empty args healthcheck succeeded")
+	}
+}
+
+type roundTripFunc func(*http.Request) (*http.Response, error)
+
+func (f roundTripFunc) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
+
+func TestParseRateLimit(t *testing.T) {
+	t.Setenv("P3_TEST_RATE", "150/300")
+	lim, err := parseRateLimit("P3_TEST_RATE", "200/400")
+	if err != nil || lim.Rate != 150 || lim.Burst != 300 {
+		t.Fatalf("got %+v, %v", lim, err)
+	}
+	t.Setenv("P3_TEST_RATE", "bad")
+	if _, err := parseRateLimit("P3_TEST_RATE", "200/400"); err == nil {
+		t.Fatal("accepted invalid rate limit")
 	}
 }

@@ -7,10 +7,13 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"p3/internal/control"
 	"p3/internal/postgres"
 	"p3/internal/postgres/pgtest"
+	"p3/internal/quotes"
+	"p3/internal/rules"
 )
 
 var ctx = context.Background()
@@ -363,5 +366,37 @@ func TestValidationErrors(t *testing.T) {
 	}
 	if n := count(t, db, `SELECT count(*) FROM publish_requests`); n != 0 {
 		t.Fatalf("%d requests stored for invalid input", n)
+	}
+}
+
+// The producer can be cancelled while waiting for cart admission. A partial
+// simulation must release its worker slot and cannot satisfy the publish gate.
+func TestSimulationAdmissionCancellation(t *testing.T) {
+	db := pgtest.Open(t)
+	cart := quotes.SimCart{Branch: "B1", At: time.Now(), Location: time.UTC,
+		Lines: []rules.Line{{Qty: 1, Item: rules.Item{SKU: "a", Category: "food", UnitPrice: 500}}}}
+	svc := &control.Service{DB: db, SimWorkers: 2, SimCartsPerSecond: 20}
+	for range 8 {
+		svc.Corpus = append(svc.Corpus, cart)
+	}
+	draft, err := svc.SaveDraft(ctx, "", "rules", ruleDoc("A"), "editor")
+	if err != nil {
+		t.Fatal(err)
+	}
+	short, cancel := context.WithTimeout(ctx, 50*time.Millisecond)
+	defer cancel()
+	_, err = svc.Simulate(short, draft, time.Now().Add(-time.Hour), 100, "editor")
+	if !errors.Is(err, context.DeadlineExceeded) {
+		t.Fatalf("interrupted simulation returned %v", err)
+	}
+	if n := count(t, db, "SELECT count(*) FROM simulations"); n != 0 {
+		t.Fatalf("partial simulation stored %d results", n)
+	}
+	res, err := svc.Simulate(ctx, draft, time.Now().Add(-time.Hour), 100, "editor")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.Carts != 8 || res.Orders != 0 || res.RuleUsage["A"] != 8 || !res.Publishable {
+		t.Fatalf("completed simulation %+v", res)
 	}
 }

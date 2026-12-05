@@ -68,5 +68,6 @@
   ]
  ],
  "total": 600,
- "applied": "COLA-HALF DRINK-ORDER"
+ "applied": "COLA-HALF DRINK-ORDER",
+ "greedy_trap": false
 }

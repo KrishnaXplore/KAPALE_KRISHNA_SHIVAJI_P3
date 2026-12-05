@@ -1,0 +1,26 @@
+=== RUN   TestAPIOverheadP95
+    bench_test.go:170: 30_lines: p50 122.875µs p95 296.333µs p99 491.583µs (response 16282 bytes)
+    bench_test.go:170: 100_lines: p50 365.5µs p95 546.458µs p99 950.667µs (response 47236 bytes)
+--- PASS: TestAPIOverheadP95 (1.14s)
+=== RUN   TestStageP95
+    bench_test.go:256: 30_lines decode+validate: p50 24.958µs p95 36.792µs (budget 1ms)
+    bench_test.go:256: 30_lines encode: p50 96.25µs p95 133.75µs (budget 500µs)
+    bench_test.go:256: 100_lines decode+validate: p50 72.417µs p95 89.958µs (budget 1ms)
+    bench_test.go:256: 100_lines encode: p50 277.667µs p95 427.625µs (budget 500µs)
+--- PASS: TestStageP95 (1.05s)
+PASS
+ok  	p3/internal/httpapi	2.491s
+=== RUN   TestGatewayOverhead
+    measure_test.go:186: rate 200/s, 1m0s per path, representative 30-line carts, 2 replicas
+    measure_test.go:187: direct:  n 11880 p50 3.0515ms p95 8.342208ms p99 18.180709ms errors map[1503:120]
+    measure_test.go:188: gateway: n 11880 p50 3.151708ms p95 8.287792ms p99 18.98875ms errors map[1503:120]
+    measure_test.go:189: gateway overhead: p50 100.208µs, p95 -54.416µs (budget 1 ms)
+    measure_test.go:190: keep-alive: 0 new connections to replicas during the gateway run (pool 512), 15103 reused
+--- PASS: TestGatewayOverhead (126.55s)
+=== RUN   TestRateLimitIsolation
+    measure_test.go:256: quiet principal alone:      n 1000 p50 1.68925ms p95 3.945417ms errors map[]
+    measure_test.go:257: quiet principal with noisy: n 1000 p50 1.331708ms p95 2.577167ms errors map[]
+    measure_test.go:258: noisy principal: 2498 allowed, 686797 limited; 429 p50 45.417µs p95 112.458µs (budget 1 ms)
+--- PASS: TestRateLimitIsolation (21.74s)
+PASS
+ok  	p3/internal/gateway	148.623s

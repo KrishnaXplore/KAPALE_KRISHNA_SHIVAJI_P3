@@ -34,8 +34,8 @@
 # run. Benchmark packages run in parallel (scripts/bench.sh); a regression
 # seen under that contention is rerun alone before it can fail the run. The
 # load test, the checkout latency and the API measurement steps stay
-# sequential. Fuzz targets run FUZZ_JOBS at a time (default 3): fuzzing
-# checks correctness only, so contention between targets is harmless.
+# sequential. The race tests (two shells) and fuzzing (one shell) run at the
+# same time: they check correctness only, so contention is harmless.
 # SAVE_CORPUS=1 copies the fuzzer's new interesting inputs into
 # testdata/fuzz/<Target>, so plain `go test` replays them from then on.
 
@@ -103,14 +103,61 @@ step "format, vet, schema"
   unformatted=$(gofmt -l cmd internal harness 2>/dev/null || true)
   if [ -n "$unformatted" ]; then echo "gofmt: needs formatting:"; echo "$unformatted"; exit 1; fi
   echo "gofmt: ok"
-  go vet ./... && echo "go vet: ok"
+  go vet ./...
+  echo "go vet: ok"
   python3 docs/schema/check.py | tail -1
 } 2>&1 | tee "$out/checks.txt"
 
-step "tests (race)"
-go test -race -count=1 -timeout "$TEST_TIMEOUT" -v ./... > "$out/test.txt" 2>&1 || { tail -40 "$out/test.txt"; exit 1; }
+step "tests (race) and fuzz ($FUZZTIME per target): 3 shells at once"
+# Correctness only, so contention is harmless: shell 1 runs the race tests
+# of the heavy sweeps (harness, pricing), shell 2 the race tests of every
+# other package, shell 3 the fuzz targets one after another. The timing
+# steps below run alone afterwards.
+par=$(mktemp -d)
+all_pkgs=$(go list ./...)
+heavy=$(echo "$all_pkgs" | grep -E '/harness/|/internal/pricing$' || true)
+rest=$(echo "$all_pkgs" | grep -vE '/harness/|/internal/pricing$' || true)
+ncpu=$(getconf _NPROCESSORS_ONLN)
+fuzz_par=$(( ncpu / 3 > 0 ? ncpu / 3 : 1 ))
+for pkg in $all_pkgs; do
+  for target in $(go test -list '^Fuzz' "$pkg" 2>/dev/null | grep '^Fuzz' || true); do
+    echo "$pkg $target"
+  done
+done > "$par/targets"
+# shellcheck disable=SC2086
+( rc=0; go test -race -count=1 -timeout "$TEST_TIMEOUT" -v $heavy > "$par/test-heavy.txt" 2>&1 || rc=$?; echo "$rc" > "$par/heavy.rc" ) &
+# shellcheck disable=SC2086
+( rc=0; go test -race -count=1 -timeout "$TEST_TIMEOUT" -v $rest > "$par/test-rest.txt" 2>&1 || rc=$?; echo "$rc" > "$par/rest.rc" ) &
+(
+  while read -r pkg target; do
+    rc=0
+    go test "$pkg" -run '^$' -fuzz "^$target\$" -fuzztime "$FUZZTIME" -parallel "$fuzz_par" > "$par/$target.log" 2>&1 || rc=$?
+    echo "exit $rc" >> "$par/$target.log"
+  done < "$par/targets"
+) &
+wait
+cat "$par/test-heavy.txt" "$par/test-rest.txt" > "$out/test.txt"
 grep -E '^(ok|FAIL|---)|no test files' "$out/test.txt" | grep -v -- '--- PASS' | tail -20 || true
 printf 'top-level tests passed: %s\n' "$(grep -c -- '^--- PASS' "$out/test.txt")"
+: > "$out/fuzz.txt"
+fuzz_failed=0
+while read -r pkg target; do
+  echo "-- $pkg $target" | tee -a "$out/fuzz.txt"
+  tail -4 "$par/$target.log" | tee -a "$out/fuzz.txt"
+  if ! grep -q '^exit 0$' "$par/$target.log"; then fuzz_failed=1; fi
+  if [ "${SAVE_CORPUS:-0}" = 1 ]; then
+    src="$(go env GOCACHE)/fuzz/$pkg/$target"
+    dst="$(go list -f '{{.Dir}}' "$pkg")/testdata/fuzz/$target"
+    if [ -d "$src" ]; then mkdir -p "$dst" && cp -n "$src"/* "$dst"/ 2>/dev/null || true; fi
+    echo "corpus saved: $(ls "$dst" | wc -l | xargs) inputs in ${dst#$root/}" | tee -a "$out/fuzz.txt"
+  fi
+done < "$par/targets"
+heavy_rc=$(cat "$par/heavy.rc"); rest_rc=$(cat "$par/rest.rc")
+rm -rf "$par"
+if [ "$heavy_rc" != 0 ] || [ "$rest_rc" != 0 ]; then
+  grep -E -- '--- FAIL|^FAIL|panic:|DATA RACE' "$out/test.txt" | head -40; echo "FAIL: tests"; exit 1
+fi
+[ "$fuzz_failed" = 0 ] || { echo "FAIL: fuzzing"; exit 1; }
 
 step "checkout latency and concurrency (no race detector)"
 go test -count=1 -timeout "$TEST_TIMEOUT" -v -run 'TestUncontendedLatency|TestRace|TestCacheUnderLoad' ./internal/checkout > "$out/checkout.txt" 2>&1 \
@@ -119,7 +166,7 @@ grep -E '_test.go|^(ok|FAIL|---)' "$out/checkout.txt"
 
 step "API and gateway measurements (no race detector)"
 {
-  go test -count=1 -timeout "$TEST_TIMEOUT" -v -run 'TestAPIOverheadP95|TestStageP95' ./internal/httpapi
+  go test -count=1 -timeout "$TEST_TIMEOUT" -v -run 'TestAPIOverheadP95|TestStageP95' ./internal/httpapi &&
   P3_MEASURE=1 P3_MEASURE_DURATION="$LOAD_DURATION" go test -count=1 -timeout "$TEST_TIMEOUT" -v \
     -run 'TestGatewayOverhead|TestRateLimitIsolation' ./internal/gateway
 } > "$out/api.txt" 2>&1 || { tail -40 "$out/api.txt"; exit 1; }
@@ -130,37 +177,8 @@ docker exec "$pg_name" psql -q -U p3 -c 'CREATE DATABASE quoteload'
 go run ./harness/quoteload -database-url "postgres://p3:p3@127.0.0.1:$pg_port/quoteload?sslmode=disable" \
   -rate "$LOAD_RATE" -duration "$LOAD_DURATION" -modes steady,with-publishes,with-simulations | tee "$out/quoteload.txt"
 
-FUZZ_JOBS=${FUZZ_JOBS:-3}
-step "fuzz ($FUZZTIME per target, $FUZZ_JOBS at a time)"
-: > "$out/fuzz.txt"
-fuzzdir=$(mktemp -d)
-for pkg in $(go list ./...); do
-  for target in $(go test -list '^Fuzz' "$pkg" 2>/dev/null | grep '^Fuzz' || true); do
-    echo "$pkg $target"
-  done
-done > "$fuzzdir/targets"
-ncpu=$(getconf _NPROCESSORS_ONLN)
-per=$(( ncpu / FUZZ_JOBS > 0 ? ncpu / FUZZ_JOBS : 1 ))
-# shellcheck disable=SC2016
-xargs -P "$FUZZ_JOBS" -L 1 sh -c 'go test "$1" -run "^\$" -fuzz "^$2\$" -fuzztime "'"$FUZZTIME"'" -parallel "'"$per"'" > "'"$fuzzdir"'/$2.log" 2>&1; echo "exit $?" >> "'"$fuzzdir"'/$2.log"' _ \
-  < "$fuzzdir/targets" || true
-fuzz_failed=0
-while read -r pkg target; do
-  echo "-- $pkg $target" | tee -a "$out/fuzz.txt"
-  tail -4 "$fuzzdir/$target.log" | tee -a "$out/fuzz.txt"
-  if ! grep -q '^exit 0$' "$fuzzdir/$target.log"; then fuzz_failed=1; fi
-  if [ "${SAVE_CORPUS:-0}" = 1 ]; then
-    src="$(go env GOCACHE)/fuzz/$pkg/$target"
-    dst="$(go list -f '{{.Dir}}' "$pkg")/testdata/fuzz/$target"
-    if [ -d "$src" ]; then mkdir -p "$dst" && cp -n "$src"/* "$dst"/ 2>/dev/null || true; fi
-    echo "corpus saved: $(ls "$dst" | wc -l | xargs) inputs in ${dst#$root/}" | tee -a "$out/fuzz.txt"
-  fi
-done < "$fuzzdir/targets"
-rm -rf "$fuzzdir"
-[ "$fuzz_failed" = 0 ] || { echo "FAIL: fuzzing"; exit 1; }
-
 step "benchmarks (count $COUNT, benchtime $BENCHTIME; parallel, regressions confirmed sequentially)"
-# scripts/bench.sh: all packages at once, then a quiet sequential rerun of
+# scripts/bench.sh: up to three packages at once, then a quiet sequential rerun of
 # any package with a flagged regression; only a confirmed one fails.
 if [ "$base" != "$out" ]; then
   COUNT=$COUNT BENCHTIME=$BENCHTIME MAX_REGRESSION=$MAX_REGRESSION scripts/bench.sh "$out" "$base"

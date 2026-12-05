@@ -40,5 +40,6 @@
   ]
  ],
  "total": 280,
- "applied": "TEN\u00d72"
+ "applied": "TEN\u00d72",
+ "greedy_trap": false
 }

@@ -1,0 +1,74 @@
+{
+ "why": "Phase 8 \u00a71: a revoked rule is rejected with reason revoked while non-revoked rules apply.",
+ "revoked": [
+  "BIG"
+ ],
+ "rules": [
+  {
+   "id": "BIG",
+   "pattern": [
+    {
+     "slot": "i",
+     "select": {
+      "category": {
+       "in": [
+        "a"
+       ]
+      }
+     },
+     "qty": 1,
+     "role": "target",
+     "pick": "any"
+    }
+   ],
+   "benefit": {
+    "type": "percent_off",
+    "slot": "i",
+    "basis_points": 5000
+   },
+   "policy": {
+    "priority": 10
+   }
+  },
+  {
+   "id": "SMALL",
+   "pattern": [
+    {
+     "slot": "i",
+     "select": {
+      "category": {
+       "in": [
+        "a"
+       ]
+      }
+     },
+     "qty": 1,
+     "role": "target",
+     "pick": "any"
+    }
+   ],
+   "benefit": {
+    "type": "percent_off",
+    "slot": "i",
+    "basis_points": 1000
+   },
+   "policy": {
+    "priority": 1
+   }
+  }
+ ],
+ "cart": [
+  [
+   "a1",
+   "a",
+   1000,
+   1
+  ]
+ ],
+ "total": 900,
+ "applied": "SMALL",
+ "rejected": {
+  "BIG": "revoked"
+ },
+ "greedy_trap": false
+}

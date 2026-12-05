@@ -1,0 +1,79 @@
+{
+ "why": "Phase 8 \u00a71 greedy trap: G1 (400 off, repeat 1) locks exclusivity group promo, missing G2x2 (600 off).",
+ "rules": [
+  {
+   "id": "G1",
+   "pattern": [
+    {
+     "slot": "i",
+     "select": {
+      "category": {
+       "in": [
+        "a"
+       ]
+      }
+     },
+     "qty": 1,
+     "role": "target",
+     "pick": "any"
+    }
+   ],
+   "benefit": {
+    "type": "amount_off",
+    "slot": "i",
+    "amount": 400
+   },
+   "policy": {
+    "priority": 10,
+    "exclusivity_group": "promo",
+    "repeat": {
+     "max": 1
+    }
+   }
+  },
+  {
+   "id": "G2",
+   "pattern": [
+    {
+     "slot": "i",
+     "select": {
+      "category": {
+       "in": [
+        "a"
+       ]
+      }
+     },
+     "qty": 1,
+     "role": "target",
+     "pick": "any"
+    }
+   ],
+   "benefit": {
+    "type": "amount_off",
+    "slot": "i",
+    "amount": 300
+   },
+   "policy": {
+    "priority": 5,
+    "exclusivity_group": "promo",
+    "repeat": {
+     "max": 2
+    }
+   }
+  }
+ ],
+ "cart": [
+  [
+   "a1",
+   "a",
+   500,
+   2
+  ]
+ ],
+ "total": 400,
+ "applied": "G2\u00d72",
+ "rejected": {
+  "G1": "worse_total"
+ },
+ "greedy_trap": true
+}

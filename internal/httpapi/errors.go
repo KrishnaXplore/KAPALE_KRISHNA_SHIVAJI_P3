@@ -166,6 +166,12 @@ func WriteRaw(w http.ResponseWriter, status int, b []byte) { writeRaw(w, status,
 // WriteJSON encodes v with its status.
 func WriteJSON(w http.ResponseWriter, status int, v any) { writeJSON(w, status, v) }
 
+// errorCodeRecorder is implemented by response wrappers that track error codes
+// and unmapped errors for observability.
+type errorCodeRecorder interface {
+	SetErrorCode(code string, unmapped bool)
+}
+
 // writeError writes err as a typed error; a client that went away gets
 // nothing.
 func writeError(w http.ResponseWriter, r *http.Request, err error) {
@@ -175,6 +181,9 @@ func writeError(w http.ResponseWriter, r *http.Request, err error) {
 	e, ok := Map(err)
 	if !ok {
 		slog.Error("unmapped error", "path", r.URL.Path, "err", err)
+	}
+	if rec, has := w.(errorCodeRecorder); has {
+		rec.SetErrorCode(e.Code, !ok)
 	}
 	if e.Status == http.StatusTooManyRequests {
 		w.Header().Set("Retry-After", "1")

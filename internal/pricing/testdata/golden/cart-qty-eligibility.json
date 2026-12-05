@@ -58,5 +58,6 @@
  "applied": "",
  "rejected": {
   "TWO": "eligibility_false"
- }
+ },
+ "greedy_trap": false
 }

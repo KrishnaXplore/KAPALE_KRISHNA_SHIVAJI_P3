@@ -52,5 +52,6 @@
  "applied": "S30",
  "rejected": {
   "O20": "worse_total"
- }
+ },
+ "greedy_trap": false
 }

@@ -1,0 +1,76 @@
+{
+ "why": "Phase 8 \u00a71: item amount_off + order_amount_off allocation and per-unit refund.",
+ "rules": [
+  {
+   "id": "R1",
+   "pattern": [
+    {
+     "slot": "i",
+     "select": {
+      "category": {
+       "in": [
+        "a"
+       ]
+      }
+     },
+     "qty": 1,
+     "role": "target",
+     "pick": "any"
+    }
+   ],
+   "benefit": {
+    "type": "amount_off",
+    "slot": "i",
+    "amount": 100
+   },
+   "policy": {
+    "priority": 5,
+    "repeat": {
+     "max": 1
+    }
+   }
+  },
+  {
+   "id": "O1",
+   "benefit": {
+    "type": "order_amount_off",
+    "amount": 200
+   },
+   "policy": {
+    "priority": 1
+   }
+  }
+ ],
+ "cart": [
+  [
+   "a1",
+   "a",
+   300,
+   2
+  ]
+ ],
+ "total": 300,
+ "applied": "R1 O1",
+ "discounts": [
+  100,
+  0
+ ],
+ "order_discounts": [
+  80,
+  120
+ ],
+ "paid": [
+  120,
+  180
+ ],
+ "refund": {
+  "units": [
+   [
+    0,
+    0
+   ]
+  ],
+  "amount": 120
+ },
+ "greedy_trap": false
+}

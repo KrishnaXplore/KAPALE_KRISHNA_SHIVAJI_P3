@@ -73,5 +73,6 @@
     0
    ]
   ]
- }
+ },
+ "greedy_trap": false
 }

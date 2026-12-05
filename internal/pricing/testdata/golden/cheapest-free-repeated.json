@@ -94,5 +94,6 @@
     1
    ]
   ]
- }
+ },
+ "greedy_trap": false
 }

@@ -1,0 +1,128 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: p3
+          POSTGRES_PASSWORD: p3
+          POSTGRES_DB: p3
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U p3 -d p3"
+          --health-interval=2s
+          --health-timeout=3s
+          --health-retries=15
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.23"
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install schema check dependency
+        run: python3 -m pip install --quiet jsonschema
+
+      - name: Check gofmt
+        run: |
+          unformatted=$(gofmt -l .)
+          if [ -n "$unformatted" ]; then
+            echo "Unformatted files:"
+            echo "$unformatted"
+            exit 1
+          fi
+
+      - name: Run go vet
+        run: go vet ./...
+
+      - name: Build all packages
+        run: go build ./...
+
+      - name: Validate JSON schemas
+        run: python3 docs/schema/check.py
+
+      - name: Run tests with race detector
+        env:
+          P3_TEST_DATABASE_URL: postgres://p3:p3@127.0.0.1:5432/p3?sslmode=disable
+          P3_REQUIRE_DB: "1"
+        run: go test -race ./...
+
+      - name: Fuzz smoke (10s per target)
+        run: |
+          for pkg in $(go list ./...); do
+            targets=$(go test -list '^Fuzz' "$pkg" 2>/dev/null | grep '^Fuzz' || true)
+            for t in $targets; do
+              echo "Fuzzing $pkg :: $t (10s)"
+              go test -run '^$' -fuzz "^${t}$" -fuzztime=10s "$pkg"
+            done
+          done
+
+  docker-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.23"
+
+      - name: Build Docker image
+        run: docker build -t p3:ci .
+
+      - name: Verify non-root user and no secrets in image
+        run: |
+          user=$(docker inspect -f '{{.Config.User}}' p3:ci)
+          echo "Image user: $user"
+          test -n "$user" && test "$user" != "root" && test "$user" != "0"
+          ! docker history --no-trunc p3:ci | grep -iE 'P3_HMAC_KEY|POSTGRES_PASSWORD|BEGIN .* PRIVATE KEY'
+
+      - name: Compose smoke
+        run: |
+          ./scripts/dev-secrets.sh
+          docker compose up -d --build
+          trap 'docker compose down -v' EXIT
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8080/readyz >/dev/null 2>&1; then
+              break
+            fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:8080/healthz
+          curl -fsS http://127.0.0.1:8080/readyz
+
+  bench:
+    runs-on: ubuntu-latest
+    # Hosted runners are noisy, so CI reports benchmark regressions as a warning only.
+    # scripts/verify.sh on the reference machine remains the hard regression gate.
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.23"
+
+      - name: Install benchstat
+        run: go install golang.org/x/perf/cmd/benchstat@latest
+
+      - name: Run benchmarks (warning-only on hosted runners)
+        run: |
+          if [ -f docs/results/baseline/bench.txt ]; then
+            ./scripts/bench.sh /tmp/p3-ci-bench docs/results/baseline
+          else
+            ./scripts/bench.sh /tmp/p3-ci-bench
+          fi

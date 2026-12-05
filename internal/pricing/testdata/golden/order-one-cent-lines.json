@@ -1,13 +1,67 @@
 {
  "why": "Phase 3: two 1-cent lines and two stackable 1-cent order discounts. The first goes to the last line (tie), the second is allocated on remaining balances, so it lands on the first line; no balance goes negative.",
  "rules": [
-  {"id": "p1", "pattern": [], "benefit": {"type": "order_amount_off", "amount": 1}, "policy": {"priority": 2, "stackable": true}},
-  {"id": "p2", "pattern": [], "benefit": {"type": "order_amount_off", "amount": 1}, "policy": {"priority": 1, "stackable": true}}
+  {
+   "id": "p1",
+   "pattern": [],
+   "benefit": {
+    "type": "order_amount_off",
+    "amount": 1
+   },
+   "policy": {
+    "priority": 2,
+    "stackable": true
+   }
+  },
+  {
+   "id": "p2",
+   "pattern": [],
+   "benefit": {
+    "type": "order_amount_off",
+    "amount": 1
+   },
+   "policy": {
+    "priority": 1,
+    "stackable": true
+   }
+  }
  ],
- "cart": [["a", "x", 1, 1], ["b", "x", 1, 1]],
+ "cart": [
+  [
+   "a",
+   "x",
+   1,
+   1
+  ],
+  [
+   "b",
+   "x",
+   1,
+   1
+  ]
+ ],
  "total": 0,
  "applied": "p1 p2",
- "order_discounts": [1, 1],
- "paid": [0, 0],
- "refund": {"units": [[0, 0], [1, 0]], "amount": 0}
+ "order_discounts": [
+  1,
+  1
+ ],
+ "paid": [
+  0,
+  0
+ ],
+ "refund": {
+  "units": [
+   [
+    0,
+    0
+   ],
+   [
+    1,
+    0
+   ]
+  ],
+  "amount": 0
+ },
+ "greedy_trap": false
 }

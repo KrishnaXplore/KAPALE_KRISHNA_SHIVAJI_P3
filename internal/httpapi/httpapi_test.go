@@ -13,12 +13,14 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
 	"p3/internal/catalog"
 	"p3/internal/checkout"
 	"p3/internal/control"
+	"p3/internal/observability"
 	"p3/internal/postgres"
 	"p3/internal/pricing"
 	"p3/internal/quotes"
@@ -424,4 +426,41 @@ func TestRoutesUnique(t *testing.T) {
 		seen[r] = true
 	}
 	sort.Strings(rs)
+}
+
+func TestObservabilityAndDraining(t *testing.T) {
+	reg := observability.NewRegistry(true)
+	var draining atomic.Bool
+	s := &Server{Keys: Keys{"k1": key1}, Now: func() time.Time { return now }, Obs: reg, Draining: &draining}
+	h := s.Handler()
+
+	// Draining makes /readyz return 503 not_ready at once.
+	draining.Store(true)
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, httptest.NewRequest("GET", "/readyz", nil))
+	if rec.Code != http.StatusServiceUnavailable || errCode(t, rec) != "not_ready" {
+		t.Fatalf("draining /readyz: %d %s", rec.Code, rec.Body.String())
+	}
+
+	// Unsigned request records signature failure, HTTPResponses, and StageEndToEnd.
+	r := newReq("POST", "/quotes", []byte(`{}`), checkoutP)
+	r.Header.Set(observability.TraceparentHeader, observability.NewTraceparent())
+	rec2 := httptest.NewRecorder()
+	h.ServeHTTP(rec2, r)
+	if rec2.Code != http.StatusUnauthorized {
+		t.Fatalf("expected 401, got %d", rec2.Code)
+	}
+
+	var buf bytes.Buffer
+	reg.WritePrometheus(&buf)
+	out := buf.String()
+	for _, want := range []string{
+		`p3_signature_failures_total{reason="missing"} 1`,
+		`p3_http_responses_total{route="POST /quotes",status="401",code="bad_signature"} 1`,
+		`p3_stage_end_to_end_seconds_count 2`,
+	} {
+		if !strings.Contains(out, want) {
+			t.Fatalf("missing %q in metrics:\n%s", want, out)
+		}
+	}
 }

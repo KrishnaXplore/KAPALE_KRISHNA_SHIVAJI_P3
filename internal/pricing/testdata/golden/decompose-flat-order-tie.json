@@ -1,18 +1,132 @@
 {
- "why": "opt.decompose regression (§4): categories a and b are independent components. On a, A40 saves 126 (S 489) and AHI saves 125 (S 490); the 10% order discount floors to 48 and 49, so both totals are 441. f(S) is flat there, so the component's best saving is not enough: the slack pass must keep AHI, which wins the tie by priority.",
+ "why": "opt.decompose regression (\u00a74): categories a and b are independent components. On a, A40 saves 126 (S 489) and AHI saves 125 (S 490); the 10% order discount floors to 48 and 49, so both totals are 441. f(S) is flat there, so the component's best saving is not enough: the slack pass must keep AHI, which wins the tie by priority.",
  "rules": [
-  {"id": "AHI", "pattern": [{"slot": "t", "select": {"category": {"in": ["a"]}}, "qty": 1, "role": "target", "pick": "any"}],
-   "benefit": {"type": "amount_off", "slot": "t", "amount": 125}, "policy": {"priority": 5}},
-  {"id": "B50", "pattern": [{"slot": "t", "select": {"category": {"in": ["b"]}}, "qty": 1, "role": "target", "pick": "any"}],
-   "benefit": {"type": "amount_off", "slot": "t", "amount": 50}, "policy": {"priority": 2}},
-  {"id": "A40", "pattern": [{"slot": "t", "select": {"category": {"in": ["a"]}}, "qty": 1, "role": "target", "pick": "any"}],
-   "benefit": {"type": "percent_off", "slot": "t", "basis_points": 4000}, "policy": {"priority": 1}},
-  {"id": "L10", "pattern": [], "benefit": {"type": "order_percent_off", "basis_points": 1000}, "policy": {"priority": 0}}
+  {
+   "id": "AHI",
+   "pattern": [
+    {
+     "slot": "t",
+     "select": {
+      "category": {
+       "in": [
+        "a"
+       ]
+      }
+     },
+     "qty": 1,
+     "role": "target",
+     "pick": "any"
+    }
+   ],
+   "benefit": {
+    "type": "amount_off",
+    "slot": "t",
+    "amount": 125
+   },
+   "policy": {
+    "priority": 5
+   }
+  },
+  {
+   "id": "B50",
+   "pattern": [
+    {
+     "slot": "t",
+     "select": {
+      "category": {
+       "in": [
+        "b"
+       ]
+      }
+     },
+     "qty": 1,
+     "role": "target",
+     "pick": "any"
+    }
+   ],
+   "benefit": {
+    "type": "amount_off",
+    "slot": "t",
+    "amount": 50
+   },
+   "policy": {
+    "priority": 2
+   }
+  },
+  {
+   "id": "A40",
+   "pattern": [
+    {
+     "slot": "t",
+     "select": {
+      "category": {
+       "in": [
+        "a"
+       ]
+      }
+     },
+     "qty": 1,
+     "role": "target",
+     "pick": "any"
+    }
+   ],
+   "benefit": {
+    "type": "percent_off",
+    "slot": "t",
+    "basis_points": 4000
+   },
+   "policy": {
+    "priority": 1
+   }
+  },
+  {
+   "id": "L10",
+   "pattern": [],
+   "benefit": {
+    "type": "order_percent_off",
+    "basis_points": 1000
+   },
+   "policy": {
+    "priority": 0
+   }
+  }
  ],
- "cart": [["a1", "a", 315, 1], ["b1", "b", 200, 2]],
+ "cart": [
+  [
+   "a1",
+   "a",
+   315,
+   1
+  ],
+  [
+   "b1",
+   "b",
+   200,
+   2
+  ]
+ ],
  "total": 441,
- "applied": "AHI B50×2 L10",
- "rejected": {"A40": "tie_break"},
- "slots": {"AHI": [[0]], "B50": [[1, 2]]},
- "discounts": [125, 50, 50]
+ "applied": "AHI B50\u00d72 L10",
+ "rejected": {
+  "A40": "tie_break"
+ },
+ "slots": {
+  "AHI": [
+   [
+    0
+   ]
+  ],
+  "B50": [
+   [
+    1,
+    2
+   ]
+  ]
+ },
+ "discounts": [
+  125,
+  50,
+  50
+ ],
+ "greedy_trap": false
 }

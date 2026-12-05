@@ -49,5 +49,6 @@
  "applied": "O10 O5",
  "rejected": {
   "O12": "worse_total"
- }
+ },
+ "greedy_trap": true
 }

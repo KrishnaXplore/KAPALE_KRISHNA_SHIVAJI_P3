@@ -11,3 +11,4 @@
 | [0007](0007-visit-is-committed-order.md) | A visit is one committed order |
 | [0008](0008-tie-break-characteristic-vector.md) | Tie-break compares chosen rules as a vector in tie order |
 | [0009](0009-production-solver.md) | Depth-first branch-and-bound with decomposition (search v3) is the production solver |
+| [0010](0010-observability.md) | Hand-written Prometheus text format and signed `P3-Traceparent` header |

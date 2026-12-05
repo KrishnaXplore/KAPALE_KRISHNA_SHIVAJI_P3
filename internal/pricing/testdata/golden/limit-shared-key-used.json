@@ -90,5 +90,6 @@
  "rejected": {
   "FAM-A": "limit_used",
   "FAM-B": "limit_used"
- }
+ },
+ "greedy_trap": false
 }

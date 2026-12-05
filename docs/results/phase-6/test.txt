@@ -1,0 +1,1300 @@
+?   	p3/harness/compare	[no test files]
+=== RUN   TestSmallCasesCompile
+--- PASS: TestSmallCasesCompile (0.37s)
+PASS
+ok  	p3/harness/generator	1.650s
+=== RUN   TestMatchesOracle
+    oracle_test.go:170: cases 17943 (skipped too large 57), oracle combinations 86850206, valid 4663567
+    oracle_test.go:171: winners with a discount 14240, with 2+ rules 8160, tie-break decided 5456
+    oracle_test.go:173: v1            carts over the default work budget 2, max work 238205, decomposed 0
+    oracle_test.go:173: v1-noprune    carts over the default work budget 20, max work 2397237, decomposed 0
+    oracle_test.go:173: v2-unitclass  carts over the default work budget 0, max work 25335, decomposed 0
+    oracle_test.go:173: v2-noprune    carts over the default work budget 0, max work 196851, decomposed 0
+    oracle_test.go:173: v3-decompose  carts over the default work budget 0, max work 25335, decomposed 2905
+    oracle_test.go:181: reason eligibility_false    1852
+    oracle_test.go:181: reason no_matching_units    10618
+    oracle_test.go:181: reason not_selected         2697
+    oracle_test.go:181: reason tie_break            867
+    oracle_test.go:181: reason worse_total          7427
+--- PASS: TestMatchesOracle (377.15s)
+PASS
+ok  	p3/harness/oracle	378.792s
+?   	p3/harness/par	[no test files]
+?   	p3/harness/quoteload	[no test files]
+=== RUN   TestMatchesOracle
+    bestfirst_test.go:107: compared 11986 carts (oracle too large: 14); peak frontier 31916
+--- PASS: TestMatchesOracle (177.53s)
+PASS
+ok  	p3/harness/solvers/bestfirst	179.428s
+=== RUN   TestMatchesProduction
+    corpus_test.go:73: representative lines  4: both proved and equal 8, only cp-sat 0, only production 0, neither 0
+    corpus_test.go:73: representative lines  8: both proved and equal 8, only cp-sat 0, only production 0, neither 0
+    corpus_test.go:73: representative lines 12: both proved and equal 8, only cp-sat 0, only production 0, neither 0
+    corpus_test.go:73: dense          lines  4: both proved and equal 7, only cp-sat 1, only production 0, neither 0
+    corpus_test.go:73: dense          lines  8: both proved and equal 4, only cp-sat 4, only production 0, neither 0
+    corpus_test.go:73: dense          lines 12: both proved and equal 2, only cp-sat 4, only production 0, neither 2
+    corpus_test.go:73: adversarial    lines  4: both proved and equal 6, only cp-sat 2, only production 0, neither 0
+    corpus_test.go:73: adversarial    lines  8: both proved and equal 2, only cp-sat 6, only production 0, neither 0
+    corpus_test.go:73: adversarial    lines 12: both proved and equal 1, only cp-sat 6, only production 0, neither 1
+--- PASS: TestMatchesProduction (548.30s)
+=== RUN   TestMatchesOracle
+    cpsat_test.go:138: carts 2500 (oracle too large 6); supported 1685, price proven and equal 1685, winner proven and equal 1685
+    cpsat_test.go:139: unsupported 809: mixed zero/positive target savings 35; stackable rule shape 774
+    cpsat_test.go:141: processes 4, workers 8; mean wall per cart 12.013794ms (incl. tie-break solves); max vars 112; child peak RSS 103 MiB
+--- PASS: TestMatchesOracle (23.40s)
+PASS
+ok  	p3/harness/solvers/cpsat	573.893s
+=== RUN   TestMatchesOracle
+    dp_test.go:78: compared 11986 carts (oracle too large: 14); states total 77267, hits 7148, max states per cart 3747
+--- PASS: TestMatchesOracle (173.92s)
+PASS
+ok  	p3/harness/solvers/dp	176.402s
+=== RUN   TestMoneyProperties
+    allocation_test.go:107: [rapid] OK, passed 100 tests (877.377542ms)
+    allocation_test.go:96: cases reaching settlement: 99; search budget exhausted: 1
+--- PASS: TestMoneyProperties (0.88s)
+=== RUN   TestMoneyPropertiesSmall
+    allocation_test.go:144: [rapid] OK, passed 100 tests (277.230292ms)
+    allocation_test.go:96: cases reaching settlement: 300; search budget exhausted: 0
+--- PASS: TestMoneyPropertiesSmall (0.28s)
+=== RUN   TestCheckMoneyDetects
+--- PASS: TestCheckMoneyDetects (0.00s)
+=== RUN   TestMoneyAtLimits
+--- PASS: TestMoneyAtLimits (0.00s)
+=== RUN   TestAllocateOverflowPanics
+--- PASS: TestAllocateOverflowPanics (0.00s)
+=== RUN   TestTraceHashDeterministic
+--- PASS: TestTraceHashDeterministic (13.54s)
+=== RUN   TestTraceContents
+--- PASS: TestTraceContents (0.00s)
+=== RUN   TestLineTotals
+--- PASS: TestLineTotals (0.00s)
+=== RUN   TestMoneyValidation
+--- PASS: TestMoneyValidation (0.00s)
+=== RUN   TestNoFloats
+--- PASS: TestNoFloats (0.04s)
+=== RUN   TestOrderLowerBound
+    bound_test.go:28: [rapid] OK, passed 100 tests (2.170875ms)
+--- PASS: TestOrderLowerBound (0.00s)
+=== RUN   TestMulDivMatchesBig
+    money_test.go:14: [rapid] OK, passed 100 tests (1.006ms)
+--- PASS: TestMulDivMatchesBig (0.00s)
+=== RUN   TestPercentOfRoundsDown
+    money_test.go:37: [rapid] OK, passed 100 tests (901.084µs)
+--- PASS: TestPercentOfRoundsDown (0.00s)
+=== RUN   TestAllocate
+    money_test.go:66: [rapid] OK, passed 100 tests (1.974916ms)
+--- PASS: TestAllocate (0.00s)
+=== RUN   TestGreedyTrap
+--- PASS: TestGreedyTrap (0.00s)
+=== RUN   TestThresholdAfterItemDiscounts
+--- PASS: TestThresholdAfterItemDiscounts (0.00s)
+=== RUN   TestCartLimits
+--- PASS: TestCartLimits (0.00s)
+=== RUN   TestWordBoundary
+--- PASS: TestWordBoundary (0.01s)
+=== RUN   TestBudgetGuards
+--- PASS: TestBudgetGuards (0.00s)
+=== RUN   TestDeterministic
+--- PASS: TestDeterministic (4.68s)
+=== RUN   TestDecomposeMatchesJoint
+    pricing_test.go:284: 200 carts: v2 proved 164, all compared identical to v3 (164 of them decomposed); v3 proved 198
+--- PASS: TestDecomposeMatchesJoint (56.56s)
+=== RUN   TestDefaultSearchVersion
+--- PASS: TestDefaultSearchVersion (0.00s)
+=== RUN   TestGoldenCarts
+=== RUN   TestGoldenCarts/bundle-capped-by-balance
+=== RUN   TestGoldenCarts/bundle-price
+=== RUN   TestGoldenCarts/cart-qty-eligibility
+=== RUN   TestGoldenCarts/cheapest-after-competitor
+=== RUN   TestGoldenCarts/cheapest-equal-price-earlier-line
+=== RUN   TestGoldenCarts/cheapest-free-not-qualifier
+=== RUN   TestGoldenCarts/cheapest-free-repeated
+=== RUN   TestGoldenCarts/decompose-flat-order-tie
+=== RUN   TestGoldenCarts/exclusive-tiers
+=== RUN   TestGoldenCarts/greedy-trap
+=== RUN   TestGoldenCarts/limit-shared-key-cutoff
+=== RUN   TestGoldenCarts/limit-shared-key-used
+=== RUN   TestGoldenCarts/most-expensive
+=== RUN   TestGoldenCarts/no-matching-units
+=== RUN   TestGoldenCarts/non-monotonic-tiers
+=== RUN   TestGoldenCarts/order-after-item-discount
+=== RUN   TestGoldenCarts/order-largest-remainder-lines
+=== RUN   TestGoldenCarts/order-largest-remainder-units
+=== RUN   TestGoldenCarts/order-one-cent-lines
+=== RUN   TestGoldenCarts/order-qualifier-presence
+=== RUN   TestGoldenCarts/order-zero-balance-line
+=== RUN   TestGoldenCarts/regression-bundle-application-split
+=== RUN   TestGoldenCarts/regression-pick-slot-lower-positions
+=== RUN   TestGoldenCarts/repeat-max
+=== RUN   TestGoldenCarts/stackable-on-remaining
+=== RUN   TestGoldenCarts/stacked-order-discounts
+=== RUN   TestGoldenCarts/standalone
+=== RUN   TestGoldenCarts/threshold-after-item-discounts
+=== RUN   TestGoldenCarts/unit-price
+=== RUN   TestGoldenCarts/zero-saving-rule-not-chosen
+--- PASS: TestGoldenCarts (9.38s)
+    --- PASS: TestGoldenCarts/bundle-capped-by-balance (0.00s)
+    --- PASS: TestGoldenCarts/bundle-price (0.00s)
+    --- PASS: TestGoldenCarts/cart-qty-eligibility (0.00s)
+    --- PASS: TestGoldenCarts/cheapest-after-competitor (0.00s)
+    --- PASS: TestGoldenCarts/cheapest-equal-price-earlier-line (0.00s)
+    --- PASS: TestGoldenCarts/cheapest-free-not-qualifier (0.00s)
+    --- PASS: TestGoldenCarts/cheapest-free-repeated (0.00s)
+    --- PASS: TestGoldenCarts/decompose-flat-order-tie (0.00s)
+    --- PASS: TestGoldenCarts/exclusive-tiers (0.00s)
+    --- PASS: TestGoldenCarts/greedy-trap (0.00s)
+    --- PASS: TestGoldenCarts/limit-shared-key-cutoff (0.00s)
+    --- PASS: TestGoldenCarts/limit-shared-key-used (0.00s)
+    --- PASS: TestGoldenCarts/most-expensive (0.00s)
+    --- PASS: TestGoldenCarts/no-matching-units (0.00s)
+    --- PASS: TestGoldenCarts/non-monotonic-tiers (0.00s)
+    --- PASS: TestGoldenCarts/order-after-item-discount (0.00s)
+    --- PASS: TestGoldenCarts/order-largest-remainder-lines (0.00s)
+    --- PASS: TestGoldenCarts/order-largest-remainder-units (0.00s)
+    --- PASS: TestGoldenCarts/order-one-cent-lines (0.00s)
+    --- PASS: TestGoldenCarts/order-qualifier-presence (0.00s)
+    --- PASS: TestGoldenCarts/order-zero-balance-line (0.00s)
+    --- PASS: TestGoldenCarts/regression-bundle-application-split (9.34s)
+    --- PASS: TestGoldenCarts/regression-pick-slot-lower-positions (0.00s)
+    --- PASS: TestGoldenCarts/repeat-max (0.00s)
+    --- PASS: TestGoldenCarts/stackable-on-remaining (0.00s)
+    --- PASS: TestGoldenCarts/stacked-order-discounts (0.00s)
+    --- PASS: TestGoldenCarts/standalone (0.00s)
+    --- PASS: TestGoldenCarts/threshold-after-item-discounts (0.00s)
+    --- PASS: TestGoldenCarts/unit-price (0.00s)
+    --- PASS: TestGoldenCarts/zero-saving-rule-not-chosen (0.00s)
+PASS
+ok  	p3/internal/pricing	88.137s
+=== RUN   TestCredentialsIssue
+credential c_01M921ADEHR24G51HVE4J7JN5P (kid 6fcf5rfg0x8e7m99) for svc:ops-admin, expires 2026-12-06T02:42:50Z
+--- PASS: TestCredentialsIssue (0.45s)
+=== RUN   TestTokenTool
+--- PASS: TestTokenTool (0.01s)
+PASS
+ok  	p3/cmd/p3	3.353s
+=== RUN   TestExampleDecodes
+--- PASS: TestExampleDecodes (0.00s)
+=== RUN   TestInvalidFixtures
+=== RUN   TestInvalidFixtures/bad-sku
+=== RUN   TestInvalidFixtures/bad-timezone
+=== RUN   TestInvalidFixtures/duplicate-attribute
+=== RUN   TestInvalidFixtures/duplicate-branch
+=== RUN   TestInvalidFixtures/duplicate-sku
+=== RUN   TestInvalidFixtures/no-prices
+=== RUN   TestInvalidFixtures/price-above-max
+=== RUN   TestInvalidFixtures/price-decimal
+=== RUN   TestInvalidFixtures/price-negative
+=== RUN   TestInvalidFixtures/unknown-field
+--- PASS: TestInvalidFixtures (0.01s)
+    --- PASS: TestInvalidFixtures/bad-sku (0.00s)
+    --- PASS: TestInvalidFixtures/bad-timezone (0.00s)
+    --- PASS: TestInvalidFixtures/duplicate-attribute (0.00s)
+    --- PASS: TestInvalidFixtures/duplicate-branch (0.00s)
+    --- PASS: TestInvalidFixtures/duplicate-sku (0.00s)
+    --- PASS: TestInvalidFixtures/no-prices (0.00s)
+    --- PASS: TestInvalidFixtures/price-above-max (0.00s)
+    --- PASS: TestInvalidFixtures/price-decimal (0.00s)
+    --- PASS: TestInvalidFixtures/price-negative (0.00s)
+    --- PASS: TestInvalidFixtures/unknown-field (0.00s)
+=== RUN   TestCanonicalOrder
+--- PASS: TestCanonicalOrder (0.00s)
+=== RUN   TestPricedLines
+--- PASS: TestPricedLines (0.00s)
+=== RUN   TestLimits
+--- PASS: TestLimits (0.00s)
+=== RUN   FuzzDecode
+=== RUN   FuzzDecode/seed#0
+=== RUN   FuzzDecode/seed#1
+=== RUN   FuzzDecode/seed#2
+=== RUN   FuzzDecode/seed#3
+=== RUN   FuzzDecode/seed#4
+=== RUN   FuzzDecode/seed#5
+=== RUN   FuzzDecode/seed#6
+=== RUN   FuzzDecode/seed#7
+=== RUN   FuzzDecode/seed#8
+=== RUN   FuzzDecode/seed#9
+=== RUN   FuzzDecode/seed#10
+--- PASS: FuzzDecode (0.00s)
+    --- PASS: FuzzDecode/seed#0 (0.00s)
+    --- PASS: FuzzDecode/seed#1 (0.00s)
+    --- PASS: FuzzDecode/seed#2 (0.00s)
+    --- PASS: FuzzDecode/seed#3 (0.00s)
+    --- PASS: FuzzDecode/seed#4 (0.00s)
+    --- PASS: FuzzDecode/seed#5 (0.00s)
+    --- PASS: FuzzDecode/seed#6 (0.00s)
+    --- PASS: FuzzDecode/seed#7 (0.00s)
+    --- PASS: FuzzDecode/seed#8 (0.00s)
+    --- PASS: FuzzDecode/seed#9 (0.00s)
+    --- PASS: FuzzDecode/seed#10 (0.00s)
+PASS
+ok  	p3/internal/catalog	3.541s
+=== RUN   TestUncontendedLatency
+    bench_test.go:56: latency measurement (not under -short or -race)
+--- SKIP: TestUncontendedLatency (0.00s)
+=== RUN   TestRaceLimitOne
+    race_test.go:165: limit 1: 1 promoted, 199 limit_used, 196 transient retries (same keys), 5.088s total, revocation lock wait 3.043ms
+    race_test.go:167:   contended customer: in-process wait p50 890.789ms p95 1.801838s max 1.996254s; db lock wait p50 9.453ms p95 38.096ms max 115.217ms; pool wait p50 4µs p95 18µs max 151.144ms; end to end p50 1.006624s p95 1.957143s max 2.282897s
+    race_test.go:168:   unrelated customers: lock wait p50 8.064ms p95 40.71ms max 40.83ms; pool wait p50 454.234ms p95 546.152ms max 606.718ms; end to end p50 662.108ms p95 746.655ms max 774.856ms
+    race_test.go:169:   checkouts' shared revocation-lock wait (delay a revocation causes) p50 1.504ms p95 14.697ms max 130.329ms
+--- PASS: TestRaceLimitOne (8.98s)
+=== RUN   TestRaceLimitTwo
+    race_test.go:165: limit 2: 2 promoted, 198 limit_used, 10 transient retries (same keys), 2.415s total, revocation lock wait 4.508ms
+    race_test.go:167:   contended customer: in-process wait p50 1.299893s p95 1.912933s max 1.998264s; db lock wait p50 4.995ms p95 12.117ms max 81.764ms; pool wait p50 4µs p95 14µs max 225.889ms; end to end p50 1.471049s p95 2.174246s max 2.293017s
+    race_test.go:168:   unrelated customers: lock wait p50 5.587ms p95 12.232ms max 16.278ms; pool wait p50 182.166ms p95 249.678ms max 252.743ms; end to end p50 455.964ms p95 514.885ms max 518.02ms
+    race_test.go:169:   checkouts' shared revocation-lock wait (delay a revocation causes) p50 672µs p95 5.331ms max 10.302ms
+--- PASS: TestRaceLimitTwo (5.91s)
+=== RUN   TestSameQuoteTwoKeys
+--- PASS: TestSameQuoteTwoKeys (0.82s)
+=== RUN   TestTimeouts
+=== RUN   TestTimeouts/lock_timeout
+=== RUN   TestTimeouts/statement_timeout
+--- PASS: TestTimeouts (1.35s)
+    --- PASS: TestTimeouts/lock_timeout (0.31s)
+    --- PASS: TestTimeouts/statement_timeout (0.33s)
+=== RUN   TestCacheUnderLoad
+    race_test.go:291: facts cache, 100 customers redeemed on another instance: notify→refresh lag p50 359.08ms p95 491.538ms max 533.058ms; snapshot age at lookup p50 216.364ms p95 1.338326s max 1.386136s; reconciliation corrections 0
+--- PASS: TestCacheUnderLoad (1.92s)
+=== RUN   TestRedeem
+--- PASS: TestRedeem (0.49s)
+=== RUN   TestLimitUsed
+--- PASS: TestLimitUsed (0.47s)
+=== RUN   TestAnonymous
+--- PASS: TestAnonymous (0.49s)
+=== RUN   TestRollingWindow
+--- PASS: TestRollingWindow (0.83s)
+=== RUN   TestExpiresWhileWaiting
+--- PASS: TestExpiresWhileWaiting (1.33s)
+=== RUN   TestRevocationOrderings
+--- PASS: TestRevocationOrderings (0.98s)
+=== RUN   TestRefund
+--- PASS: TestRefund (0.47s)
+=== RUN   TestConcurrentRefunds
+--- PASS: TestConcurrentRefunds (0.61s)
+PASS
+ok  	p3/internal/checkout	27.867s
+=== RUN   TestFirstPublishNeedsBothSides
+--- PASS: TestFirstPublishNeedsBothSides (0.42s)
+=== RUN   TestRetryAndIdempotency
+--- PASS: TestRetryAndIdempotency (0.36s)
+=== RUN   TestResumePrepared
+--- PASS: TestResumePrepared (1.51s)
+=== RUN   TestOneSidePublish
+--- PASS: TestOneSidePublish (1.65s)
+=== RUN   TestHistory
+--- PASS: TestHistory (0.75s)
+=== RUN   TestConflictingPrepareIsStale
+--- PASS: TestConflictingPrepareIsStale (1.25s)
+=== RUN   TestHistoryRecheckedAtActivation
+--- PASS: TestHistoryRecheckedAtActivation (0.94s)
+=== RUN   TestHookFailureLeavesActiveUnchanged
+--- PASS: TestHookFailureLeavesActiveUnchanged (0.73s)
+=== RUN   TestConcurrentPublishes
+--- PASS: TestConcurrentPublishes (1.44s)
+=== RUN   TestConcurrentSameID
+--- PASS: TestConcurrentSameID (0.85s)
+=== RUN   TestValidationErrors
+--- PASS: TestValidationErrors (0.53s)
+PASS
+ok  	p3/internal/control	14.286s
+=== RUN   TestCustomerIdentity
+--- PASS: TestCustomerIdentity (2.63s)
+=== RUN   TestRoleMatrix
+--- PASS: TestRoleMatrix (3.43s)
+=== RUN   TestCredentials
+    gateway_test.go:255: revocation effective after 34.271375ms (revoke call at +0, 61.676042ms total)
+--- PASS: TestCredentials (1.46s)
+=== RUN   TestReplicaSignatureRotation
+--- PASS: TestReplicaSignatureRotation (0.99s)
+=== RUN   TestPublish
+--- PASS: TestPublish (4.35s)
+=== RUN   TestRetries
+--- PASS: TestRetries (1.12s)
+=== RUN   TestRateLimit
+    gateway_test.go:561: 429s: 20, first 1.250375ms
+--- PASS: TestRateLimit (0.83s)
+=== RUN   TestRoutesMatchGateway
+--- PASS: TestRoutesMatchGateway (0.73s)
+=== RUN   TestGatewayOverhead
+    measure_test.go:30: measurement: set P3_MEASURE=1 and run without -race
+--- SKIP: TestGatewayOverhead (0.00s)
+=== RUN   TestRateLimitIsolation
+    measure_test.go:30: measurement: set P3_MEASURE=1 and run without -race
+--- SKIP: TestRateLimitIsolation (0.00s)
+=== RUN   TestOpenAPI
+--- PASS: TestOpenAPI (0.01s)
+PASS
+ok  	p3/internal/gateway	20.213s
+=== RUN   TestAPIOverheadP95
+    bench_test.go:159: latency gate: run without -race and -short
+--- SKIP: TestAPIOverheadP95 (0.00s)
+=== RUN   TestAppendQuoteStable
+--- PASS: TestAppendQuoteStable (1.28s)
+=== RUN   TestStageP95
+    bench_test.go:237: latency gate: run without -race and -short
+--- SKIP: TestStageP95 (0.00s)
+=== RUN   TestSignature
+=== RUN   TestSignature/valid_k1
+=== RUN   TestSignature/valid_k2_(rotation)
+=== RUN   TestSignature/missing
+=== RUN   TestSignature/unknown_kid
+=== RUN   TestSignature/wrong_key
+=== RUN   TestSignature/skew_past
+=== RUN   TestSignature/skew_future
+=== RUN   TestSignature/skew_within
+=== RUN   TestSignature/header_changed
+=== RUN   TestSignature/header_added
+=== RUN   TestSignature/path_changed
+=== RUN   TestSignature/bad_sig_hex
+=== RUN   TestSignature/malformed
+=== RUN   TestSignature/duplicate_header
+=== RUN   TestSignature/body_changed
+=== RUN   TestSignature/no_principal
+--- PASS: TestSignature (0.01s)
+    --- PASS: TestSignature/valid_k1 (0.00s)
+    --- PASS: TestSignature/valid_k2_(rotation) (0.00s)
+    --- PASS: TestSignature/missing (0.00s)
+    --- PASS: TestSignature/unknown_kid (0.00s)
+    --- PASS: TestSignature/wrong_key (0.00s)
+    --- PASS: TestSignature/skew_past (0.00s)
+    --- PASS: TestSignature/skew_future (0.00s)
+    --- PASS: TestSignature/skew_within (0.00s)
+    --- PASS: TestSignature/header_changed (0.00s)
+    --- PASS: TestSignature/header_added (0.00s)
+    --- PASS: TestSignature/path_changed (0.00s)
+    --- PASS: TestSignature/bad_sig_hex (0.00s)
+    --- PASS: TestSignature/malformed (0.00s)
+    --- PASS: TestSignature/duplicate_header (0.00s)
+    --- PASS: TestSignature/body_changed (0.00s)
+    --- PASS: TestSignature/no_principal (0.00s)
+=== RUN   TestValidation
+=== RUN   TestValidation/oversized
+=== RUN   TestValidation/unknown_field
+=== RUN   TestValidation/customer_id_in_body
+=== RUN   TestValidation/duplicate_key
+=== RUN   TestValidation/trailing_data
+=== RUN   TestValidation/price
+=== RUN   TestValidation/unit_price_beats_unknown_field
+=== RUN   TestValidation/amount
+=== RUN   TestValidation/fractional_qty
+=== RUN   TestValidation/zero_qty
+=== RUN   TestValidation/string_qty
+=== RUN   TestValidation/101_lines
+=== RUN   TestValidation/qty_100
+=== RUN   TestValidation/501_units
+=== RUN   TestValidation/not_json
+=== RUN   TestValidation/deep
+=== RUN   TestValidation/branch_binding
+=== RUN   TestValidation/channel_binding
+=== RUN   TestValidation/content_type
+=== RUN   TestValidation/ids_and_keys
+=== RUN   TestValidation/roles_on_replica
+--- PASS: TestValidation (0.02s)
+    --- PASS: TestValidation/oversized (0.00s)
+    --- PASS: TestValidation/unknown_field (0.00s)
+    --- PASS: TestValidation/customer_id_in_body (0.00s)
+    --- PASS: TestValidation/duplicate_key (0.00s)
+    --- PASS: TestValidation/trailing_data (0.00s)
+    --- PASS: TestValidation/price (0.00s)
+    --- PASS: TestValidation/unit_price_beats_unknown_field (0.00s)
+    --- PASS: TestValidation/amount (0.00s)
+    --- PASS: TestValidation/fractional_qty (0.00s)
+    --- PASS: TestValidation/zero_qty (0.00s)
+    --- PASS: TestValidation/string_qty (0.00s)
+    --- PASS: TestValidation/101_lines (0.00s)
+    --- PASS: TestValidation/qty_100 (0.00s)
+    --- PASS: TestValidation/501_units (0.00s)
+    --- PASS: TestValidation/not_json (0.00s)
+    --- PASS: TestValidation/deep (0.00s)
+    --- PASS: TestValidation/branch_binding (0.00s)
+    --- PASS: TestValidation/channel_binding (0.00s)
+    --- PASS: TestValidation/content_type (0.00s)
+    --- PASS: TestValidation/ids_and_keys (0.00s)
+    --- PASS: TestValidation/roles_on_replica (0.00s)
+=== RUN   TestErrorMapping
+--- PASS: TestErrorMapping (0.36s)
+=== RUN   TestRoutesUnique
+--- PASS: TestRoutesUnique (0.00s)
+=== RUN   FuzzQuoteRequest
+=== RUN   FuzzQuoteRequest/seed#0
+=== RUN   FuzzQuoteRequest/seed#1
+=== RUN   FuzzQuoteRequest/seed#2
+=== RUN   FuzzQuoteRequest/seed#3
+=== RUN   FuzzQuoteRequest/seed#4
+=== RUN   FuzzQuoteRequest/seed#5
+--- PASS: FuzzQuoteRequest (0.00s)
+    --- PASS: FuzzQuoteRequest/seed#0 (0.00s)
+    --- PASS: FuzzQuoteRequest/seed#1 (0.00s)
+    --- PASS: FuzzQuoteRequest/seed#2 (0.00s)
+    --- PASS: FuzzQuoteRequest/seed#3 (0.00s)
+    --- PASS: FuzzQuoteRequest/seed#4 (0.00s)
+    --- PASS: FuzzQuoteRequest/seed#5 (0.00s)
+=== RUN   FuzzRefundRequest
+=== RUN   FuzzRefundRequest/seed#0
+=== RUN   FuzzRefundRequest/seed#1
+=== RUN   FuzzRefundRequest/seed#2
+=== RUN   FuzzRefundRequest/seed#3
+=== RUN   FuzzRefundRequest/seed#4
+--- PASS: FuzzRefundRequest (0.00s)
+    --- PASS: FuzzRefundRequest/seed#0 (0.00s)
+    --- PASS: FuzzRefundRequest/seed#1 (0.00s)
+    --- PASS: FuzzRefundRequest/seed#2 (0.00s)
+    --- PASS: FuzzRefundRequest/seed#3 (0.00s)
+    --- PASS: FuzzRefundRequest/seed#4 (0.00s)
+=== RUN   FuzzControlDraft
+=== RUN   FuzzControlDraft/seed#0
+=== RUN   FuzzControlDraft/seed#1
+=== RUN   FuzzControlDraft/seed#2
+=== RUN   FuzzControlDraft/seed#3
+--- PASS: FuzzControlDraft (0.00s)
+    --- PASS: FuzzControlDraft/seed#0 (0.00s)
+    --- PASS: FuzzControlDraft/seed#1 (0.00s)
+    --- PASS: FuzzControlDraft/seed#2 (0.00s)
+    --- PASS: FuzzControlDraft/seed#3 (0.00s)
+=== RUN   FuzzGatewayHeaders
+=== RUN   FuzzGatewayHeaders/seed#0
+=== RUN   FuzzGatewayHeaders/seed#1
+--- PASS: FuzzGatewayHeaders (0.00s)
+    --- PASS: FuzzGatewayHeaders/seed#0 (0.00s)
+    --- PASS: FuzzGatewayHeaders/seed#1 (0.00s)
+PASS
+ok  	p3/internal/httpapi	5.861s
+=== RUN   TestCheckoutConstraints
+=== RUN   TestCheckoutConstraints/second_order_for_a_quote
+=== RUN   TestCheckoutConstraints/negative_paid
+=== RUN   TestCheckoutConstraints/negative_visits
+=== RUN   TestCheckoutConstraints/unit_refunded_twice
+=== RUN   TestCheckoutConstraints/refund_unit_of_another_order
+=== RUN   TestCheckoutConstraints/second_claim_per_key_per_order
+=== RUN   TestCheckoutConstraints/claim_update
+=== RUN   TestCheckoutConstraints/claim_delete
+=== RUN   TestCheckoutConstraints/order_update
+=== RUN   TestCheckoutConstraints/order_unit_update
+=== RUN   TestCheckoutConstraints/refund_delete
+=== RUN   TestCheckoutConstraints/empty_principal
+--- PASS: TestCheckoutConstraints (1.90s)
+    --- PASS: TestCheckoutConstraints/second_order_for_a_quote (0.00s)
+    --- PASS: TestCheckoutConstraints/negative_paid (0.00s)
+    --- PASS: TestCheckoutConstraints/negative_visits (0.00s)
+    --- PASS: TestCheckoutConstraints/unit_refunded_twice (0.00s)
+    --- PASS: TestCheckoutConstraints/refund_unit_of_another_order (0.01s)
+    --- PASS: TestCheckoutConstraints/second_claim_per_key_per_order (0.00s)
+    --- PASS: TestCheckoutConstraints/claim_update (0.01s)
+    --- PASS: TestCheckoutConstraints/claim_delete (0.01s)
+    --- PASS: TestCheckoutConstraints/order_update (0.00s)
+    --- PASS: TestCheckoutConstraints/order_unit_update (0.00s)
+    --- PASS: TestCheckoutConstraints/refund_delete (0.00s)
+    --- PASS: TestCheckoutConstraints/empty_principal (0.01s)
+=== RUN   TestConstraints
+=== RUN   TestConstraints/rule_version_update
+=== RUN   TestConstraints/rule_version_delete
+=== RUN   TestConstraints/catalog_version_update
+=== RUN   TestConstraints/catalog_item_update
+=== RUN   TestConstraints/catalog_price_update
+=== RUN   TestConstraints/price_above_max
+=== RUN   TestConstraints/negative_price
+=== RUN   TestConstraints/price_for_unknown_item
+=== RUN   TestConstraints/bad_checksum
+=== RUN   TestConstraints/second_pointer_row
+=== RUN   TestConstraints/epoch_skips
+=== RUN   TestConstraints/epoch_repeats
+=== RUN   TestConstraints/pointer_delete
+=== RUN   TestConstraints/pointer_to_missing_version
+=== RUN   TestConstraints/limit_key_change
+=== RUN   TestConstraints/promotion_id_delete
+=== RUN   TestConstraints/retired_pair
+=== RUN   TestConstraints/duplicate_request
+=== RUN   TestConstraints/same_scope_and_request_id
+=== RUN   TestConstraints/quote_total_changes
+=== RUN   TestConstraints/quote_delete
+=== RUN   TestConstraints/quote_reopen
+=== RUN   TestConstraints/totals_don't_reconcile
+=== RUN   TestConstraints/redeem_with_new_id
+=== RUN   TestConstraints/bad_quote_id
+=== RUN   TestConstraints/publish_changes_nothing
+=== RUN   TestConstraints/credential_>_90_days
+=== RUN   TestConstraints/audit_update
+=== RUN   TestConstraints/negative_visits
+=== RUN   TestConstraints/visit_month_not_first
+--- PASS: TestConstraints (1.02s)
+    --- PASS: TestConstraints/rule_version_update (0.00s)
+    --- PASS: TestConstraints/rule_version_delete (0.00s)
+    --- PASS: TestConstraints/catalog_version_update (0.01s)
+    --- PASS: TestConstraints/catalog_item_update (0.00s)
+    --- PASS: TestConstraints/catalog_price_update (0.00s)
+    --- PASS: TestConstraints/price_above_max (0.01s)
+    --- PASS: TestConstraints/negative_price (0.01s)
+    --- PASS: TestConstraints/price_for_unknown_item (0.01s)
+    --- PASS: TestConstraints/bad_checksum (0.01s)
+    --- PASS: TestConstraints/second_pointer_row (0.01s)
+    --- PASS: TestConstraints/epoch_skips (0.01s)
+    --- PASS: TestConstraints/epoch_repeats (0.00s)
+    --- PASS: TestConstraints/pointer_delete (0.01s)
+    --- PASS: TestConstraints/pointer_to_missing_version (0.01s)
+    --- PASS: TestConstraints/limit_key_change (0.00s)
+    --- PASS: TestConstraints/promotion_id_delete (0.00s)
+    --- PASS: TestConstraints/retired_pair (0.01s)
+    --- PASS: TestConstraints/duplicate_request (0.00s)
+    --- PASS: TestConstraints/same_scope_and_request_id (0.00s)
+    --- PASS: TestConstraints/quote_total_changes (0.01s)
+    --- PASS: TestConstraints/quote_delete (0.00s)
+    --- PASS: TestConstraints/quote_reopen (0.00s)
+    --- PASS: TestConstraints/totals_don't_reconcile (0.00s)
+    --- PASS: TestConstraints/redeem_with_new_id (0.00s)
+    --- PASS: TestConstraints/bad_quote_id (0.00s)
+    --- PASS: TestConstraints/publish_changes_nothing (0.00s)
+    --- PASS: TestConstraints/credential_>_90_days (0.00s)
+    --- PASS: TestConstraints/audit_update (0.01s)
+    --- PASS: TestConstraints/negative_visits (0.00s)
+    --- PASS: TestConstraints/visit_month_not_first (0.00s)
+=== RUN   TestAllowedTransitions
+--- PASS: TestAllowedTransitions (1.24s)
+=== RUN   TestMigrateTwiceIsNoOp
+--- PASS: TestMigrateTwiceIsNoOp (0.97s)
+=== RUN   TestMigrateConcurrent
+--- PASS: TestMigrateConcurrent (0.77s)
+=== RUN   TestMigrateFailureRollsBack
+--- PASS: TestMigrateFailureRollsBack (0.65s)
+PASS
+ok  	p3/internal/postgres	12.145s
+?   	p3/internal/postgres/pgtest	[no test files]
+=== RUN   TestCacheNotifications
+--- PASS: TestCacheNotifications (1.75s)
+=== RUN   TestCacheStartupNotification
+--- PASS: TestCacheStartupNotification (1.07s)
+=== RUN   TestCacheStaleRevision
+--- PASS: TestCacheStaleRevision (1.24s)
+=== RUN   TestCacheDroppedNotification
+--- PASS: TestCacheDroppedNotification (0.95s)
+=== RUN   TestCacheListenerRestart
+--- PASS: TestCacheListenerRestart (0.76s)
+=== RUN   TestCacheUnavailable
+--- PASS: TestCacheUnavailable (0.70s)
+=== RUN   TestCacheMonthRollover
+--- PASS: TestCacheMonthRollover (0.84s)
+=== RUN   TestCacheCatalogTimezones
+--- PASS: TestCacheCatalogTimezones (4.14s)
+=== RUN   TestCreateRetryAndIdempotency
+--- PASS: TestCreateRetryAndIdempotency (2.63s)
+=== RUN   TestConcurrentDuplicates
+--- PASS: TestConcurrentDuplicates (3.77s)
+=== RUN   TestLiveVersionLoad
+    quotes_test.go:250: coalescing: {ActiveHits:0 CacheHits:0 Loads:1 Coalesced:15 PeakRules:1 PeakCatalogs:0}
+--- PASS: TestLiveVersionLoad (4.29s)
+=== RUN   TestLRUBound
+--- PASS: TestLRUBound (1.99s)
+=== RUN   TestQuotingDuringPublishes
+    quotes_test.go:347: 370 quotes across 4 version pairs, all replayed
+--- PASS: TestQuotingDuringPublishes (18.90s)
+=== RUN   TestReplay200
+    replay_test.go:99: cold replay: 200/200 match; p50 4.658417ms p95 185.414625ms max 1.201329125s
+    replay_test.go:99: warm replay: 200/200 match; p50 4.928167ms p95 156.09475ms max 1.190715917s
+    replay_test.go:107: cache: loads 3, hits 397 (hit rate 99.2%), coalesced 0, peak rules 3; skipped 5 carts over budget; {ruleVs:3 catVs:3 expired:20 noFacts:50 revoked:100}
+    replay_test.go:159: business-time boundary: 20 quotes would reprice differently under substitute offsets; all replay to their stored hash
+--- PASS: TestReplay200 (31.52s)
+PASS
+ok  	p3/internal/quotes	80.285s
+=== RUN   TestCanonicalEquivalentInputs
+=== RUN   TestCanonicalEquivalentInputs/key_order_and_whitespace
+=== RUN   TestCanonicalEquivalentInputs/explicit_defaults
+=== RUN   TestCanonicalEquivalentInputs/order_benefit_repeat_default
+=== RUN   TestCanonicalEquivalentInputs/equivalent_comparisons
+=== RUN   TestCanonicalEquivalentInputs/set_order_and_duplicates
+=== RUN   TestCanonicalEquivalentInputs/rule_order
+=== RUN   TestCanonicalEquivalentInputs/boolean_operand_order
+=== RUN   TestCanonicalEquivalentInputs/NFC_name
+--- PASS: TestCanonicalEquivalentInputs (0.00s)
+    --- PASS: TestCanonicalEquivalentInputs/key_order_and_whitespace (0.00s)
+    --- PASS: TestCanonicalEquivalentInputs/explicit_defaults (0.00s)
+    --- PASS: TestCanonicalEquivalentInputs/order_benefit_repeat_default (0.00s)
+    --- PASS: TestCanonicalEquivalentInputs/equivalent_comparisons (0.00s)
+    --- PASS: TestCanonicalEquivalentInputs/set_order_and_duplicates (0.00s)
+    --- PASS: TestCanonicalEquivalentInputs/rule_order (0.00s)
+    --- PASS: TestCanonicalEquivalentInputs/boolean_operand_order (0.00s)
+    --- PASS: TestCanonicalEquivalentInputs/NFC_name (0.00s)
+=== RUN   TestCanonicalDistinctInputs
+=== RUN   TestCanonicalDistinctInputs/pattern_order_is_meaningful
+=== RUN   TestCanonicalDistinctInputs/matched_values_are_byte-exact
+=== RUN   TestCanonicalDistinctInputs/near_the_safe_boundary
+--- PASS: TestCanonicalDistinctInputs (0.00s)
+    --- PASS: TestCanonicalDistinctInputs/pattern_order_is_meaningful (0.00s)
+    --- PASS: TestCanonicalDistinctInputs/matched_values_are_byte-exact (0.00s)
+    --- PASS: TestCanonicalDistinctInputs/near_the_safe_boundary (0.00s)
+=== RUN   TestMatchedValuesNotNormalised
+--- PASS: TestMatchedValuesNotNormalised (0.00s)
+=== RUN   TestOperandOrderKeepsBehaviour
+--- PASS: TestOperandOrderKeepsBehaviour (0.00s)
+=== RUN   TestCanonicalFormProperties
+--- PASS: TestCanonicalFormProperties (0.02s)
+=== RUN   TestSnapshotImmutable
+--- PASS: TestSnapshotImmutable (0.00s)
+=== RUN   TestStage1EachReason
+--- PASS: TestStage1EachReason (0.00s)
+=== RUN   TestStage1Precedence
+--- PASS: TestStage1Precedence (0.00s)
+=== RUN   TestMissingFactsAreNotZero
+--- PASS: TestMissingFactsAreNotZero (0.00s)
+=== RUN   TestBusinessTimezoneBoundaries
+--- PASS: TestBusinessTimezoneBoundaries (0.00s)
+=== RUN   TestResolvedBusinessTime
+--- PASS: TestResolvedBusinessTime (0.00s)
+=== RUN   TestWindowAndLimitEdges
+--- PASS: TestWindowAndLimitEdges (0.00s)
+=== RUN   TestCartConditions
+--- PASS: TestCartConditions (0.01s)
+=== RUN   TestExamplesCompile
+=== RUN   TestExamplesCompile/tie_order
+=== RUN   TestExamplesCompile/buy_x_get_y_slots
+=== RUN   TestExamplesCompile/bundle_and_order_defaults
+=== RUN   TestExamplesCompile/stages
+=== RUN   TestExamplesCompile/candidates
+--- PASS: TestExamplesCompile (0.10s)
+    --- PASS: TestExamplesCompile/tie_order (0.00s)
+    --- PASS: TestExamplesCompile/buy_x_get_y_slots (0.00s)
+    --- PASS: TestExamplesCompile/bundle_and_order_defaults (0.00s)
+    --- PASS: TestExamplesCompile/stages (0.00s)
+    --- PASS: TestExamplesCompile/candidates (0.00s)
+=== RUN   TestPhase0InvalidFixtures
+=== RUN   TestPhase0InvalidFixtures/compiler-benefit-slot-missing
+=== RUN   TestPhase0InvalidFixtures/compiler-depth-limit
+=== RUN   TestPhase0InvalidFixtures/compiler-discount-on-qualifier
+=== RUN   TestPhase0InvalidFixtures/compiler-duplicate-id
+=== RUN   TestPhase0InvalidFixtures/compiler-duplicate-slot-name
+=== RUN   TestPhase0InvalidFixtures/compiler-integer-written-as-float
+=== RUN   TestPhase0InvalidFixtures/compiler-item-benefit-without-pattern
+=== RUN   TestPhase0InvalidFixtures/compiler-non-utc-time
+=== RUN   TestPhase0InvalidFixtures/compiler-order-benefit-with-pattern-target
+=== RUN   TestPhase0InvalidFixtures/compiler-window-reversed
+=== RUN   TestPhase0InvalidFixtures/schema-bad-id
+=== RUN   TestPhase0InvalidFixtures/schema-bad-time-of-day
+=== RUN   TestPhase0InvalidFixtures/schema-cross-stage-reference
+=== RUN   TestPhase0InvalidFixtures/schema-empty-in-list
+=== RUN   TestPhase0InvalidFixtures/schema-limit-window-zero
+=== RUN   TestPhase0InvalidFixtures/schema-missing-policy
+=== RUN   TestPhase0InvalidFixtures/schema-money-as-string
+=== RUN   TestPhase0InvalidFixtures/schema-negative-bundle-price
+=== RUN   TestPhase0InvalidFixtures/schema-percent-as-decimal
+=== RUN   TestPhase0InvalidFixtures/schema-percent-out-of-range
+=== RUN   TestPhase0InvalidFixtures/schema-selector-two-keys
+=== RUN   TestPhase0InvalidFixtures/schema-slot-qty-zero
+=== RUN   TestPhase0InvalidFixtures/schema-too-many-slots
+=== RUN   TestPhase0InvalidFixtures/schema-unknown-field
+=== RUN   TestPhase0InvalidFixtures/schema-unknown-pick
+=== RUN   TestPhase0InvalidFixtures/schema-wrong-schema-version
+--- PASS: TestPhase0InvalidFixtures (0.03s)
+    --- PASS: TestPhase0InvalidFixtures/compiler-benefit-slot-missing (0.00s)
+    --- PASS: TestPhase0InvalidFixtures/compiler-depth-limit (0.00s)
+    --- PASS: TestPhase0InvalidFixtures/compiler-discount-on-qualifier (0.00s)
+    --- PASS: TestPhase0InvalidFixtures/compiler-duplicate-id (0.00s)
+    --- PASS: TestPhase0InvalidFixtures/compiler-duplicate-slot-name (0.00s)
+    --- PASS: TestPhase0InvalidFixtures/compiler-integer-written-as-float (0.00s)
+    --- PASS: TestPhase0InvalidFixtures/compiler-item-benefit-without-pattern (0.00s)
+    --- PASS: TestPhase0InvalidFixtures/compiler-non-utc-time (0.00s)
+    --- PASS: TestPhase0InvalidFixtures/compiler-order-benefit-with-pattern-target (0.00s)
+    --- PASS: TestPhase0InvalidFixtures/compiler-window-reversed (0.00s)
+    --- PASS: TestPhase0InvalidFixtures/schema-bad-id (0.00s)
+    --- PASS: TestPhase0InvalidFixtures/schema-bad-time-of-day (0.00s)
+    --- PASS: TestPhase0InvalidFixtures/schema-cross-stage-reference (0.00s)
+    --- PASS: TestPhase0InvalidFixtures/schema-empty-in-list (0.01s)
+    --- PASS: TestPhase0InvalidFixtures/schema-limit-window-zero (0.00s)
+    --- PASS: TestPhase0InvalidFixtures/schema-missing-policy (0.00s)
+    --- PASS: TestPhase0InvalidFixtures/schema-money-as-string (0.00s)
+    --- PASS: TestPhase0InvalidFixtures/schema-negative-bundle-price (0.00s)
+    --- PASS: TestPhase0InvalidFixtures/schema-percent-as-decimal (0.00s)
+    --- PASS: TestPhase0InvalidFixtures/schema-percent-out-of-range (0.00s)
+    --- PASS: TestPhase0InvalidFixtures/schema-selector-two-keys (0.00s)
+    --- PASS: TestPhase0InvalidFixtures/schema-slot-qty-zero (0.00s)
+    --- PASS: TestPhase0InvalidFixtures/schema-too-many-slots (0.00s)
+    --- PASS: TestPhase0InvalidFixtures/schema-unknown-field (0.00s)
+    --- PASS: TestPhase0InvalidFixtures/schema-unknown-pick (0.00s)
+    --- PASS: TestPhase0InvalidFixtures/schema-wrong-schema-version (0.00s)
+=== RUN   TestConcurrentLookups
+--- PASS: TestConcurrentLookups (0.01s)
+=== RUN   TestIndexRetainsFullScan
+    index_test.go:195: [rapid] OK, passed 100 tests (556.992625ms)
+--- PASS: TestIndexRetainsFullScan (0.56s)
+=== RUN   TestIndexPlacement
+--- PASS: TestIndexPlacement (0.00s)
+=== RUN   TestInvalidRuleSets
+=== RUN   TestInvalidRuleSets/unknown_top-level_field
+=== RUN   TestInvalidRuleSets/missing_rules
+=== RUN   TestInvalidRuleSets/missing_schema_version
+=== RUN   TestInvalidRuleSets/empty_rules
+=== RUN   TestInvalidRuleSets/rules_not_an_array
+=== RUN   TestInvalidRuleSets/schema_version_2
+=== RUN   TestInvalidRuleSets/schema_version_as_string
+=== RUN   TestInvalidRuleSets/too_many_rules
+=== RUN   TestInvalidRuleSets/rule_not_an_object
+=== RUN   TestInvalidRuleSets/integer_above_safe_range
+=== RUN   TestInvalidRuleSets/integer_below_safe_range
+=== RUN   TestInvalidRuleSets/integer_beyond_int64
+=== RUN   TestInvalidRuleSets/exponent
+=== RUN   TestInvalidRuleSets/priority_out_of_range
+=== RUN   TestInvalidRuleSets/amount_off_zero
+=== RUN   TestInvalidRuleSets/bundle_above_money_max
+=== RUN   TestInvalidRuleSets/repeat_above_limit
+=== RUN   TestInvalidRuleSets/slot_qty_above_limit
+=== RUN   TestInvalidRuleSets/limit_count_zero
+=== RUN   TestInvalidRuleSets/empty_name
+=== RUN   TestInvalidRuleSets/long_exclusivity_group
+=== RUN   TestInvalidRuleSets/enabled_not_boolean
+=== RUN   TestInvalidRuleSets/unknown_template
+=== RUN   TestInvalidRuleSets/bad_limit_key
+=== RUN   TestInvalidRuleSets/bad_slot_name
+=== RUN   TestInvalidRuleSets/unknown_role
+=== RUN   TestInvalidRuleSets/slot_missing_role
+=== RUN   TestInvalidRuleSets/unknown_benefit_type
+=== RUN   TestInvalidRuleSets/field_of_another_benefit_type
+=== RUN   TestInvalidRuleSets/benefit_missing_field
+=== RUN   TestInvalidRuleSets/customer_limit_missing_window
+=== RUN   TestInvalidRuleSets/fractional_seconds
+=== RUN   TestInvalidRuleSets/not_a_time
+=== RUN   TestInvalidRuleSets/wildcard_with_values
+=== RUN   TestInvalidRuleSets/unknown_availability_field
+=== RUN   TestInvalidRuleSets/bad_day
+=== RUN   TestInvalidRuleSets/hour_24
+=== RUN   TestInvalidRuleSets/empty_time_window
+=== RUN   TestInvalidRuleSets/empty_comparison
+=== RUN   TestInvalidRuleSets/empty_range
+=== RUN   TestInvalidRuleSets/unknown_comparison
+=== RUN   TestInvalidRuleSets/cart.qty_without_bound
+=== RUN   TestInvalidRuleSets/cart.qty_without_select
+=== RUN   TestInvalidRuleSets/context_condition_in_selector
+=== RUN   TestInvalidRuleSets/subtotal_in_selector
+=== RUN   TestInvalidRuleSets/selector_in_eligibility
+=== RUN   TestInvalidRuleSets/selector_in_requires
+=== RUN   TestInvalidRuleSets/context_condition_in_requires
+=== RUN   TestInvalidRuleSets/unknown_condition
+=== RUN   TestInvalidRuleSets/empty_selector
+=== RUN   TestInvalidRuleSets/attribute_eq_and_in
+=== RUN   TestInvalidRuleSets/attribute_without_value
+=== RUN   TestInvalidRuleSets/tags_without_mode
+=== RUN   TestInvalidRuleSets/empty_in_value
+=== RUN   TestInvalidRuleSets/in_list_too_long
+=== RUN   TestInvalidRuleSets/selector_depth
+=== RUN   TestInvalidRuleSets/condition_nodes
+=== RUN   TestInvalidRuleSets/selector_leaves
+=== RUN   TestInvalidRuleSets/order_benefit_repeats
+=== RUN   TestInvalidRuleSets/bundle_of_qualifiers
+=== RUN   TestInvalidRuleSets/fallback_cap
+--- PASS: TestInvalidRuleSets (0.01s)
+    --- PASS: TestInvalidRuleSets/unknown_top-level_field (0.00s)
+    --- PASS: TestInvalidRuleSets/missing_rules (0.00s)
+    --- PASS: TestInvalidRuleSets/missing_schema_version (0.00s)
+    --- PASS: TestInvalidRuleSets/empty_rules (0.00s)
+    --- PASS: TestInvalidRuleSets/rules_not_an_array (0.00s)
+    --- PASS: TestInvalidRuleSets/schema_version_2 (0.00s)
+    --- PASS: TestInvalidRuleSets/schema_version_as_string (0.00s)
+    --- PASS: TestInvalidRuleSets/too_many_rules (0.00s)
+    --- PASS: TestInvalidRuleSets/rule_not_an_object (0.00s)
+    --- PASS: TestInvalidRuleSets/integer_above_safe_range (0.00s)
+    --- PASS: TestInvalidRuleSets/integer_below_safe_range (0.00s)
+    --- PASS: TestInvalidRuleSets/integer_beyond_int64 (0.00s)
+    --- PASS: TestInvalidRuleSets/exponent (0.00s)
+    --- PASS: TestInvalidRuleSets/priority_out_of_range (0.00s)
+    --- PASS: TestInvalidRuleSets/amount_off_zero (0.00s)
+    --- PASS: TestInvalidRuleSets/bundle_above_money_max (0.00s)
+    --- PASS: TestInvalidRuleSets/repeat_above_limit (0.00s)
+    --- PASS: TestInvalidRuleSets/slot_qty_above_limit (0.00s)
+    --- PASS: TestInvalidRuleSets/limit_count_zero (0.00s)
+    --- PASS: TestInvalidRuleSets/empty_name (0.00s)
+    --- PASS: TestInvalidRuleSets/long_exclusivity_group (0.00s)
+    --- PASS: TestInvalidRuleSets/enabled_not_boolean (0.00s)
+    --- PASS: TestInvalidRuleSets/unknown_template (0.00s)
+    --- PASS: TestInvalidRuleSets/bad_limit_key (0.00s)
+    --- PASS: TestInvalidRuleSets/bad_slot_name (0.00s)
+    --- PASS: TestInvalidRuleSets/unknown_role (0.00s)
+    --- PASS: TestInvalidRuleSets/slot_missing_role (0.00s)
+    --- PASS: TestInvalidRuleSets/unknown_benefit_type (0.00s)
+    --- PASS: TestInvalidRuleSets/field_of_another_benefit_type (0.00s)
+    --- PASS: TestInvalidRuleSets/benefit_missing_field (0.00s)
+    --- PASS: TestInvalidRuleSets/customer_limit_missing_window (0.00s)
+    --- PASS: TestInvalidRuleSets/fractional_seconds (0.00s)
+    --- PASS: TestInvalidRuleSets/not_a_time (0.00s)
+    --- PASS: TestInvalidRuleSets/wildcard_with_values (0.00s)
+    --- PASS: TestInvalidRuleSets/unknown_availability_field (0.00s)
+    --- PASS: TestInvalidRuleSets/bad_day (0.00s)
+    --- PASS: TestInvalidRuleSets/hour_24 (0.00s)
+    --- PASS: TestInvalidRuleSets/empty_time_window (0.00s)
+    --- PASS: TestInvalidRuleSets/empty_comparison (0.00s)
+    --- PASS: TestInvalidRuleSets/empty_range (0.00s)
+    --- PASS: TestInvalidRuleSets/unknown_comparison (0.00s)
+    --- PASS: TestInvalidRuleSets/cart.qty_without_bound (0.00s)
+    --- PASS: TestInvalidRuleSets/cart.qty_without_select (0.00s)
+    --- PASS: TestInvalidRuleSets/context_condition_in_selector (0.00s)
+    --- PASS: TestInvalidRuleSets/subtotal_in_selector (0.00s)
+    --- PASS: TestInvalidRuleSets/selector_in_eligibility (0.00s)
+    --- PASS: TestInvalidRuleSets/selector_in_requires (0.00s)
+    --- PASS: TestInvalidRuleSets/context_condition_in_requires (0.00s)
+    --- PASS: TestInvalidRuleSets/unknown_condition (0.00s)
+    --- PASS: TestInvalidRuleSets/empty_selector (0.00s)
+    --- PASS: TestInvalidRuleSets/attribute_eq_and_in (0.00s)
+    --- PASS: TestInvalidRuleSets/attribute_without_value (0.00s)
+    --- PASS: TestInvalidRuleSets/tags_without_mode (0.00s)
+    --- PASS: TestInvalidRuleSets/empty_in_value (0.00s)
+    --- PASS: TestInvalidRuleSets/in_list_too_long (0.00s)
+    --- PASS: TestInvalidRuleSets/selector_depth (0.00s)
+    --- PASS: TestInvalidRuleSets/condition_nodes (0.00s)
+    --- PASS: TestInvalidRuleSets/selector_leaves (0.00s)
+    --- PASS: TestInvalidRuleSets/order_benefit_repeats (0.00s)
+    --- PASS: TestInvalidRuleSets/bundle_of_qualifiers (0.00s)
+    --- PASS: TestInvalidRuleSets/fallback_cap (0.00s)
+=== RUN   TestParseErrors
+=== RUN   TestParseErrors/trailing_JSON
+=== RUN   TestParseErrors/duplicate_key
+=== RUN   TestParseErrors/invalid_UTF-8
+=== RUN   TestParseErrors/unpaired_surrogate
+=== RUN   TestParseErrors/control_character
+=== RUN   TestParseErrors/leading_zero
+=== RUN   TestParseErrors/unterminated
+=== RUN   TestParseErrors/bare_word
+=== RUN   TestParseErrors/nesting_bound
+--- PASS: TestParseErrors (0.00s)
+    --- PASS: TestParseErrors/trailing_JSON (0.00s)
+    --- PASS: TestParseErrors/duplicate_key (0.00s)
+    --- PASS: TestParseErrors/invalid_UTF-8 (0.00s)
+    --- PASS: TestParseErrors/unpaired_surrogate (0.00s)
+    --- PASS: TestParseErrors/control_character (0.00s)
+    --- PASS: TestParseErrors/leading_zero (0.00s)
+    --- PASS: TestParseErrors/unterminated (0.00s)
+    --- PASS: TestParseErrors/bare_word (0.00s)
+    --- PASS: TestParseErrors/nesting_bound (0.00s)
+=== RUN   TestPayloadLimitBeforeDecoding
+--- PASS: TestPayloadLimitBeforeDecoding (0.01s)
+=== RUN   TestMultipleErrorsStableOrder
+--- PASS: TestMultipleErrorsStableOrder (0.00s)
+=== RUN   TestErrorTruncation
+--- PASS: TestErrorTruncation (0.00s)
+=== RUN   TestLookupAllocations
+--- PASS: TestLookupAllocations (2.44s)
+=== RUN   TestEligibleZeroAllocations
+--- PASS: TestEligibleZeroAllocations (0.04s)
+=== RUN   TestBenchFixtureComposition
+--- PASS: TestBenchFixtureComposition (0.77s)
+=== RUN   FuzzCompile
+=== RUN   FuzzCompile/seed#0
+=== RUN   FuzzCompile/seed#1
+=== RUN   FuzzCompile/seed#2
+=== RUN   FuzzCompile/seed#3
+=== RUN   FuzzCompile/seed#4
+=== RUN   FuzzCompile/seed#5
+=== RUN   FuzzCompile/00434062565078d0
+=== RUN   FuzzCompile/021b07dc9b4b4a72
+=== RUN   FuzzCompile/0266ddc1eca2e9d2
+=== RUN   FuzzCompile/02ec62df4fd37277
+=== RUN   FuzzCompile/03b09afebea19504
+=== RUN   FuzzCompile/047cad7b08f335cc
+=== RUN   FuzzCompile/04d5488315f1ac59
+=== RUN   FuzzCompile/061995370d9642ae
+=== RUN   FuzzCompile/0670fca88690c57a
+=== RUN   FuzzCompile/0f82204dbf2f17c8
+=== RUN   FuzzCompile/11234f594e358ee6
+=== RUN   FuzzCompile/14c00e2c218294d1
+=== RUN   FuzzCompile/173284d6d5ecce39
+=== RUN   FuzzCompile/1761e4dfd2579aaf
+=== RUN   FuzzCompile/185deddbffa5a728
+=== RUN   FuzzCompile/189c3fd12cbefb1e
+=== RUN   FuzzCompile/19164df4994754d5
+=== RUN   FuzzCompile/19a8e31dda3c8587
+=== RUN   FuzzCompile/19a933a3b94519e7
+=== RUN   FuzzCompile/1a8cb2a8d35cc337
+=== RUN   FuzzCompile/1b05d6b3a227a1e0
+=== RUN   FuzzCompile/1bef11ee7fed62eb
+=== RUN   FuzzCompile/1c57beb58aaa8c54
+=== RUN   FuzzCompile/1ca2d56e7d7cf5b9
+=== RUN   FuzzCompile/1cdbb6de5893b6be
+=== RUN   FuzzCompile/1d23c9d6ff140107
+=== RUN   FuzzCompile/1dbd53edb4db5685
+=== RUN   FuzzCompile/1e6556822e67d7a5
+=== RUN   FuzzCompile/1f0f9238cb29050f
+=== RUN   FuzzCompile/20b44e13eb0dc17e
+=== RUN   FuzzCompile/210a6c374bb6226b
+=== RUN   FuzzCompile/247924ecb024f722
+=== RUN   FuzzCompile/24fbfd0b59ccf7d3
+=== RUN   FuzzCompile/29feff6143efffac
+=== RUN   FuzzCompile/2a1647372e55bdba
+=== RUN   FuzzCompile/2b7db3f592a0d526
+=== RUN   FuzzCompile/2bdb3e6c06ffbaee
+=== RUN   FuzzCompile/2c63c27df8b270fd
+=== RUN   FuzzCompile/2d3b44ca51415d81
+=== RUN   FuzzCompile/2e37bd97e4e91218
+=== RUN   FuzzCompile/2eba869aa6e2c993
+=== RUN   FuzzCompile/2f0546f9c7555a84
+=== RUN   FuzzCompile/2f380dd97fb96f7b
+=== RUN   FuzzCompile/2f4ce4b0e37df833
+=== RUN   FuzzCompile/31eb66b7f096bfe1
+=== RUN   FuzzCompile/32c095a3073b4fd4
+=== RUN   FuzzCompile/32e37eddbac23dfc
+=== RUN   FuzzCompile/3419eecb10028ce1
+=== RUN   FuzzCompile/37252cdb54a61cf9
+=== RUN   FuzzCompile/3868045e23c80b7a
+=== RUN   FuzzCompile/3cb93bfc6d37864e
+=== RUN   FuzzCompile/3d1940da4bf6f803
+=== RUN   FuzzCompile/3e3b6997266667b5
+=== RUN   FuzzCompile/41a7f7bd7d4739d6
+=== RUN   FuzzCompile/42a4a6a85a1022d9
+=== RUN   FuzzCompile/4323e07c101337ee
+=== RUN   FuzzCompile/45c0903c9819b2f3
+=== RUN   FuzzCompile/45cf49b960315737
+=== RUN   FuzzCompile/460ba541bb8519cc
+=== RUN   FuzzCompile/48b410e8189a0b8e
+=== RUN   FuzzCompile/491e3fb328766d14
+=== RUN   FuzzCompile/49fac6f06d80216e
+=== RUN   FuzzCompile/4fe2c467bace5052
+=== RUN   FuzzCompile/4fe78a4aedad6324
+=== RUN   FuzzCompile/510f941b3164c1f2
+=== RUN   FuzzCompile/5373362f64bfdac8
+=== RUN   FuzzCompile/53e966f784d662cd
+=== RUN   FuzzCompile/540d2d96a2107e8c
+=== RUN   FuzzCompile/5549cbcc01613a48
+=== RUN   FuzzCompile/555d323a03160f03
+=== RUN   FuzzCompile/56132aaff28b138a
+=== RUN   FuzzCompile/564893ff642a6964
+=== RUN   FuzzCompile/56be0dd9d6be46d6
+=== RUN   FuzzCompile/582528ddfad69eb5
+=== RUN   FuzzCompile/5a4a5675e6091c78
+=== RUN   FuzzCompile/5ac970950c06f056
+=== RUN   FuzzCompile/5cd238fa72400062
+=== RUN   FuzzCompile/5f9aacaf340c2625
+=== RUN   FuzzCompile/5f9de81f2a712a5f
+=== RUN   FuzzCompile/60de554a5a8fcd05
+=== RUN   FuzzCompile/61f834c70af9701d
+=== RUN   FuzzCompile/633ad2f52d79db8d
+=== RUN   FuzzCompile/655f2384cd5d5f3f
+=== RUN   FuzzCompile/672e70d943134eab
+=== RUN   FuzzCompile/681209ae582e9cbf
+=== RUN   FuzzCompile/6be37ee9640c586d
+=== RUN   FuzzCompile/6c64e1b1345aa3ba
+=== RUN   FuzzCompile/6c77fd6b905c5fd1
+=== RUN   FuzzCompile/6d3aa6ba5a2568e5
+=== RUN   FuzzCompile/6ee4f4034377f060
+=== RUN   FuzzCompile/6f19c0c1f6b16be7
+=== RUN   FuzzCompile/6f4cc2252c7eacb1
+=== RUN   FuzzCompile/6f9c29532ccb80bf
+=== RUN   FuzzCompile/708abcc74895df93
+=== RUN   FuzzCompile/7386636eb75dd0cd
+=== RUN   FuzzCompile/748ffa40392b1c15
+=== RUN   FuzzCompile/74a478768ac5d12c
+=== RUN   FuzzCompile/76a8b182b853126b
+=== RUN   FuzzCompile/76cc7ebfbe7e4c42
+=== RUN   FuzzCompile/81cceb6c458afbb6
+=== RUN   FuzzCompile/82c109bcdb7d9b36
+=== RUN   FuzzCompile/82fd7f5f0c62affc
+=== RUN   FuzzCompile/83d73a88ea4c3d96
+=== RUN   FuzzCompile/83f67acbdaf994c6
+=== RUN   FuzzCompile/85261c404f2b1a12
+=== RUN   FuzzCompile/8529947d7a34a12d
+=== RUN   FuzzCompile/86244314f4251a2a
+=== RUN   FuzzCompile/88733cf0fe0be352
+=== RUN   FuzzCompile/8a0f91db1061a7fe
+=== RUN   FuzzCompile/8a5282e5abb68b71
+=== RUN   FuzzCompile/8b80bdb4c713542d
+=== RUN   FuzzCompile/905eebc6044a4f11
+=== RUN   FuzzCompile/916d1b270bc67219
+=== RUN   FuzzCompile/94f7712f51d423cd
+=== RUN   FuzzCompile/9554e9bf65445b79
+=== RUN   FuzzCompile/95967d5048d679ed
+=== RUN   FuzzCompile/959dd898a1bc0d33
+=== RUN   FuzzCompile/96aac43014471adc
+=== RUN   FuzzCompile/96def1e98cf56d5d
+=== RUN   FuzzCompile/97c699686d2598c5
+=== RUN   FuzzCompile/98815a136554b2ea
+=== RUN   FuzzCompile/98c98b7bedfd2e2b
+=== RUN   FuzzCompile/9b9700768f5803db
+=== RUN   FuzzCompile/9c1063e9b083e445
+=== RUN   FuzzCompile/9e4627b860621eb6
+=== RUN   FuzzCompile/9fca9a7905d9fff1
+=== RUN   FuzzCompile/a0930b09f76dfd52
+=== RUN   FuzzCompile/a2d7366490f6e1d7
+=== RUN   FuzzCompile/a5775dd298b90a6c
+=== RUN   FuzzCompile/a587153840a97351
+=== RUN   FuzzCompile/a6bb119d9f80ff68
+=== RUN   FuzzCompile/a7dcc0e19f806f88
+=== RUN   FuzzCompile/a858c355bbe704aa
+=== RUN   FuzzCompile/a955c588d78b5c3a
+=== RUN   FuzzCompile/a96c0ef432c3ef8e
+=== RUN   FuzzCompile/ab275659fd14d6ec
+=== RUN   FuzzCompile/adfeedf7c8af1266
+=== RUN   FuzzCompile/ae77b6880d7e79f1
+=== RUN   FuzzCompile/b1ffb2df06817f07
+=== RUN   FuzzCompile/b3580555afb014eb
+=== RUN   FuzzCompile/b3c07ec39818a43f
+=== RUN   FuzzCompile/b4188b1837fa5c01
+=== RUN   FuzzCompile/b4ea052cfe221f0a
+=== RUN   FuzzCompile/b581f238d95755b9
+=== RUN   FuzzCompile/b60a35d06094d1c2
+=== RUN   FuzzCompile/b63e643c50caed59
+=== RUN   FuzzCompile/b72be82047da3ebe
+=== RUN   FuzzCompile/b7e4febddc09e9f4
+=== RUN   FuzzCompile/bb561cf8dd35c07f
+=== RUN   FuzzCompile/be2285b4c12f48e4
+=== RUN   FuzzCompile/be3d7d80bdde51ec
+=== RUN   FuzzCompile/bef8b4ce8aba489a
+=== RUN   FuzzCompile/bf062c040914d069
+=== RUN   FuzzCompile/c155d906cf2813ee
+=== RUN   FuzzCompile/c29cfd61c19a4d4c
+=== RUN   FuzzCompile/c34f0cce2fcba64e
+=== RUN   FuzzCompile/c351153286c6a73b
+=== RUN   FuzzCompile/c35fc4f06975c824
+=== RUN   FuzzCompile/c4694c5d71037411
+=== RUN   FuzzCompile/c5d674d0c64d2ade
+=== RUN   FuzzCompile/c690d58e569f9550
+=== RUN   FuzzCompile/c6946fc5079656df
+=== RUN   FuzzCompile/c93e12a1e6e54d31
+=== RUN   FuzzCompile/c98f5ea441afa2e0
+=== RUN   FuzzCompile/c9a733dc1c3db8bd
+=== RUN   FuzzCompile/ccc2c1c3fa0e9c19
+=== RUN   FuzzCompile/cd6c4e6be2404963
+=== RUN   FuzzCompile/cd91bfe1ced0d57b
+=== RUN   FuzzCompile/ce076a25767ca917
+=== RUN   FuzzCompile/cf667c6f1f3282c1
+=== RUN   FuzzCompile/cfadf9844196070c
+=== RUN   FuzzCompile/d112a4c5dec2c91c
+=== RUN   FuzzCompile/d1b9427024165c24
+=== RUN   FuzzCompile/d34915e49778ed68
+=== RUN   FuzzCompile/d55757d97a1f10d1
+=== RUN   FuzzCompile/d6f755e1bf6795e4
+=== RUN   FuzzCompile/d7fa510f6ca27518
+=== RUN   FuzzCompile/da11f9a0a9b25e72
+=== RUN   FuzzCompile/dcb4345e83091796
+=== RUN   FuzzCompile/de35ed0e8078c6ef
+=== RUN   FuzzCompile/df7467a8b69bed29
+=== RUN   FuzzCompile/dffb068d1b0d02bf
+=== RUN   FuzzCompile/e0118af98e6e8190
+=== RUN   FuzzCompile/e116d3b3f762f871
+=== RUN   FuzzCompile/e18dfc6b8ffbda14
+=== RUN   FuzzCompile/e268eb9999588153
+=== RUN   FuzzCompile/e2829b7bd91d324e
+=== RUN   FuzzCompile/e35d367a6d5f0b1f
+=== RUN   FuzzCompile/e36856b25a82e1f4
+=== RUN   FuzzCompile/e4279df3c490a5ae
+=== RUN   FuzzCompile/e5545fa008882d27
+=== RUN   FuzzCompile/e9f167b29021d697
+=== RUN   FuzzCompile/ea5f97168181a9ad
+=== RUN   FuzzCompile/eb8075251c0a768c
+=== RUN   FuzzCompile/ecad275fcc131535
+=== RUN   FuzzCompile/ed7cd1e464838402
+=== RUN   FuzzCompile/f05b275f8bd8c04c
+=== RUN   FuzzCompile/f112400c39ae7075
+=== RUN   FuzzCompile/f2a43be70155aa53
+=== RUN   FuzzCompile/f35e37c0e30ffd2e
+=== RUN   FuzzCompile/f417a37dc98516cc
+=== RUN   FuzzCompile/f6239cb64d3f3a1c
+=== RUN   FuzzCompile/fb95e2f6bc9466a2
+=== RUN   FuzzCompile/fc51efd3ef00786b
+=== RUN   FuzzCompile/ffd04c9b839a78e0
+--- PASS: FuzzCompile (0.05s)
+    --- PASS: FuzzCompile/seed#0 (0.00s)
+    --- PASS: FuzzCompile/seed#1 (0.00s)
+    --- PASS: FuzzCompile/seed#2 (0.00s)
+    --- PASS: FuzzCompile/seed#3 (0.00s)
+    --- PASS: FuzzCompile/seed#4 (0.00s)
+    --- PASS: FuzzCompile/seed#5 (0.00s)
+    --- PASS: FuzzCompile/00434062565078d0 (0.00s)
+    --- PASS: FuzzCompile/021b07dc9b4b4a72 (0.00s)
+    --- PASS: FuzzCompile/0266ddc1eca2e9d2 (0.00s)
+    --- PASS: FuzzCompile/02ec62df4fd37277 (0.00s)
+    --- PASS: FuzzCompile/03b09afebea19504 (0.00s)
+    --- PASS: FuzzCompile/047cad7b08f335cc (0.00s)
+    --- PASS: FuzzCompile/04d5488315f1ac59 (0.00s)
+    --- PASS: FuzzCompile/061995370d9642ae (0.00s)
+    --- PASS: FuzzCompile/0670fca88690c57a (0.00s)
+    --- PASS: FuzzCompile/0f82204dbf2f17c8 (0.00s)
+    --- PASS: FuzzCompile/11234f594e358ee6 (0.00s)
+    --- PASS: FuzzCompile/14c00e2c218294d1 (0.00s)
+    --- PASS: FuzzCompile/173284d6d5ecce39 (0.00s)
+    --- PASS: FuzzCompile/1761e4dfd2579aaf (0.00s)
+    --- PASS: FuzzCompile/185deddbffa5a728 (0.00s)
+    --- PASS: FuzzCompile/189c3fd12cbefb1e (0.00s)
+    --- PASS: FuzzCompile/19164df4994754d5 (0.00s)
+    --- PASS: FuzzCompile/19a8e31dda3c8587 (0.00s)
+    --- PASS: FuzzCompile/19a933a3b94519e7 (0.00s)
+    --- PASS: FuzzCompile/1a8cb2a8d35cc337 (0.00s)
+    --- PASS: FuzzCompile/1b05d6b3a227a1e0 (0.00s)
+    --- PASS: FuzzCompile/1bef11ee7fed62eb (0.00s)
+    --- PASS: FuzzCompile/1c57beb58aaa8c54 (0.00s)
+    --- PASS: FuzzCompile/1ca2d56e7d7cf5b9 (0.00s)
+    --- PASS: FuzzCompile/1cdbb6de5893b6be (0.00s)
+    --- PASS: FuzzCompile/1d23c9d6ff140107 (0.00s)
+    --- PASS: FuzzCompile/1dbd53edb4db5685 (0.00s)
+    --- PASS: FuzzCompile/1e6556822e67d7a5 (0.00s)
+    --- PASS: FuzzCompile/1f0f9238cb29050f (0.00s)
+    --- PASS: FuzzCompile/20b44e13eb0dc17e (0.00s)
+    --- PASS: FuzzCompile/210a6c374bb6226b (0.00s)
+    --- PASS: FuzzCompile/247924ecb024f722 (0.00s)
+    --- PASS: FuzzCompile/24fbfd0b59ccf7d3 (0.00s)
+    --- PASS: FuzzCompile/29feff6143efffac (0.00s)
+    --- PASS: FuzzCompile/2a1647372e55bdba (0.00s)
+    --- PASS: FuzzCompile/2b7db3f592a0d526 (0.00s)
+    --- PASS: FuzzCompile/2bdb3e6c06ffbaee (0.00s)
+    --- PASS: FuzzCompile/2c63c27df8b270fd (0.00s)
+    --- PASS: FuzzCompile/2d3b44ca51415d81 (0.00s)
+    --- PASS: FuzzCompile/2e37bd97e4e91218 (0.00s)
+    --- PASS: FuzzCompile/2eba869aa6e2c993 (0.00s)
+    --- PASS: FuzzCompile/2f0546f9c7555a84 (0.00s)
+    --- PASS: FuzzCompile/2f380dd97fb96f7b (0.00s)
+    --- PASS: FuzzCompile/2f4ce4b0e37df833 (0.00s)
+    --- PASS: FuzzCompile/31eb66b7f096bfe1 (0.00s)
+    --- PASS: FuzzCompile/32c095a3073b4fd4 (0.00s)
+    --- PASS: FuzzCompile/32e37eddbac23dfc (0.00s)
+    --- PASS: FuzzCompile/3419eecb10028ce1 (0.00s)
+    --- PASS: FuzzCompile/37252cdb54a61cf9 (0.00s)
+    --- PASS: FuzzCompile/3868045e23c80b7a (0.00s)
+    --- PASS: FuzzCompile/3cb93bfc6d37864e (0.00s)
+    --- PASS: FuzzCompile/3d1940da4bf6f803 (0.00s)
+    --- PASS: FuzzCompile/3e3b6997266667b5 (0.00s)
+    --- PASS: FuzzCompile/41a7f7bd7d4739d6 (0.00s)
+    --- PASS: FuzzCompile/42a4a6a85a1022d9 (0.00s)
+    --- PASS: FuzzCompile/4323e07c101337ee (0.00s)
+    --- PASS: FuzzCompile/45c0903c9819b2f3 (0.00s)
+    --- PASS: FuzzCompile/45cf49b960315737 (0.00s)
+    --- PASS: FuzzCompile/460ba541bb8519cc (0.00s)
+    --- PASS: FuzzCompile/48b410e8189a0b8e (0.00s)
+    --- PASS: FuzzCompile/491e3fb328766d14 (0.00s)
+    --- PASS: FuzzCompile/49fac6f06d80216e (0.00s)
+    --- PASS: FuzzCompile/4fe2c467bace5052 (0.00s)
+    --- PASS: FuzzCompile/4fe78a4aedad6324 (0.00s)
+    --- PASS: FuzzCompile/510f941b3164c1f2 (0.00s)
+    --- PASS: FuzzCompile/5373362f64bfdac8 (0.00s)
+    --- PASS: FuzzCompile/53e966f784d662cd (0.00s)
+    --- PASS: FuzzCompile/540d2d96a2107e8c (0.00s)
+    --- PASS: FuzzCompile/5549cbcc01613a48 (0.00s)
+    --- PASS: FuzzCompile/555d323a03160f03 (0.00s)
+    --- PASS: FuzzCompile/56132aaff28b138a (0.00s)
+    --- PASS: FuzzCompile/564893ff642a6964 (0.00s)
+    --- PASS: FuzzCompile/56be0dd9d6be46d6 (0.00s)
+    --- PASS: FuzzCompile/582528ddfad69eb5 (0.00s)
+    --- PASS: FuzzCompile/5a4a5675e6091c78 (0.00s)
+    --- PASS: FuzzCompile/5ac970950c06f056 (0.00s)
+    --- PASS: FuzzCompile/5cd238fa72400062 (0.00s)
+    --- PASS: FuzzCompile/5f9aacaf340c2625 (0.00s)
+    --- PASS: FuzzCompile/5f9de81f2a712a5f (0.00s)
+    --- PASS: FuzzCompile/60de554a5a8fcd05 (0.00s)
+    --- PASS: FuzzCompile/61f834c70af9701d (0.00s)
+    --- PASS: FuzzCompile/633ad2f52d79db8d (0.00s)
+    --- PASS: FuzzCompile/655f2384cd5d5f3f (0.00s)
+    --- PASS: FuzzCompile/672e70d943134eab (0.00s)
+    --- PASS: FuzzCompile/681209ae582e9cbf (0.00s)
+    --- PASS: FuzzCompile/6be37ee9640c586d (0.00s)
+    --- PASS: FuzzCompile/6c64e1b1345aa3ba (0.00s)
+    --- PASS: FuzzCompile/6c77fd6b905c5fd1 (0.00s)
+    --- PASS: FuzzCompile/6d3aa6ba5a2568e5 (0.00s)
+    --- PASS: FuzzCompile/6ee4f4034377f060 (0.00s)
+    --- PASS: FuzzCompile/6f19c0c1f6b16be7 (0.00s)
+    --- PASS: FuzzCompile/6f4cc2252c7eacb1 (0.00s)
+    --- PASS: FuzzCompile/6f9c29532ccb80bf (0.00s)
+    --- PASS: FuzzCompile/708abcc74895df93 (0.00s)
+    --- PASS: FuzzCompile/7386636eb75dd0cd (0.00s)
+    --- PASS: FuzzCompile/748ffa40392b1c15 (0.00s)
+    --- PASS: FuzzCompile/74a478768ac5d12c (0.00s)
+    --- PASS: FuzzCompile/76a8b182b853126b (0.00s)
+    --- PASS: FuzzCompile/76cc7ebfbe7e4c42 (0.00s)
+    --- PASS: FuzzCompile/81cceb6c458afbb6 (0.00s)
+    --- PASS: FuzzCompile/82c109bcdb7d9b36 (0.00s)
+    --- PASS: FuzzCompile/82fd7f5f0c62affc (0.00s)
+    --- PASS: FuzzCompile/83d73a88ea4c3d96 (0.00s)
+    --- PASS: FuzzCompile/83f67acbdaf994c6 (0.00s)
+    --- PASS: FuzzCompile/85261c404f2b1a12 (0.00s)
+    --- PASS: FuzzCompile/8529947d7a34a12d (0.00s)
+    --- PASS: FuzzCompile/86244314f4251a2a (0.00s)
+    --- PASS: FuzzCompile/88733cf0fe0be352 (0.00s)
+    --- PASS: FuzzCompile/8a0f91db1061a7fe (0.00s)
+    --- PASS: FuzzCompile/8a5282e5abb68b71 (0.00s)
+    --- PASS: FuzzCompile/8b80bdb4c713542d (0.00s)
+    --- PASS: FuzzCompile/905eebc6044a4f11 (0.00s)
+    --- PASS: FuzzCompile/916d1b270bc67219 (0.00s)
+    --- PASS: FuzzCompile/94f7712f51d423cd (0.00s)
+    --- PASS: FuzzCompile/9554e9bf65445b79 (0.00s)
+    --- PASS: FuzzCompile/95967d5048d679ed (0.00s)
+    --- PASS: FuzzCompile/959dd898a1bc0d33 (0.00s)
+    --- PASS: FuzzCompile/96aac43014471adc (0.00s)
+    --- PASS: FuzzCompile/96def1e98cf56d5d (0.00s)
+    --- PASS: FuzzCompile/97c699686d2598c5 (0.00s)
+    --- PASS: FuzzCompile/98815a136554b2ea (0.00s)
+    --- PASS: FuzzCompile/98c98b7bedfd2e2b (0.00s)
+    --- PASS: FuzzCompile/9b9700768f5803db (0.00s)
+    --- PASS: FuzzCompile/9c1063e9b083e445 (0.00s)
+    --- PASS: FuzzCompile/9e4627b860621eb6 (0.00s)
+    --- PASS: FuzzCompile/9fca9a7905d9fff1 (0.00s)
+    --- PASS: FuzzCompile/a0930b09f76dfd52 (0.00s)
+    --- PASS: FuzzCompile/a2d7366490f6e1d7 (0.00s)
+    --- PASS: FuzzCompile/a5775dd298b90a6c (0.00s)
+    --- PASS: FuzzCompile/a587153840a97351 (0.00s)
+    --- PASS: FuzzCompile/a6bb119d9f80ff68 (0.00s)
+    --- PASS: FuzzCompile/a7dcc0e19f806f88 (0.00s)
+    --- PASS: FuzzCompile/a858c355bbe704aa (0.00s)
+    --- PASS: FuzzCompile/a955c588d78b5c3a (0.00s)
+    --- PASS: FuzzCompile/a96c0ef432c3ef8e (0.00s)
+    --- PASS: FuzzCompile/ab275659fd14d6ec (0.00s)
+    --- PASS: FuzzCompile/adfeedf7c8af1266 (0.00s)
+    --- PASS: FuzzCompile/ae77b6880d7e79f1 (0.00s)
+    --- PASS: FuzzCompile/b1ffb2df06817f07 (0.00s)
+    --- PASS: FuzzCompile/b3580555afb014eb (0.00s)
+    --- PASS: FuzzCompile/b3c07ec39818a43f (0.00s)
+    --- PASS: FuzzCompile/b4188b1837fa5c01 (0.00s)
+    --- PASS: FuzzCompile/b4ea052cfe221f0a (0.00s)
+    --- PASS: FuzzCompile/b581f238d95755b9 (0.00s)
+    --- PASS: FuzzCompile/b60a35d06094d1c2 (0.00s)
+    --- PASS: FuzzCompile/b63e643c50caed59 (0.00s)
+    --- PASS: FuzzCompile/b72be82047da3ebe (0.00s)
+    --- PASS: FuzzCompile/b7e4febddc09e9f4 (0.00s)
+    --- PASS: FuzzCompile/bb561cf8dd35c07f (0.00s)
+    --- PASS: FuzzCompile/be2285b4c12f48e4 (0.00s)
+    --- PASS: FuzzCompile/be3d7d80bdde51ec (0.00s)
+    --- PASS: FuzzCompile/bef8b4ce8aba489a (0.00s)
+    --- PASS: FuzzCompile/bf062c040914d069 (0.00s)
+    --- PASS: FuzzCompile/c155d906cf2813ee (0.00s)
+    --- PASS: FuzzCompile/c29cfd61c19a4d4c (0.00s)
+    --- PASS: FuzzCompile/c34f0cce2fcba64e (0.00s)
+    --- PASS: FuzzCompile/c351153286c6a73b (0.00s)
+    --- PASS: FuzzCompile/c35fc4f06975c824 (0.00s)
+    --- PASS: FuzzCompile/c4694c5d71037411 (0.00s)
+    --- PASS: FuzzCompile/c5d674d0c64d2ade (0.00s)
+    --- PASS: FuzzCompile/c690d58e569f9550 (0.00s)
+    --- PASS: FuzzCompile/c6946fc5079656df (0.00s)
+    --- PASS: FuzzCompile/c93e12a1e6e54d31 (0.00s)
+    --- PASS: FuzzCompile/c98f5ea441afa2e0 (0.00s)
+    --- PASS: FuzzCompile/c9a733dc1c3db8bd (0.00s)
+    --- PASS: FuzzCompile/ccc2c1c3fa0e9c19 (0.00s)
+    --- PASS: FuzzCompile/cd6c4e6be2404963 (0.00s)
+    --- PASS: FuzzCompile/cd91bfe1ced0d57b (0.00s)
+    --- PASS: FuzzCompile/ce076a25767ca917 (0.00s)
+    --- PASS: FuzzCompile/cf667c6f1f3282c1 (0.00s)
+    --- PASS: FuzzCompile/cfadf9844196070c (0.00s)
+    --- PASS: FuzzCompile/d112a4c5dec2c91c (0.00s)
+    --- PASS: FuzzCompile/d1b9427024165c24 (0.00s)
+    --- PASS: FuzzCompile/d34915e49778ed68 (0.00s)
+    --- PASS: FuzzCompile/d55757d97a1f10d1 (0.00s)
+    --- PASS: FuzzCompile/d6f755e1bf6795e4 (0.00s)
+    --- PASS: FuzzCompile/d7fa510f6ca27518 (0.00s)
+    --- PASS: FuzzCompile/da11f9a0a9b25e72 (0.00s)
+    --- PASS: FuzzCompile/dcb4345e83091796 (0.00s)
+    --- PASS: FuzzCompile/de35ed0e8078c6ef (0.00s)
+    --- PASS: FuzzCompile/df7467a8b69bed29 (0.00s)
+    --- PASS: FuzzCompile/dffb068d1b0d02bf (0.00s)
+    --- PASS: FuzzCompile/e0118af98e6e8190 (0.00s)
+    --- PASS: FuzzCompile/e116d3b3f762f871 (0.00s)
+    --- PASS: FuzzCompile/e18dfc6b8ffbda14 (0.00s)
+    --- PASS: FuzzCompile/e268eb9999588153 (0.00s)
+    --- PASS: FuzzCompile/e2829b7bd91d324e (0.00s)
+    --- PASS: FuzzCompile/e35d367a6d5f0b1f (0.00s)
+    --- PASS: FuzzCompile/e36856b25a82e1f4 (0.00s)
+    --- PASS: FuzzCompile/e4279df3c490a5ae (0.00s)
+    --- PASS: FuzzCompile/e5545fa008882d27 (0.00s)
+    --- PASS: FuzzCompile/e9f167b29021d697 (0.00s)
+    --- PASS: FuzzCompile/ea5f97168181a9ad (0.00s)
+    --- PASS: FuzzCompile/eb8075251c0a768c (0.00s)
+    --- PASS: FuzzCompile/ecad275fcc131535 (0.00s)
+    --- PASS: FuzzCompile/ed7cd1e464838402 (0.00s)
+    --- PASS: FuzzCompile/f05b275f8bd8c04c (0.00s)
+    --- PASS: FuzzCompile/f112400c39ae7075 (0.00s)
+    --- PASS: FuzzCompile/f2a43be70155aa53 (0.00s)
+    --- PASS: FuzzCompile/f35e37c0e30ffd2e (0.00s)
+    --- PASS: FuzzCompile/f417a37dc98516cc (0.00s)
+    --- PASS: FuzzCompile/f6239cb64d3f3a1c (0.00s)
+    --- PASS: FuzzCompile/fb95e2f6bc9466a2 (0.00s)
+    --- PASS: FuzzCompile/fc51efd3ef00786b (0.00s)
+    --- PASS: FuzzCompile/ffd04c9b839a78e0 (0.00s)
+PASS
+ok  	p3/internal/rules	9.108s
+?   	p3/migrations	[no test files]

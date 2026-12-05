@@ -59,5 +59,6 @@
  "discounts": [
   125,
   75
- ]
+ ],
+ "greedy_trap": false
 }

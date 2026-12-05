@@ -1,0 +1,96 @@
+{
+ "why": "Phase 8 \u00a71: customer.visits and customer.segment eligibility predicates filter rules.",
+ "visits": 3,
+ "segments": [
+  "vip"
+ ],
+ "rules": [
+  {
+   "id": "VIP3",
+   "eligibility": {
+    "all": [
+     {
+      "customer.visits_this_month": {
+       "gte": 3
+      }
+     },
+     {
+      "customer.segment": {
+       "in": [
+        "vip"
+       ]
+      }
+     }
+    ]
+   },
+   "pattern": [
+    {
+     "slot": "i",
+     "select": {
+      "category": {
+       "in": [
+        "a"
+       ]
+      }
+     },
+     "qty": 1,
+     "role": "target",
+     "pick": "any"
+    }
+   ],
+   "benefit": {
+    "type": "percent_off",
+    "slot": "i",
+    "basis_points": 2000
+   },
+   "policy": {
+    "priority": 5
+   }
+  },
+  {
+   "id": "NEWBIE",
+   "eligibility": {
+    "customer.visits_this_month": {
+     "eq": 0
+    }
+   },
+   "pattern": [
+    {
+     "slot": "i",
+     "select": {
+      "category": {
+       "in": [
+        "a"
+       ]
+      }
+     },
+     "qty": 1,
+     "role": "target",
+     "pick": "any"
+    }
+   ],
+   "benefit": {
+    "type": "percent_off",
+    "slot": "i",
+    "basis_points": 5000
+   },
+   "policy": {
+    "priority": 10
+   }
+  }
+ ],
+ "cart": [
+  [
+   "a1",
+   "a",
+   1000,
+   1
+  ]
+ ],
+ "total": 800,
+ "applied": "VIP3",
+ "rejected": {
+  "NEWBIE": "eligibility_false"
+ },
+ "greedy_trap": false
+}

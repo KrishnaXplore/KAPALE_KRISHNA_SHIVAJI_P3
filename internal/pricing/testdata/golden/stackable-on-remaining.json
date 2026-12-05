@@ -64,5 +64,6 @@
   ]
  ],
  "total": 20,
- "applied": "HALF MINUS30"
+ "applied": "HALF MINUS30",
+ "greedy_trap": false
 }

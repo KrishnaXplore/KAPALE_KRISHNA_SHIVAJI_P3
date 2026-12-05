@@ -7,9 +7,12 @@ import (
 	"context"
 	"flag"
 	"fmt"
+	"io"
+	"net/http"
 	"os"
 	"os/signal"
 	"time"
+	_ "time/tzdata"
 
 	"p3/internal/postgres"
 	"p3/migrations"
@@ -31,6 +34,8 @@ func main() {
 		err = credentials(os.Args[2:])
 	case "token":
 		err = token(os.Args[2:])
+	case "healthcheck":
+		err = healthcheck(os.Args[2:])
 	default:
 		usage()
 	}
@@ -41,8 +46,32 @@ func main() {
 }
 
 func usage() {
-	fmt.Fprintln(os.Stderr, "usage: p3 migrate | gateway | replica | credentials issue | token keygen|mint  (-h for flags)")
+	fmt.Fprintln(os.Stderr, "usage: p3 migrate | gateway | replica | credentials issue | token keygen|mint | healthcheck <url>  (-h for flags)")
 	os.Exit(2)
+}
+
+// healthcheck performs an HTTP GET against url and exits 0 iff status is 200.
+func healthcheck(args []string) error {
+	fs := flag.NewFlagSet("healthcheck", flag.ExitOnError)
+	timeout := fs.Duration("timeout", 2*time.Second, "request timeout")
+	fs.Parse(args) //nolint:errcheck // ExitOnError
+	if fs.NArg() != 1 || fs.Arg(0) == "" {
+		return fmt.Errorf("healthcheck: usage: p3 healthcheck <url>")
+	}
+	return healthcheckWithClient(&http.Client{Timeout: *timeout}, fs.Arg(0))
+}
+
+func healthcheckWithClient(c *http.Client, url string) error {
+	resp, err := c.Get(url)
+	if err != nil {
+		return err
+	}
+	io.Copy(io.Discard, resp.Body) //nolint:errcheck
+	resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return fmt.Errorf("healthcheck: status %d", resp.StatusCode)
+	}
+	return nil
 }
 
 // migrate applies pending migrations. The URL comes from -database-url or

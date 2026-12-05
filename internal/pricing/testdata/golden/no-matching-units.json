@@ -40,5 +40,6 @@
  "applied": "",
  "rejected": {
   "NEED3": "no_matching_units"
- }
+ },
+ "greedy_trap": false
 }

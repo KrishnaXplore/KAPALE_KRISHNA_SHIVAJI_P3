@@ -1,12 +1,93 @@
 {
- "why": "ALGORITHM §5: a stackable bundle after a stackable 100% discount is spread over the components' remaining balances (500 and 0), so the cola, already at 0, takes no share and no unit goes negative.",
+ "why": "ALGORITHM \u00a75: a stackable bundle after a stackable 100% discount is spread over the components' remaining balances (500 and 0), so the cola, already at 0, takes no share and no unit goes negative.",
  "rules": [
-  {"id": "FREE", "pattern": [{"slot": "d", "select": {"sku": {"in": ["cola"]}}, "qty": 1, "role": "target"}], "benefit": {"type": "percent_off", "slot": "d", "basis_points": 10000}, "policy": {"priority": 2, "stackable": true}},
-  {"id": "MEAL", "pattern": [{"slot": "b", "select": {"sku": {"in": ["burger"]}}, "qty": 1, "role": "target"}, {"slot": "d", "select": {"sku": {"in": ["cola"]}}, "qty": 1, "role": "target"}], "benefit": {"type": "bundle_price", "amount": 400}, "policy": {"priority": 1, "stackable": true}}
+  {
+   "id": "FREE",
+   "pattern": [
+    {
+     "slot": "d",
+     "select": {
+      "sku": {
+       "in": [
+        "cola"
+       ]
+      }
+     },
+     "qty": 1,
+     "role": "target"
+    }
+   ],
+   "benefit": {
+    "type": "percent_off",
+    "slot": "d",
+    "basis_points": 10000
+   },
+   "policy": {
+    "priority": 2,
+    "stackable": true
+   }
+  },
+  {
+   "id": "MEAL",
+   "pattern": [
+    {
+     "slot": "b",
+     "select": {
+      "sku": {
+       "in": [
+        "burger"
+       ]
+      }
+     },
+     "qty": 1,
+     "role": "target"
+    },
+    {
+     "slot": "d",
+     "select": {
+      "sku": {
+       "in": [
+        "cola"
+       ]
+      }
+     },
+     "qty": 1,
+     "role": "target"
+    }
+   ],
+   "benefit": {
+    "type": "bundle_price",
+    "amount": 400
+   },
+   "policy": {
+    "priority": 1,
+    "stackable": true
+   }
+  }
  ],
- "cart": [["burger", "mains", 500, 1], ["cola", "drinks", 300, 1]],
+ "cart": [
+  [
+   "burger",
+   "mains",
+   500,
+   1
+  ],
+  [
+   "cola",
+   "drinks",
+   300,
+   1
+  ]
+ ],
  "total": 400,
  "applied": "FREE MEAL",
- "discounts": [100, 300],
- "paid": [400, 0]
+ "discounts": [
+  100,
+  300
+ ],
+ "paid": [
+  400,
+  0
+ ],
+ "greedy_trap": false
 }

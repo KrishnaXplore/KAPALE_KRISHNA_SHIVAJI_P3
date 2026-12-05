@@ -37,5 +37,6 @@
   ]
  ],
  "total": 198,
- "applied": "P99\u00d72"
+ "applied": "P99\u00d72",
+ "greedy_trap": false
 }

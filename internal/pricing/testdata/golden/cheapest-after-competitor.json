@@ -103,5 +103,6 @@
     0
    ]
   ]
- }
+ },
+ "greedy_trap": true
 }

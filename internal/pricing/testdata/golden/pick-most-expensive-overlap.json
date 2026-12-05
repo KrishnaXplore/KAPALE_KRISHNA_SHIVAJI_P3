@@ -1,0 +1,135 @@
+{
+ "why": "Phase 8 \u00a71 greedy trap: R1 (pick most_expensive, saves 500) blocks R2+R3 (400+400=800).",
+ "rules": [
+  {
+   "id": "R1",
+   "pattern": [
+    {
+     "slot": "buy",
+     "select": {
+      "category": {
+       "in": [
+        "b"
+       ]
+      }
+     },
+     "qty": 1,
+     "role": "qualifier",
+     "pick": "any"
+    },
+    {
+     "slot": "get",
+     "select": {
+      "category": {
+       "in": [
+        "a"
+       ]
+      }
+     },
+     "qty": 1,
+     "role": "target",
+     "pick": "most_expensive"
+    }
+   ],
+   "benefit": {
+    "type": "percent_off",
+    "slot": "get",
+    "basis_points": 5000
+   },
+   "policy": {
+    "priority": 10
+   }
+  },
+  {
+   "id": "R2",
+   "pattern": [
+    {
+     "slot": "i",
+     "select": {
+      "sku": {
+       "in": [
+        "a1"
+       ]
+      }
+     },
+     "qty": 1,
+     "role": "target",
+     "pick": "any"
+    }
+   ],
+   "benefit": {
+    "type": "percent_off",
+    "slot": "i",
+    "basis_points": 4000
+   },
+   "policy": {
+    "priority": 5
+   }
+  },
+  {
+   "id": "R3",
+   "pattern": [
+    {
+     "slot": "buy",
+     "select": {
+      "category": {
+       "in": [
+        "b"
+       ]
+      }
+     },
+     "qty": 1,
+     "role": "qualifier",
+     "pick": "any"
+    },
+    {
+     "slot": "get",
+     "select": {
+      "category": {
+       "in": [
+        "a"
+       ]
+      }
+     },
+     "qty": 1,
+     "role": "target",
+     "pick": "cheapest"
+    }
+   ],
+   "benefit": {
+    "type": "percent_off",
+    "slot": "get",
+    "basis_points": 10000
+   },
+   "policy": {
+    "priority": 4
+   }
+  }
+ ],
+ "cart": [
+  [
+   "a1",
+   "a",
+   1000,
+   1
+  ],
+  [
+   "a2",
+   "a",
+   400,
+   1
+  ],
+  [
+   "b1",
+   "b",
+   100,
+   1
+  ]
+ ],
+ "total": 700,
+ "applied": "R2 R3",
+ "rejected": {
+  "R1": "worse_total"
+ },
+ "greedy_trap": true
+}

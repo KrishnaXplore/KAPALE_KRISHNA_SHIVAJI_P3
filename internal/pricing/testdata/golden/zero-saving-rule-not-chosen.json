@@ -67,5 +67,6 @@
  "applied": "FREE",
  "rejected": {
   "TEN": "worse_total"
- }
+ },
+ "greedy_trap": false
 }

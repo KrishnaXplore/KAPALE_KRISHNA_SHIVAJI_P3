@@ -1,13 +1,63 @@
 {
- "why": "ALGORITHM §5 worked example: $10 order discount over three $10 lines is 333/333/334, the extra cent to the last line; returning that line refunds its stored paid amount, 666.",
+ "why": "ALGORITHM \u00a75 worked example: $10 order discount over three $10 lines is 333/333/334, the extra cent to the last line; returning that line refunds its stored paid amount, 666.",
  "rules": [
-  {"id": "TEN", "pattern": [], "benefit": {"type": "order_amount_off", "amount": 1000}, "policy": {"priority": 1}}
+  {
+   "id": "TEN",
+   "pattern": [],
+   "benefit": {
+    "type": "order_amount_off",
+    "amount": 1000
+   },
+   "policy": {
+    "priority": 1
+   }
+  }
  ],
- "cart": [["a", "x", 1000, 1], ["b", "x", 1000, 1], ["c", "x", 1000, 1]],
+ "cart": [
+  [
+   "a",
+   "x",
+   1000,
+   1
+  ],
+  [
+   "b",
+   "x",
+   1000,
+   1
+  ],
+  [
+   "c",
+   "x",
+   1000,
+   1
+  ]
+ ],
  "total": 2000,
  "applied": "TEN",
- "discounts": [0, 0, 0],
- "order_discounts": [333, 333, 334],
- "paid": [667, 667, 666],
- "refund": {"units": [[2, 0]], "amount": 666}
+ "discounts": [
+  0,
+  0,
+  0
+ ],
+ "order_discounts": [
+  333,
+  333,
+  334
+ ],
+ "paid": [
+  667,
+  667,
+  666
+ ],
+ "refund": {
+  "units": [
+   [
+    2,
+    0
+   ]
+  ],
+  "amount": 666
+ },
+ "greedy_trap": false
 }

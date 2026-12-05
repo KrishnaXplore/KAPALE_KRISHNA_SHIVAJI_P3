@@ -1,0 +1,54 @@
+quoteload: rate 200/s, 1m0s per run, 2 runs per mode, pool 16, GOMAXPROCS 10, carts representative (30 lines), publish every 5s
+seeded orders in 17.896s (0 orders in the database)
+
+== steady #1: 12000 sent in 59.996s, 11880 stored (198.0/s), 120 over search budget (expected: unproven carts), 0 errors, 0 publishes, peak in-flight 25
+   pool wait    p50 1µs        p95 2µs        p99 5µs        max 30.965ms
+   db write     p50 1.645ms    p95 3.727ms    p99 11.488ms   max 117.477ms
+   write total  p50 1.646ms    p95 3.74ms     p99 12.754ms   max 117.479ms
+   pricing      p50 877µs      p95 5.728ms    p99 15.758ms   max 107.305ms
+   end to end   p50 2.719ms    p95 10.232ms   p99 28.199ms   max 135.954ms
+
+== with-publishes #1: 12000 sent in 59.995s, 11880 stored (198.0/s), 120 over search budget (expected: unproven carts), 0 errors, 11 publishes, peak in-flight 15
+   pool wait    p50 1µs        p95 2µs        p99 3µs        max 6.543ms
+   db write     p50 1.6ms      p95 3.423ms    p99 7.881ms    max 52.249ms
+   write total  p50 1.601ms    p95 3.428ms    p99 7.918ms    max 52.251ms
+   pricing      p50 850µs      p95 4.498ms    p99 14.054ms   max 56.152ms
+   end to end   p50 2.64ms     p95 8.155ms    p99 17.91ms    max 69.916ms
+
+== with-simulations #1: 12000 sent in 59.996s, 11880 stored (198.0/s), 120 over search budget (expected: unproven carts), 1 errors, 0 publishes, peak in-flight 12
+   pool wait    p50 1µs        p95 2µs        p99 4µs        max 30.415ms
+   db write     p50 1.687ms    p95 3.615ms    p99 8.788ms    max 38.079ms
+   write total  p50 1.688ms    p95 3.628ms    p99 8.9ms      max 62.934ms
+   pricing      p50 855µs      p95 5.123ms    p99 14.151ms   max 33.37ms
+   end to end   p50 2.734ms    p95 9.349ms    p99 18.233ms   max 71.846ms
+   error x1: simulate: postgres: simulation: ERROR: new row for relation "simulations" violates check constraint "simulations_carts_check" (SQLSTATE 23514)
+
+== steady #2: 12000 sent in 59.995s, 11880 stored (198.0/s), 120 over search budget (expected: unproven carts), 0 errors, 0 publishes, peak in-flight 18
+   pool wait    p50 1µs        p95 2µs        p99 3µs        max 44.943ms
+   db write     p50 1.695ms    p95 3.542ms    p99 9.951ms    max 69.654ms
+   write total  p50 1.695ms    p95 3.547ms    p99 9.953ms    max 89.432ms
+   pricing      p50 834µs      p95 5.184ms    p99 14.535ms   max 64.107ms
+   end to end   p50 2.663ms    p95 9.396ms    p99 19.643ms   max 103.233ms
+
+== with-publishes #2: 12000 sent in 59.995s, 11880 stored (198.0/s), 120 over search budget (expected: unproven carts), 0 errors, 11 publishes, peak in-flight 15
+   pool wait    p50 1µs        p95 2µs        p99 3µs        max 16.942ms
+   db write     p50 1.591ms    p95 3.764ms    p99 10.986ms   max 40.443ms
+   write total  p50 1.592ms    p95 3.765ms    p99 10.987ms   max 40.444ms
+   pricing      p50 839µs      p95 5.093ms    p99 14.216ms   max 55.787ms
+   end to end   p50 2.561ms    p95 9.574ms    p99 19.082ms   max 77.069ms
+
+== with-simulations #2: 12000 sent in 59.998s, 11880 stored (198.0/s), 120 over search budget (expected: unproven carts), 1 errors, 0 publishes, peak in-flight 16
+   pool wait    p50 1µs        p95 2µs        p99 4µs        max 32.549ms
+   db write     p50 1.628ms    p95 4.038ms    p99 11.565ms   max 61.244ms
+   write total  p50 1.628ms    p95 4.044ms    p99 11.921ms   max 61.245ms
+   pricing      p50 852µs      p95 5.231ms    p99 14.354ms   max 40.786ms
+   end to end   p50 2.616ms    p95 9.828ms    p99 19.741ms   max 63.235ms
+   error x1: simulate: postgres: simulation: ERROR: new row for relation "simulations" violates check constraint "simulations_carts_check" (SQLSTATE 23514)
+
+summary (write total = pool acquisition through durable commit; target p95 < 8ms):
+  steady            write-total p95 per run: [3.739958ms 3.547459ms] (spread 192.499µs); end-to-end p95 per run: [10.231917ms 9.395875ms]
+  with-publishes    write-total p95 per run: [3.427542ms 3.765208ms] (spread 337.666µs); end-to-end p95 per run: [8.15475ms 9.573917ms]
+  with-simulations  write-total p95 per run: [3.627833ms 4.044166ms] (spread 416.333µs); end-to-end p95 per run: [9.349042ms 9.827708ms]
+  simulation isolation: quote end-to-end p95 10.231917ms → 9.827708ms (-4.0%, limit +10%): met; 0 simulations, 0 carts each
+  version store: active hits 185822, cache hits 0, loads 24, coalesced 0
+RESULT: target NOT met

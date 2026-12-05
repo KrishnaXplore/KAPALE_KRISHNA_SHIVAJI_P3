@@ -74,5 +74,6 @@
  "applied": "T5",
  "rejected": {
   "T3": "worse_total"
- }
+ },
+ "greedy_trap": false
 }

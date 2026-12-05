@@ -1,0 +1,115 @@
+{
+ "why": "Phase 8 \u00a71 greedy trap: bundle BDL saves 500 immediately, blocking RAx2+RB (540+150=690).",
+ "rules": [
+  {
+   "id": "BDL",
+   "pattern": [
+    {
+     "slot": "a",
+     "select": {
+      "category": {
+       "in": [
+        "a"
+       ]
+      }
+     },
+     "qty": 2,
+     "role": "target",
+     "pick": "any"
+    },
+    {
+     "slot": "b",
+     "select": {
+      "category": {
+       "in": [
+        "b"
+       ]
+      }
+     },
+     "qty": 1,
+     "role": "target",
+     "pick": "any"
+    }
+   ],
+   "benefit": {
+    "type": "bundle_price",
+    "amount": 1000
+   },
+   "policy": {
+    "priority": 10
+   }
+  },
+  {
+   "id": "RA",
+   "pattern": [
+    {
+     "slot": "i",
+     "select": {
+      "category": {
+       "in": [
+        "a"
+       ]
+      }
+     },
+     "qty": 1,
+     "role": "target",
+     "pick": "any"
+    }
+   ],
+   "benefit": {
+    "type": "percent_off",
+    "slot": "i",
+    "basis_points": 4500
+   },
+   "policy": {
+    "priority": 5
+   }
+  },
+  {
+   "id": "RB",
+   "pattern": [
+    {
+     "slot": "i",
+     "select": {
+      "category": {
+       "in": [
+        "b"
+       ]
+      }
+     },
+     "qty": 1,
+     "role": "target",
+     "pick": "any"
+    }
+   ],
+   "benefit": {
+    "type": "percent_off",
+    "slot": "i",
+    "basis_points": 5000
+   },
+   "policy": {
+    "priority": 4
+   }
+  }
+ ],
+ "cart": [
+  [
+   "a1",
+   "a",
+   600,
+   2
+  ],
+  [
+   "b1",
+   "b",
+   300,
+   1
+  ]
+ ],
+ "total": 810,
+ "applied": "RA\u00d72 RB",
+ "rejected": {
+  "BDL": "worse_total"
+ },
+ "greedy_trap": true
+}

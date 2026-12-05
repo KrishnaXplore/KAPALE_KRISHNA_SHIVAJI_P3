@@ -74,5 +74,6 @@
  "applied": "ITEM10 LOW",
  "rejected": {
   "HIGH": "worse_total"
- }
+ },
+ "greedy_trap": false
 }

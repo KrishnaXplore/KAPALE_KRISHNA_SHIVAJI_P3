@@ -1,0 +1,6 @@
+=== RUN   TestAPIOverheadP95
+    bench_test.go:170: 30_lines: p50 117.959µs p95 188.542µs p99 291.042µs (response 16282 bytes)
+    bench_test.go:170: 100_lines: p50 367.333µs p95 606.625µs p99 1.206333ms (response 47236 bytes)
+--- PASS: TestAPIOverheadP95 (1.12s)
+PASS
+ok  	p3/internal/httpapi	1.468s
