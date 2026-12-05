@@ -24,8 +24,10 @@
 #
 # Settings (environment): COUNT=6 BENCHTIME=1s FUZZTIME=60s MAX_REGRESSION=20
 # LOAD_RATE=200 LOAD_DURATION=60s (per run; 2 runs per mode) PG_IMAGE=postgres:16-alpine
-# TEST_TIMEOUT=30m (per test binary: the oracle sweeps exceed go test's
-# default 10m under -race)
+# TEST_TIMEOUT=30m (per test binary). The oracle and solver sweeps run their
+# carts on every core (harness/par; -oracle.workers, -bf.workers, -dp.workers,
+# -cpsat.procs), combining results in seed order so logs match a sequential
+# run; benchmarks and the load test stay sequential so timings are clean.
 # SAVE_CORPUS=1 copies the fuzzer's new interesting inputs into
 # testdata/fuzz/<Target>, so plain `go test` replays them from then on.
 

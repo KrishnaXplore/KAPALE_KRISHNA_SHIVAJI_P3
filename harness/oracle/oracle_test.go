@@ -10,6 +10,7 @@ import (
 
 	"p3/harness/generator"
 	"p3/harness/oracle"
+	"p3/harness/par"
 	"p3/internal/pricing"
 	"p3/internal/rules"
 )
@@ -20,7 +21,15 @@ var (
 	first    = flag.Uint64("oracle.first", 0, "first seed")
 	units    = flag.Int("oracle.units", generator.OracleLimits.MaxUnits, "max cart units")
 	nrule    = flag.Int("oracle.rules", generator.OracleLimits.MaxRules, "max rules per version")
+	workers  = flag.Int("oracle.workers", 0, "parallel workers (0: GOMAXPROCS)")
 )
+
+func b2i(b bool) int {
+	if b {
+		return 1
+	}
+	return 0
+}
 
 type variant struct {
 	name string
@@ -61,55 +70,57 @@ func TestMatchesOracle(t *testing.T) {
 	}
 	// The general population, then a separable one that meets the
 	// opt.decompose precondition (seeds continue, so each case is unique).
-	for i := 0; i < n+nsep; i++ {
+	// Cases run on every core; results are combined in seed order.
+	type caseResult struct {
+		fail                       string
+		tooLarge                   bool
+		combos, valid              int
+		tie, discounted, multiRule bool
+		over, decomposed           []bool
+		work                       []int
+		reasons                    []string // v1 rejection reasons
+	}
+	results := par.Map(n+nsep, *workers, func(_, i int) (r caseResult) {
 		seed := *first + uint64(i)
 		c := generator.Small(seed, generator.SmallLimits{MaxUnits: *units, MaxRules: *nrule, Separable: i >= n})
 		snap, err := rules.Compile(c.Rules)
 		if err != nil {
-			t.Fatalf("seed %d: %v", seed, err)
+			r.fail = fmt.Sprintf("seed %d: %v", seed, err)
+			return
 		}
 		want, err := oracle.Solve(snap, c.Input)
 		if errors.Is(err, oracle.ErrTooLarge) {
-			stats.tooLarge++
-			continue
+			r.tooLarge = true
+			return
 		}
 		if err != nil {
-			t.Fatalf("seed %d: oracle: %v", seed, err)
+			r.fail = fmt.Sprintf("seed %d: oracle: %v", seed, err)
+			return
 		}
-		stats.cases++
-		stats.combos += want.Combinations
-		stats.valid += want.Valid
-		if want.AtOptimum > 1 {
-			stats.ties++
-		}
-		if len(want.Applied) > 0 {
-			stats.discounted++
-		}
-		if len(want.Applied) > 1 {
-			stats.multiRule++
-		}
+		r.combos, r.valid = want.Combinations, want.Valid
+		r.tie, r.discounted, r.multiRule = want.AtOptimum > 1, len(want.Applied) > 0, len(want.Applied) > 1
+		r.over, r.decomposed, r.work = make([]bool, len(variants)), make([]bool, len(variants)), make([]int, len(variants))
 		for vi, v := range variants {
 			got, err := pricing.Price(pricing.Request{Rules: snap, Input: c.Input}, v.opt)
 			if err != nil {
-				t.Fatalf("seed %d %s: %v\n%s", seed, v.name, err, describe(c))
+				r.fail = fmt.Sprintf("seed %d %s: %v\n%s", seed, v.name, err, describe(c))
+				return
 			}
-			if got.Stats.Work > pricing.DefaultWorkBudget {
-				overBudget[vi]++
-			}
-			maxWork[vi] = max(maxWork[vi], got.Stats.Work)
-			if got.Stats.Components > 0 {
-				decomposed[vi]++
-			}
+			r.over[vi] = got.Stats.Work > pricing.DefaultWorkBudget
+			r.work[vi] = got.Stats.Work
+			r.decomposed[vi] = got.Stats.Components > 0
 			if err := pricing.CheckMoney(got); err != nil {
-				t.Fatalf("seed %d %s: %v\n%s", seed, v.name, err, describe(c))
+				r.fail = fmt.Sprintf("seed %d %s: %v\n%s", seed, v.name, err, describe(c))
+				return
 			}
 			if g, w := winner(got), oracleWinner(want); got.Total != want.Total || g != w {
-				t.Fatalf("seed %d %s:\n got  %d %s\n want %d %s\n%s", seed, v.name, got.Total, g, want.Total, w, describe(c))
+				r.fail = fmt.Sprintf("seed %d %s:\n got  %d %s\n want %d %s\n%s", seed, v.name, got.Total, g, want.Total, w, describe(c))
+				return
 			}
-			for _, r := range got.Rejected {
-				bw, has := want.BestWith[r.RuleID]
+			for _, rj := range got.Rejected {
+				bw, has := want.BestWith[rj.RuleID]
 				ok := true
-				switch r.Reason {
+				switch rj.Reason {
 				case pricing.ReasonTieBreak:
 					ok = has && bw == want.Total
 				case pricing.ReasonWorseTotal:
@@ -122,13 +133,38 @@ func TestMatchesOracle(t *testing.T) {
 					ok = !v.opt.NoPrune || !has
 				}
 				if !ok {
-					t.Fatalf("seed %d %s: %s rejected %s, oracle best with it %d (has %v), total %d\n%s",
-						seed, v.name, r.RuleID, r.Reason, bw, has, want.Total, describe(c))
+					r.fail = fmt.Sprintf("seed %d %s: %s rejected %s, oracle best with it %d (has %v), total %d\n%s",
+						seed, v.name, rj.RuleID, rj.Reason, bw, has, want.Total, describe(c))
+					return
 				}
 				if v.name == "v1" {
-					reasons[r.Reason]++
+					r.reasons = append(r.reasons, rj.Reason)
 				}
 			}
+		}
+		return
+	})
+	for _, r := range results {
+		if r.fail != "" {
+			t.Fatal(r.fail)
+		}
+		if r.tooLarge {
+			stats.tooLarge++
+			continue
+		}
+		stats.cases++
+		stats.combos += r.combos
+		stats.valid += r.valid
+		stats.ties += b2i(r.tie)
+		stats.discounted += b2i(r.discounted)
+		stats.multiRule += b2i(r.multiRule)
+		for vi := range variants {
+			overBudget[vi] += b2i(r.over[vi])
+			maxWork[vi] = max(maxWork[vi], r.work[vi])
+			decomposed[vi] += b2i(r.decomposed[vi])
+		}
+		for _, x := range r.reasons {
+			reasons[x]++
 		}
 	}
 	t.Logf("cases %d (skipped too large %d), oracle combinations %d, valid %d", stats.cases, stats.tooLarge, stats.combos, stats.valid)

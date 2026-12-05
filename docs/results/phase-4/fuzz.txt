@@ -1,0 +1,8 @@
+-- p3/internal/catalog FuzzDecode
+fuzz: elapsed: 1m1s, execs: 508333 (0/sec), new interesting: 24 (total: 209)
+PASS
+ok  	p3/internal/catalog	61.316s
+-- p3/internal/rules FuzzCompile
+fuzz: elapsed: 1m1s, execs: 6984733 (0/sec), new interesting: 1 (total: 221)
+PASS
+ok  	p3/internal/rules	61.374s

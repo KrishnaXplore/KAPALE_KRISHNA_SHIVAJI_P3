@@ -9,110 +9,148 @@
 
 ## Goal and scope
 
-Checkout and refunds that stay correct when many requests for one customer arrive at once on different replicas, retries repeat, and quotes go stale. Checkout is authoritative: it reprices under the customer lock with fresh facts and never accepts a stale price.
+Make checkout and refunds correct under concurrent requests, stale quotes, and retries. Checkout revalidates the accepted price using authoritative PostgreSQL facts.
 
-Packages: `internal/checkout` (redeem, refunds), `internal/postgres` (their SQL, the facts snapshot, LISTEN), `internal/quotes` (the customer facts cache behind Phase 4's `FactsProvider`), `migrations/0002_*.sql`. Applied migrations are never edited; schema changes are new migrations.
+Implement the workflows in `internal/checkout`, SQL in `internal/postgres`, and the quote facts cache behind `internal/quotes.FactsProvider`. Add schema changes through new `migrations/0002_*.sql` files. Preserve applied migrations.
 
-Phase 5 takes the principal and its scope as inputs, as Phase 4 took the caller scope. Phase 6 adds HTTP, authentication, the `refund.any` permission and the gateway. **Replicas** do not exist until Phases 6–7: Phase 5 simulates two replicas as two in-process checkout services, each with its own connection pool and its own customer facts cache, against one database.
+Phase 5 receives the principal and scope as trusted inputs. Phase 6 supplies HTTP and authentication. Test two independent service instances with separate database pools and caches against the same PostgreSQL database. Repeat the concurrency check through deployed replicas in the integration phases.
 
-Design changes this phase owns, made in `docs/database.md` with the code: customer limits read from `redemption_events` (below, §3); the revised-quote request ID; the redeem comparison.
+Design changes this phase owns, made with the code:
+- In `docs/database.md`:
+  - §1 and §3: rolling claims from `redemption_events`.
+  - §2: the lock order, with the revocation lock.
+  - §4: all-or-nothing refunds.
+  - §6: month-keyed visit cache.
+- In `docs/ALGORITHM.md` §5: one claim per `limit_key` per order.
+- In `internal/quotes`: the reserved internal quote namespace.
 
-## Deliverables
+## 1. Idempotent operations
 
-### 1. Idempotent operations
+- Key operations by `(principal_id, scope, idempotency_key)` and store a fingerprint of the normalized request.
+- Return the original stored response for a matching committed retry, including a `409` response and its revised quote. Reject a reused key with different input as `422 idempotency_key_reused`.
+- A concurrent matching retry waits on the operation row. If the first attempt rolls back, the retry can perform the operation. If it commits, the retry receives the stored outcome.
+- On a lock or statement timeout, roll back and return `503 retry_later`. A pricing budget failure also rolls back and returns the documented search error (`503 search_budget_exceeded`). The caller can retry a transient failure with the same key.
 
-- Every redeem and refund runs under an `operations` row keyed by `(principal_id, scope, idempotency_key)` with a fingerprint of the normalized request (`docs/database.md` §3 step 1).
-- A retry after commit returns the stored response byte for byte, including 409 responses. A reused key with different input is `422 idempotency_key_reused`. A retry that arrives while the first attempt is still running waits on the row lock, then returns the first attempt's stored response.
+## 2. Redeem transaction
 
-### 2. Redeem (`docs/database.md` §3)
-
-- Lock order exactly as `docs/database.md` §2: `operations` row → `customers` row (`INSERT … ON CONFLICT DO NOTHING`, then `SELECT … FOR UPDATE`) → `quotes` row → `orders` row. Session timeouts as in §2; a timeout is `503 retry_later` with nothing committed.
-- A redeemed quote returns the existing order to the same principal (a retry under a new key) and `409 quote_already_redeemed` to anyone else. `orders.quote_id UNIQUE` is the backstop. The quote's customer must be the redeeming customer (403 otherwise).
-- After the locks, take `now := clock_timestamp()` (not `now()`, the transaction start). `now >= redeem_by` is `409 quote_expired` with a fresh quote.
-- **Reprice** in the same transaction: the quote's pinned rule and catalog versions, its saved priced lines and work budget, evaluation time `now` with business time resolved from the pinned catalog's timezone, facts read under the customer lock (visits, claims, revision), and the current revocations. The pricing deadline stays 35 ms, so the lock hold time is bounded.
-- **Compare** the repriced result with the quote on what the customer pays: total, the set of applied rule IDs with their application counts, and the per-unit allocations. The trace hash is **not** compared: it includes the evaluation time and always differs.
-- **Changed** → insert a revised quote, store a `409 price_changed` response carrying it and the reason (`limit_used`, `revoked`, `facts_changed`, `eligibility_changed`, taken from the repriced trace's rule reasons), commit. No order, claim or visit is written.
-- **Unchanged** → insert `orders` and `order_units` (`paid` per unit from the quote's allocations), append one `redemption_events` row per applied rule that has a customer limit (keyed by its `limit_key`), upsert `customer_visits` +1 for the business month, bump `customers.revision`, set the quote `redeemed`, store the 200 response, `NOTIFY customer_changed, '<customer_id>:<revision>'`, commit.
+- Verify caller scope and quote ownership before returning an existing order or other quote details.
+- **Lock order:** operation → customer → quote → revocation lock (shared, §3) → order when needed. Create a missing customer row with `INSERT … ON CONFLICT DO NOTHING`, then lock it in a subsequent statement. Record this order in `docs/database.md` §2.
+- A redeemed quote returns the existing order to its authorized redeeming principal, even when retried with a new key. `UNIQUE orders.quote_id` enforces one order per quote.
+- Read `clock_timestamp()` after acquiring the required locks. Treat `now >= redeem_by` as expired. Return `409 quote_expired` with a fresh quote using a coherent active version pair.
+- For a live quote, reprice its saved priced lines using the pinned rule, catalog, semantics, and search versions. Use the recorded work budget and the configured checkout deadline. Read current visits and claims from PostgreSQL under the customer lock, resolve business time using the pinned catalog timezone, and read authoritative revocations while holding the revocation lock.
+- Compare the total, applied rule IDs and counts, and per-unit allocations with the accepted quote. The trace can change when evaluation time or facts change. Use the financial result and allocations for the checkout decision.
+- **Price changed:** Store a revised quote using the original pinned versions. Store and return `409 price_changed` with the documented reason, such as `limit_used` or `revoked`. Commit the revised quote and operation outcome together. Leave orders, claims, and visits untouched.
+- **Price unchanged:** In one transaction:
+  - insert the order and its unit paid amounts
+  - record claims (§3)
+  - increment the committed-order visit count
+  - update the customer revision
+  - mark the quote redeemed
+  - store the successful response
+  - emit `NOTIFY customer_changed`
 - **Revised and fresh quotes:**
-  - A revised quote (price changed) keeps the pinned versions of the quote being redeemed.
-  - A fresh quote (expired) uses the active versions.
-  - Both are ordinary write-once quotes. They are stored under the redeeming principal's caller scope with request ID `redeem:<idempotency_key>`, so a retried redeem returns the same revised quote rather than creating another.
-- Anonymous quotes (no customer) skip the customer lock, facts, claims and visits; everything else is the same.
+  - Link them to the operation's full identity in a reserved internal namespace (a reserved caller-scope prefix), so matching retries return the same replacement quote.
+  - `quotes.Service.Create` rejects that prefix on client requests. A client request ID therefore cannot collide with an internal quote, and a test covers this.
+- An abandoned quote consumes no offer. Anonymous checkout uses its authorized quote scope and applies the documented eligibility rules for carts without customer facts.
 
-### 3. Customer limits from claim history (design change)
+## 3. Revocation and rolling claims
 
-`docs/ALGORITHM.md` §5 defines a customer limit as at most `count` redemptions in the trailing `window_hours`, which needs every redemption time in the window (`rules.CustomerFacts.Redemptions`). The single-row `redemptions` table (count and window start) cannot answer that for `count > 1` once the oldest claim leaves the window. So:
+- **Revocation lock.**
+  - Checkout takes a transaction-level **shared** advisory lock on one fixed revocation key, then reads `revocations`.
+  - Revocation takes the same key **exclusively**, then writes the revocation.
+  - If revocation commits first, checkout sees it and reprices without the rule. If checkout holds the lock first, it commits before the revocation proceeds. Once a revocation returns, no new order uses the rule.
+  - Publishing does not take this lock, because checkout prices with the quote's pinned versions.
+  - Revocation therefore waits for in-flight checkouts and briefly delays new ones, bounded by `lock_timeout`. Measure this delay.
+  - Historical replay uses the original stored snapshot.
+- **Claims.**
+  - An order records **at most one claim per `limit_key`**, for every applied rule whose policy has a customer limit. This holds however many times the rule applied (`repeat.max`), and however many rules sharing that `limit_key` applied (a family, `docs/security.md` §5).
+  - Pricing's limit check and checkout therefore agree on the winning combination; checkout never rejects the optimizer's own result.
+  - Record this rule in `docs/ALGORITHM.md` §5, and add a golden cart where a family with one shared key applies twice in one cart.
+- Read rolling customer limits from append-only `redemption_events`, keyed by customer and stable `limit_key`. Index `(customer_id, limit_key, redeemed_at)` and measure the history query against the expected workload.
+- Read the history needed for the longest supported window of **8,784 hours** (`rules.MaxLimitWindowHours`). Count events strictly newer than `now − window`. A claim at the cutoff has aged out.
+- Keep the customer lock through the claim write and commit.
+- Replace the legacy summary table (`redemptions`) through a new migration after confirming that the append-only events preserve the authoritative claim history. Update `docs/database.md` to reflect the change.
 
-- Migration `0002` drops `redemptions` and adds an index on `redemption_events (customer_id, limit_key, redeemed_at)`.
-- Facts read the customer's `redemption_events` with `redeemed_at > now − 8784 h` (`rules.MaxLimitWindowHours`); pricing applies each rule's own window.
-- The `customers` row remains the lock that serialises all claims for one customer.
-- Update `docs/database.md` §1, §3 and §6 to match.
+## 4. Customer facts cache
 
-### 4. Customer facts cache
+- Each quote replica maintains its own cache. Commit a dedicated `LISTEN customer_changed` subscription before loading the initial snapshot.
+- Load each snapshot from the primary in one read-only `REPEATABLE READ` transaction. Apply updates in revision order and coalesce refreshes for the same customer.
+- Cache visit counts **by business month**. Select the count using the quote's pinned catalog timezone and evaluation time.
+- Month coverage can change without a customer revision change. Refresh coverage at month rollover. An equal-revision snapshot may add a newly loaded month, but never overwrites newer data.
+- Reconcile every **60 seconds** by default, with a configurable interval for tests. Correct missed notifications and refresh month coverage.
+- Mark the cache unready when the listener disconnects. Restore readiness after resubscription and reconciliation.
+- Return `facts_unavailable` for unknown, failed, or unloaded facts. Distinguish unavailable facts from a known zero count. Checkout reads PostgreSQL directly.
 
-Phase 4's `quotes.FactsProvider` gets its real implementation. It is a per-replica cache of `{visits this month, segments, claims, revision}`, following `docs/database.md` §6:
+## 5. Refund transaction
 
-- A dedicated `LISTEN customer_changed` connection, outside the pool, is committed **before** the initial load.
-- Each snapshot is read in one `REPEATABLE READ` read-only transaction and replaces the cached entry only if its revision is newer.
-- Notifications enqueue a refresh; refreshes for one customer are serialised.
-- A reconciliation sweep runs every 60 s. It compares the cached revisions with `customers.revision` and reloads the customers whose revision changed. The interval is configurable for tests.
-- Losing the listener marks the cache unready until it has listened again and reconciled.
-- A customer whose facts are not loaded, or whose load failed, returns "unavailable" (`facts_unavailable`), never empty facts.
-- Visits this month use the business month in the active catalog's timezone.
-- Checkout never reads this cache.
-
-### 5. Refunds (`docs/database.md` §4)
-
-- `operations` row → `orders` row `FOR UPDATE` → select the requested units not already in `refund_units`, in `(line, unit)` order → insert `refunds` and `refund_units` with the stored `paid` → store the response → commit.
-- The `refund_units` primary key rejects any overlap that slips through.
-- Amounts come from `order_units.paid` only, so the sum of refunds never exceeds what was paid (Phase 3, M5).
-- Refunds never restore customer-limit claims (ADR 0002).
-- Authorisation is checked in Phase 6. Phase 5 records the principal.
+- Check the principal's access to the order and lock the operation, then the order.
+- Validate the entire requested unit set. Reject duplicate or unknown unit IDs and IDs belonging to another order.
+- **All or nothing.** If any requested unit has already been refunded, return `409 unit_already_refunded`, naming those units and storing the response on the operation. None of the other requested units are refunded. This replaces the partial behaviour in `docs/database.md` §4; update that section.
+- Sum the selected units' stored `paid` amounts using Phase 3 refund arithmetic. Insert the refund, unit records, and stored response in one transaction.
+- Enforce at-most-once refunding with the unique order-and-unit key. A refund leaves visits and customer-limit claims unchanged.
 
 ## Correctness acceptance
 
-- [ ] **200-way race.**
-  - Setup: one customer, 200 open quotes, each applying one rule with `customer_limit {count: 1, window_hours: 720}`. All 200 are redeemed concurrently, split across the two simulated replicas.
-  - Expected: exactly one order includes the limited promotion, with exactly one `redemption_events` row. Every other caller gets `409 price_changed` with `limit_used` in the revised quote's trace, and nothing else is written for them.
-  - Repeat the run with `count: 2` to check the trailing window.
-- [ ] One quote redeemed under two idempotency keys concurrently → one order. The same principal gets the order on both requests; another principal gets `quote_already_redeemed`.
-- [ ] Retries return the stored response (200 and 409 alike, the same revised quote ID). A reused key with different input → `422`.
-- [ ] Expiry is checked with `clock_timestamp()` after the locks. Test this with a quote whose `redeem_by` passes while the request waits on the customer lock.
-- [ ] Trailing window: a claim at `t` blocks until exactly `t + window_hours`, for `count` 1 and 2, including across a business-month boundary for the visit count.
-- [ ] A rule revoked after quoting → `409 price_changed` with reason `revoked`. Replaying the original quote is unchanged (Phase 4 replay).
-- [ ] Lock order: a test asserts the statement order for redeem and refund. No deadlock occurs in the race tests, which run with `deadlock_timeout` logging on. A test also triggers `lock_timeout` and `statement_timeout` and checks for `retry_later` with nothing committed.
-- [ ] Overlapping concurrent refunds (same units, different keys) never refund a unit twice. Refund totals equal the sum of `paid` for the refunded units.
-- [ ] **Facts cache:**
-  - LISTEN is committed before the initial load: a change committed during the initial load is not lost.
-  - Snapshots only move forward: an older revision never replaces a newer one.
-  - **Dropped NOTIFY:** a notification suppressed in the test is corrected by reconciliation within one sweep.
-  - A listener disconnect makes the cache unready until it reconnects and reconciles.
-  - Unknown customers return unavailable, never zero visits.
-- [ ] Constraint tests (Phase 4 style) for every table this phase writes: `orders.quote_id UNIQUE`, `order_units.paid >= 0`, `refund_units` once per unit, append-only `redemption_events`, `customer_visits.count >= 0`.
+- [ ] **200-way race, limit one.** Across two service instances:
+  - Exactly one promoted order commits, with one claim and one visit increment.
+  - Other completed attempts receive revised quotes with `limit_used` and create no order, claim, or visit.
+  - Record transient timeouts separately, then retry them with the same keys to verify the final outcomes.
+- [ ] **Limit two and rolling boundary.**
+  - Exactly two claims commit under concurrency.
+  - Once the oldest claim expires, one slot frees while the newer claim stays within the window.
+- [ ] **Shared limit key.** A family of rules sharing one `limit_key`, or a rule applied twice, records one claim per order. Quote and checkout agree on the price.
+- [ ] **Same quote, two keys.**
+  - Two keys redeeming the same quote concurrently create one order.
+  - Matching retries return the same saved response.
+  - A conflicting fingerprint returns `422`.
+  - An unauthorized principal cannot retrieve the order.
+- [ ] **Revised quote IDs.**
+  - They stay unique across operation scopes, and a client request that uses the reserved namespace is rejected.
+  - A lost response after commit returns the same revised quote on retry.
+- [ ] **Expiry and revocation.**
+  - A quote that expires while waiting for a lock returns a fresh quote.
+  - Test both orderings of revocation and checkout on the revocation lock.
+  - The original quote still replays.
+- [ ] **Timeouts and deadlocks.**
+  - Lock and statement timeouts leave no partial order, refund, claim, or visit.
+  - Race tests, including a concurrent publish and revocation during checkout, complete without deadlocks.
+- [ ] **Refunds.**
+  - Concurrent overlapping refunds never refund a unit twice.
+  - A mixed request containing a refunded unit and a fresh unit returns `unit_already_refunded` and leaves the fresh unit unrefunded.
+  - Refund totals match stored `paid` amounts.
+- [ ] **Facts cache.** Tests cover:
+  - startup notifications
+  - stale revisions
+  - dropped notifications
+  - listener restart
+  - unavailable facts
+  - month rollover without a revision change
+  - quotes pinned to different catalog timezones
+- [ ] **Constraints.** Direct SQL tests verify:
+  - one order per quote
+  - nonnegative unit paid amounts and visit counts
+  - unique refund units
+  - append-only redemption events
 
 ## Latency and execution acceptance
 
-- [ ] **Redeem p95 < 30 ms uncontended:** distinct customers, representative 30-line carts, measured from the start of the transaction to the commit. Report repricing time, lock wait and write time separately.
-- [ ] **Under the 200-way race,** report lock-wait p50/p95/max on the customer row (time around its `SELECT … FOR UPDATE`) and the end-to-end p95.
-- [ ] **Unrelated customers do not wait on each other:** with the race running, a matched stream of redeems for other customers keeps its uncontended p95 and its lock wait below 1 ms.
-- [ ] Report facts-cache notify lag and snapshot age p95, and reconciliation corrections (0 when no notification is dropped).
-- [ ] `ns/op`, `B/op` and `allocs/op` for redeem and refund benchmarks. Compare with `docs/results/phase-4/bench.txt` using the 20% regression threshold; mark the comparison incomplete if the runs are not comparable.
-- [ ] `scripts/verify.sh phase-5` passes against PostgreSQL 16 in Docker; database unavailability fails it.
+- [ ] **Uncontended redeem p95 below 30 ms** on representative 30-line carts, measured from transaction start through commit. Report pool wait separately and split the transaction timing into customer-row insertion, lock acquisition, repricing, and writes.
+- [ ] **Under the 200-way race,** report:
+  - pool wait, customer lock wait, and end-to-end p95
+  - the number of `409` responses and of transient `503` responses
+  - the same measurements for unrelated customers under the same load, to separate customer-row contention from shared pool or database contention
+- [ ] Report how long a revocation waits for the lock under checkout load, and the resulting delay to concurrent checkouts.
+- [ ] Report notification-to-refresh lag, snapshot age p95, and reconciliation corrections.
+- [ ] **Benchmarks.**
+  - Establish Phase 5 redeem and refund benchmarks with `ns/op`, `B/op`, and `allocs/op`.
+  - Compare the unchanged quote benchmarks against `docs/results/phase-4/bench.txt` on matched fixtures and hardware, using the 20% regression threshold.
+  - Mark the comparison incomplete if the runs are not comparable.
+- [ ] Run `scripts/verify.sh phase-5` against PostgreSQL 16 in Docker and record any incomplete checks.
 
 ## Prompt
 
-Implement Phase 5 using this file and the Phase 0–4 contracts. Run the redeem, race, refund, facts-cache and constraint tests against PostgreSQL 16, the latency measurements and `scripts/verify.sh phase-5`. Update `docs/database.md` with the design changes and `docs/PHASES.md` with the observed results and any incomplete checks. The project owner commits and records the hash.
+Implement Phase 5 using this file and the Phase 0–4 contracts. Update `docs/database.md` and `docs/ALGORITHM.md` alongside the transaction, migration, claim, and cache changes. Run the PostgreSQL correctness and concurrency tests, latency measurements, and Phase 5 verification. Record the results and limitations in `docs/PHASES.md`. The project owner commits and records the hash.
 
 ## Result
 
-Record:
-
-- changed files and migrations
-- race outcomes for counts 1 and 2
-- retry and refund results
-- facts-cache tests and metrics
-- redeem latency split into repricing, lock wait and write, uncontended and under the race
-- isolation between unrelated customers
-- benchmark comparisons
-- unmet targets
-- the commit hash
+Record changed files and migrations, both redemption race outcomes, the shared-limit-key result, timeout and retry results, refund and cache checks, revocation lock wait, latency measurements, unmet targets, and the commit hash.

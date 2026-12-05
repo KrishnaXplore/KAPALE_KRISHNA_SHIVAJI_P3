@@ -13,6 +13,7 @@ import (
 
 	"p3/harness/generator"
 	"p3/harness/oracle"
+	"p3/harness/par"
 	"p3/harness/solvers/cpsat"
 	"p3/internal/rules"
 )
@@ -21,6 +22,7 @@ var (
 	carts    = flag.Int("cpsat.carts", 2000, "seeded small carts to compare (general population)")
 	sepCarts = flag.Int("cpsat.separable", 500, "further carts from the separable population")
 	workers  = flag.Int("cpsat.workers", 8, "CP-SAT workers")
+	procs    = flag.Int("cpsat.procs", 4, "solver processes run in parallel (0: GOMAXPROCS)")
 )
 
 // python is the interpreter with OR-Tools: $P3_CPSAT_PYTHON, else the
@@ -40,56 +42,90 @@ func python(t *testing.T) string {
 // price; where it also proves the tie-break, the winner and its canonical
 // unit assignment equal the oracle's. Unsupported cases are counted by kind.
 func TestMatchesOracle(t *testing.T) {
-	s, err := cpsat.Start(python(t), "model.py")
-	if err != nil {
-		t.Fatal(err)
+	// One solver process per worker; cases are combined in seed order.
+	solvers := make([]*cpsat.Solver, par.Workers(*procs))
+	for i := range solvers {
+		s, err := cpsat.Start(python(t), "model.py")
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer s.Close()
+		solvers[i] = s
 	}
-	defer s.Close()
 	n, nsep := *carts, *sepCarts
 	if testing.Short() {
 		n, nsep = 300, 100
 	}
-	unsupported := map[string]int{}
-	var compared, winners, tooLarge, maxVars int
-	var peakRSS int64
-	var wall time.Duration
-	for i := 0; i < n+nsep; i++ {
+	type caseResult struct {
+		fail                   string
+		tooLarge, winnerProven bool
+		unsupported            string
+		wall                   time.Duration
+		vars                   int
+		rss                    int64
+	}
+	results := par.Map(n+nsep, len(solvers), func(w, i int) (r caseResult) {
 		seed := uint64(i)
 		c := generator.Small(seed, generator.SmallLimits{MaxUnits: generator.OracleLimits.MaxUnits, MaxRules: generator.OracleLimits.MaxRules, Separable: i >= n})
 		snap, err := rules.Compile(c.Rules)
 		if err != nil {
-			t.Fatalf("seed %d: %v", seed, err)
+			r.fail = fmt.Sprintf("seed %d: %v", seed, err)
+			return
 		}
 		want, err := oracle.Solve(snap, c.Input)
 		if errors.Is(err, oracle.ErrTooLarge) {
-			tooLarge++
-			continue
+			r.tooLarge = true
+			return
 		}
 		if err != nil {
-			t.Fatalf("seed %d oracle: %v", seed, err)
+			r.fail = fmt.Sprintf("seed %d oracle: %v", seed, err)
+			return
 		}
-		got, err := s.Solve(snap, c.Input, cpsat.Options{Workers: *workers})
+		got, err := solvers[w].Solve(snap, c.Input, cpsat.Options{Workers: *workers})
 		var u *cpsat.Unsupported
 		if errors.As(err, &u) {
-			unsupported[u.Kind]++
-			continue
+			r.unsupported = u.Kind
+			return
 		}
 		if err != nil {
-			t.Fatalf("seed %d cpsat: %v\n%s", seed, err, describe(c))
+			r.fail = fmt.Sprintf("seed %d cpsat: %v\n%s", seed, err, describe(c))
+			return
 		}
-		compared++
-		wall += got.Stats.Wall
-		maxVars = max(maxVars, got.Stats.Vars)
-		peakRSS = max(peakRSS, got.Stats.PeakRSS)
+		r.wall, r.vars, r.rss = got.Stats.Wall, got.Stats.Vars, got.Stats.PeakRSS
 		if got.Total != want.Total {
-			t.Fatalf("seed %d: price %d, oracle %d\n%s", seed, got.Total, want.Total, describe(c))
+			r.fail = fmt.Sprintf("seed %d: price %d, oracle %d\n%s", seed, got.Total, want.Total, describe(c))
+			return
 		}
 		if !got.WinnerProven {
+			return
+		}
+		r.winnerProven = true
+		if g, w := winner(got), oracleWinner(want); g != w {
+			r.fail = fmt.Sprintf("seed %d winner:\n got  %s\n want %s\n%s", seed, g, w, describe(c))
+		}
+		return
+	})
+	unsupported := map[string]int{}
+	var compared, winners, tooLarge, maxVars int
+	var peakRSS int64
+	var wall time.Duration
+	for _, r := range results {
+		switch {
+		case r.fail != "":
+			t.Fatal(r.fail)
+		case r.tooLarge:
+			tooLarge++
+			continue
+		case r.unsupported != "":
+			unsupported[r.unsupported]++
 			continue
 		}
-		winners++
-		if g, w := winner(got), oracleWinner(want); g != w {
-			t.Fatalf("seed %d winner:\n got  %s\n want %s\n%s", seed, g, w, describe(c))
+		compared++
+		wall += r.wall
+		maxVars = max(maxVars, r.vars)
+		peakRSS = max(peakRSS, r.rss)
+		if r.winnerProven {
+			winners++
 		}
 	}
 	kinds := make([]string, 0, len(unsupported))
@@ -102,7 +138,7 @@ func TestMatchesOracle(t *testing.T) {
 	t.Logf("carts %d (oracle too large %d); supported %d, price proven and equal %d, winner proven and equal %d", n+nsep, tooLarge, compared, compared, winners)
 	t.Logf("unsupported %d: %s", total, strings.Join(kinds, "; "))
 	if compared > 0 {
-		t.Logf("workers %d; mean wall per cart %v (incl. tie-break solves); max vars %d; child peak RSS %d MiB", *workers, wall/time.Duration(compared), maxVars, peakRSS>>20)
+		t.Logf("processes %d, workers %d; mean wall per cart %v (incl. tie-break solves); max vars %d; child peak RSS %d MiB", len(solvers), *workers, wall/time.Duration(compared), maxVars, peakRSS>>20)
 	}
 }
 

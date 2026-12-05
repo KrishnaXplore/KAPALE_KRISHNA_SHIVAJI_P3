@@ -4,8 +4,8 @@
 
 | Item | Value |
 |---|---|
-| Status | ☐ |
-| Result / commit | — |
+| Status | ☑ |
+| Result / commit | 200/200 replay; quote-write p95 3.4–4.7 ms at 200 req/s · commit: owner |
 
 ## Goal and scope
 
@@ -67,25 +67,25 @@ Phase 5 implements checkout, claims, and refunds using the schema created here. 
 
 ## Correctness acceptance
 
-- [ ] Direct SQL tests exercise the constraints and triggers in `docs/database.md` and identify the constraint or trigger that rejected each invalid write.
-- [ ] Normal application writes cannot change immutable rule and catalog versions or quote snapshots. Only the documented quote status transition succeeds.
-- [ ] Catalog fixtures cover valid input, invalid fields, missing SKU and branch prices, and prices above 10¹⁰. Both validation and the database reject an out-of-range price.
-- [ ] Failed prepare, failed prepare hook, and a failure before activation commit leave the active pair and epoch intact. Concurrent prepares against the same epoch cannot both activate. Test retired IDs and changed `limit_key` values after a competing publish. A rules-only and a catalog-only publish each keep the other side's version.
-- [ ] Matching publish retries create one outcome and increment the epoch once. A conflicting retry is rejected. A retry after a committed activation with a lost response returns the recorded outcome.
-- [ ] Matching concurrent quote retries create one row and return the same saved quote. Reusing the scoped request ID with different input returns `idempotency_key_reused`.
-- [ ] A live quote stamped with a version that is not resident loads it and prices with it; an unloadable version returns version-unavailable.
-- [ ] Concurrent in-process publishing and quoting preserve one coherent rule and catalog version pair per quote. Stored quotes reproduce their totals and hashes.
-- [ ] **200/200 historical quotes** replay across at least three rule versions and two catalog versions. Include expired, missing-facts, and subsequently revoked cases, plus a **business-time boundary case**: a quote evaluated just before local midnight under a `day_of_week` or `time_of_day` rule replays to the same total and hash after its timezone's offset rules are replaced (simulated with a substitute `time.Location`). Unsupported versions return the documented error.
-- [ ] Reapplying migrations is a no-op. Concurrent migrators leave one consistent schema. A failed migration leaves no partial change or applied record.
-- [ ] PostgreSQL 16 integration tests run against Docker during `scripts/verify.sh phase-4`. Database unavailability is reported as a failed verification.
+- [x] Direct SQL tests exercise the constraints and triggers in `docs/database.md` and identify the constraint or trigger that rejected each invalid write.
+- [x] Normal application writes cannot change immutable rule and catalog versions or quote snapshots. Only the documented quote status transition succeeds.
+- [x] Catalog fixtures cover valid input, invalid fields, missing SKU and branch prices, and prices above 10¹⁰. Both validation and the database reject an out-of-range price.
+- [x] Failed prepare, failed prepare hook, and a failure before activation commit leave the active pair and epoch intact. Concurrent prepares against the same epoch cannot both activate. Test retired IDs and changed `limit_key` values after a competing publish. A rules-only and a catalog-only publish each keep the other side's version.
+- [x] Matching publish retries create one outcome and increment the epoch once. A conflicting retry is rejected. A retry after a committed activation with a lost response returns the recorded outcome.
+- [x] Matching concurrent quote retries create one row and return the same saved quote. Reusing the scoped request ID with different input returns `idempotency_key_reused`.
+- [x] A live quote stamped with a version that is not resident loads it and prices with it; an unloadable version returns version-unavailable.
+- [x] Concurrent in-process publishing and quoting preserve one coherent rule and catalog version pair per quote. Stored quotes reproduce their totals and hashes.
+- [x] **200/200 historical quotes** replay across at least three rule versions and two catalog versions. Include expired, missing-facts, and subsequently revoked cases, plus a **business-time boundary case**: a quote evaluated just before local midnight under a `day_of_week` or `time_of_day` rule replays to the same total and hash after its timezone's offset rules are replaced (simulated with a substitute `time.Location`). Unsupported versions return the documented error.
+- [x] Reapplying migrations is a no-op. Concurrent migrators leave one consistent schema. A failed migration leaves no partial change or applied record.
+- [x] PostgreSQL 16 integration tests run against Docker during `scripts/verify.sh phase-4`. Database unavailability is reported as a failed verification.
 
 ## Latency and execution acceptance
 
-- [ ] **Quote-write p95 below 8 ms at 200 requests/sec** on representative 30-line carts for at least 60 seconds. Measure from pool acquisition through durable write completion. Report pool wait, database write time, pricing time, successful throughput, and errors separately.
-- [ ] Report cold load-and-compile time for 500-rule and 2,000-rule versions, replay cache hit rate, and peak LRU entries. Verify coalescing on concurrent loads.
-- [ ] Report cold and warm replay p50/p95/max and deadline failures. Include historical version loading in cold replay timing.
-- [ ] Compare quote latency with and without concurrent publishes on matched workloads. Report the run-to-run variation and run race tests on the version store.
-- [ ] Report `ns/op`, `B/op`, and `allocs/op` for priced-cart construction and the quote-write path. Compare `BenchmarkPrice` and `BenchmarkSettle` with a comparable Phase 3 run (`docs/results/phase-3/bench.txt`) using the documented 20% regression threshold. Mark the comparison incomplete if the baseline is unavailable or the runs are incomparable.
+- [x] **Quote-write p95 below 8 ms at 200 requests/sec** on representative 30-line carts for at least 60 seconds. Measure from pool acquisition through durable write completion. Report pool wait, database write time, pricing time, successful throughput, and errors separately.
+- [x] Report cold load-and-compile time for 500-rule and 2,000-rule versions, replay cache hit rate, and peak LRU entries. Verify coalescing on concurrent loads.
+- [x] Report cold and warm replay p50/p95/max and deadline failures. Include historical version loading in cold replay timing.
+- [x] Compare quote latency with and without concurrent publishes on matched workloads. Report the run-to-run variation and run race tests on the version store.
+- [x] Report `ns/op`, `B/op`, and `allocs/op` for priced-cart construction and the quote-write path. Compare `BenchmarkPrice` and `BenchmarkSettle` with a comparable Phase 3 run (`docs/results/phase-3/bench.txt`) using the documented 20% regression threshold. Mark the comparison incomplete if the baseline is unavailable or the runs are incomparable.
 
 ## Prompt
 
@@ -93,4 +93,69 @@ Implement Phase 4 using this file and the Phase 0–3 contracts. Run the migrati
 
 ## Result
 
-Record changed files, constraint coverage, publish and retry outcomes, historical replay results, cache measurements, quote-write latency and pool waits, benchmark comparisons, unmet targets, and commit hash.
+Verification: `scripts/verify.sh phase-4` (Apple M4, 10 cores, Go 1.27.4 toolchain with the `go 1.23` directive, PostgreSQL 16.16 in Docker). Raw output: `docs/results/phase-4/`.
+
+- **Files.**
+  - New: `migrations/` (`0001_schema.sql`, `embed.go`), `internal/catalog`, `internal/postgres` (`db.go`, `migrate.go`, `publish.go`, `quotes.go`, `pgtest/`), `internal/control`, `internal/quotes` (`store.go`, `quote.go`, `replay.go`), `cmd/p3`, `harness/quoteload`, `harness/generator/catalog.go`, `docs/schema/catalog.v1.schema.json`, `docs/schema/catalog/`.
+  - Changed: `internal/rules/plan.go` (`BusinessTime`, `ResolveBusinessTime`), `docs/schema/check.py`, `scripts/verify.sh` (PostgreSQL container, `P3_REQUIRE_DB=1`, load step), `docs/database.md`.
+- **Constraints.**
+  - 30 direct SQL cases, each matched to the constraint or trigger that rejected it: immutable versions, catalog price range and foreign keys, single-row pointer with epoch + 1, `limit_key` immutability and no un-retire, quote write-once (only `open → redeemed`), totals reconciliation, quote ID format, credential lifetime, append-only audit, visit counts.
+  - The allowed transitions are tested separately.
+- **Migrations.** Twice is a no-op; 6 concurrent migrators apply each file once; a failed migration leaves no table and no record; a changed applied file is an error.
+- **Catalog.** Example and 10 invalid fixtures (schema and decoder), price limits, canonical order, priced lines with unknown SKU and missing branch price; `FuzzDecode` 60 s clean.
+- **Publish.**
+  - First activation needs both sides.
+  - Retries return the recorded outcome; a reformatted payload counts as the same payload; a different payload is rejected (`ErrIdempotency`).
+  - A crashed prepare resumes on retry.
+  - Rules-only and catalog-only publishes each keep the other side.
+  - A changed `limit_key` is rejected at `/rules/0/limit_key`; a retired ID at `/rules/1/id`, including when the registry changes between prepare and activation.
+  - A failed hook leaves the pointer and registry untouched.
+  - 12 concurrent publishes leave no repeated or skipped epoch and none stuck prepared; 8 concurrent publishes with one ID activate once.
+- **Quotes.**
+  - Matching retries (including a later reroute) return the stored quote; a different input or customer under the same ID → `ErrIdempotency`; request IDs are scoped by caller.
+  - 16 concurrent duplicates → 1 row, same ID, total and hash.
+  - A non-resident stamped version is loaded; an unknown one → `ErrVersionUnavailable` with nothing stored.
+  - 16 concurrent loads → 1 load, 15 coalesced; LRU resident 8 of 11 historical versions, peak 8.
+  - Quoting during publishes: 520 quotes (verify run) over 4 version pairs, each stored with its stamped pair, all replayed.
+- **Replay.**
+  - 200/200 match across 3 rule and 3 catalog versions: 20 expired, 50 missing-facts, 100 revoked at creation, 4 rules revoked afterwards.
+  - Business-time boundary: 20 quotes at 23:59:59.999999 London would reprice differently under substitute UTC+2 offsets, and all replay to their stored hash.
+  - Unsupported semantics → `ErrUnsupported`.
+  - Replay times:
+
+    | Run | p50 | p95 | max |
+    |---|---|---|---|
+    | Quiet machine, cold | 0.49 ms | 4.0 ms | 8.7 ms |
+    | Verify run (race detector, parallel packages), cold | 3.4 ms | 48 ms | 219 ms |
+    | Verify run, warm | 3.5 ms | 47 ms | 213 ms |
+
+    No deadline failures. Replay cache hit rate 99.2% (3 loads, 397 hits).
+- **Quote-write load** (200 req/s, 60 s per run, pool 16, representative 30-line carts): target met in every run, 0 errors.
+
+  | Run | Write-total p95 | Pool wait p95 | Pricing p95 |
+  |---|---|---|---|
+  | Steady #1 | 3.51 ms | 2 µs | 5.25 ms |
+  | Steady #2 | 3.44 ms | 2 µs | 5.25 ms |
+  | With publishes #1 | 4.66 ms | 2 µs | 6.66 ms |
+  | With publishes #2 | 3.65 ms | 2 µs | 5.11 ms |
+
+  - Write total runs from pool acquisition through durable commit. Throughput: 198.0 stored/s.
+  - About 1% of carts (120 per run) end in `search_budget_exceeded` (503, not stored), matching Phase 2's 198/200 proof rate.
+  - Run-to-run spread of write-total p95: 0.07 ms steady, 1.0 ms with publishes (11 publishes per run).
+- **Benchmarks.**
+
+  | Benchmark | Time/op | Memory/op | Allocs/op |
+  |---|---|---|---|
+  | `PricedLines` (30 lines) | 739 ns | 3,456 B | 1 |
+  | `QuoteWrite` | 1.06 ms | 83 KB | 55 |
+  | `Create` (full quote) | 1.79 ms | 343 KB | 3,162 |
+  | `ColdLoad`, 500 rules | 4.1 ms | 4.8 MB | 74,971 |
+  | `ColdLoad`, 2,000 rules | 16.7 ms | 20.2 MB | 302,167 |
+
+  - `Price` and `Settle` against Phase 3: no significant change, geomean +0.5% (`compare-phase-3.txt`).
+- **Baseline gate.**
+  - The verify run flagged `Prepare/2000-cartwide-heavy` +35%, `Candidates/500-representative` +28%, `Eligible` +29% and `NewEvalContext` +29%, all with ±19–24% sample variance (noise; `Candidates` code did not change).
+  - A quiet rerun (`bench-rules-rerun.txt`) cleared them: all within 5% of the baseline; `Eligible` +5.3% and `NewEvalContext` +2.6% (the business-time branch).
+  - The baseline is unchanged.
+- **Unmet targets:** none.
+- **Commit:** owner.

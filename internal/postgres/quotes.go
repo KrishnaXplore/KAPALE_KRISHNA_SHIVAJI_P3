@@ -30,6 +30,7 @@ type QuoteRow struct {
 	RedeemBy                                     time.Time
 	Gross, ItemDiscount, OrderDiscount, Total    int64
 	Allocations                                  []byte // JSON
+	Applied                                      []byte // JSON: applied rules with counts
 	Trace                                        []byte
 	TraceHash                                    string
 }
@@ -46,7 +47,7 @@ const quoteCols = `quote_id, caller_scope, request_id, request_fingerprint, rule
 	semantics_version, search_version, work_budget, status, branch, channel, coalesce(customer_id, ''),
 	evaluated_at, timezone, business_weekday, business_minute, business_date, business_month,
 	lines, facts_available, facts, coalesce(facts_revision, 0), revoked, redeem_by,
-	gross, item_discount, order_discount, total, allocations, trace, trace_hash`
+	gross, item_discount, order_discount, total, allocations, trace, trace_hash, applied`
 
 func scanQuote(row pgx.Row) (*QuoteRow, error) {
 	var q QuoteRow
@@ -55,7 +56,7 @@ func scanQuote(row pgx.Row) (*QuoteRow, error) {
 		&q.SemanticsVersion, &q.SearchVersion, &q.WorkBudget, &q.Status, &q.Branch, &q.Channel, &q.CustomerID,
 		&q.EvaluatedAt, &q.Timezone, &wd, &min, &q.BusinessDate, &q.BusinessMonth,
 		&q.Lines, &q.FactsAvailable, &q.Facts, &q.FactsRevision, &q.Revoked, &q.RedeemBy,
-		&q.Gross, &q.ItemDiscount, &q.OrderDiscount, &q.Total, &q.Allocations, &q.Trace, &q.TraceHash)
+		&q.Gross, &q.ItemDiscount, &q.OrderDiscount, &q.Total, &q.Allocations, &q.Trace, &q.TraceHash, &q.Applied)
 	q.BusinessWeekday, q.BusinessMinute = int(wd), int(min)
 	q.EvaluatedAt, q.RedeemBy = q.EvaluatedAt.UTC(), q.RedeemBy.UTC()
 	return &q, err
@@ -77,33 +78,8 @@ func (db *DB) InsertQuote(ctx context.Context, q *QuoteRow) (*QuoteRow, bool, Wr
 	acquired := time.Now()
 	tm.PoolWait = acquired.Sub(start)
 
-	var customer, facts any
-	if q.CustomerID != "" {
-		customer = q.CustomerID
-	}
-	var factsRev any
-	if q.FactsAvailable {
-		facts, factsRev = string(q.Facts), q.FactsRevision
-	}
-	revoked := q.Revoked
-	if revoked == nil {
-		revoked = []string{}
-	}
 	var id string
-	err = conn.QueryRow(ctx, `INSERT INTO quotes (quote_id, caller_scope, request_id, request_fingerprint, rule_version, catalog_version,
-		semantics_version, search_version, work_budget, branch, channel, customer_id,
-		evaluated_at, timezone, business_weekday, business_minute, business_date, business_month,
-		lines, facts_available, facts, facts_revision, revoked, redeem_by,
-		gross, item_discount, order_discount, total, allocations, trace, trace_hash)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18,
-		        $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29, $30, $31)
-		ON CONFLICT (caller_scope, request_id) DO NOTHING
-		RETURNING quote_id`,
-		q.QuoteID, q.CallerScope, q.RequestID, q.Fingerprint, q.RuleVersion, q.CatalogVersion,
-		q.SemanticsVersion, q.SearchVersion, q.WorkBudget, q.Branch, q.Channel, customer,
-		q.EvaluatedAt, q.Timezone, int16(q.BusinessWeekday), int16(q.BusinessMinute), q.BusinessDate, q.BusinessMonth,
-		string(q.Lines), q.FactsAvailable, facts, factsRev, revoked, q.RedeemBy,
-		q.Gross, q.ItemDiscount, q.OrderDiscount, q.Total, string(q.Allocations), q.Trace, q.TraceHash).Scan(&id)
+	err = conn.QueryRow(ctx, insertQuoteSQL+` ON CONFLICT (caller_scope, request_id) DO NOTHING RETURNING quote_id`, quoteArgs(q)...).Scan(&id)
 	if err == nil {
 		tm.Write = time.Since(acquired)
 		stored := *q
@@ -134,4 +110,42 @@ func (db *DB) Quote(ctx context.Context, quoteID string) (*QuoteRow, error) {
 		return nil, fmt.Errorf("%w: quote %s", ErrNotFound, quoteID)
 	}
 	return q, wrap("quote", err)
+}
+
+const insertQuoteSQL = `INSERT INTO quotes (quote_id, caller_scope, request_id, request_fingerprint, rule_version, catalog_version,
+	semantics_version, search_version, work_budget, branch, channel, customer_id,
+	evaluated_at, timezone, business_weekday, business_minute, business_date, business_month,
+	lines, facts_available, facts, facts_revision, revoked, redeem_by,
+	gross, item_discount, order_discount, total, allocations, trace, trace_hash, applied)
+	VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18,
+	        $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29, $30, $31, $32)`
+
+func quoteArgs(q *QuoteRow) []any {
+	var customer, facts, factsRev any
+	if q.CustomerID != "" {
+		customer = q.CustomerID
+	}
+	if q.FactsAvailable {
+		facts, factsRev = string(q.Facts), q.FactsRevision
+	}
+	revoked := q.Revoked
+	if revoked == nil {
+		revoked = []string{}
+	}
+	applied := q.Applied
+	if applied == nil {
+		applied = []byte("[]")
+	}
+	return []any{q.QuoteID, q.CallerScope, q.RequestID, q.Fingerprint, q.RuleVersion, q.CatalogVersion,
+		q.SemanticsVersion, q.SearchVersion, q.WorkBudget, q.Branch, q.Channel, customer,
+		q.EvaluatedAt, q.Timezone, int16(q.BusinessWeekday), int16(q.BusinessMinute), q.BusinessDate, q.BusinessMonth,
+		string(q.Lines), q.FactsAvailable, facts, factsRev, revoked, q.RedeemBy,
+		q.Gross, q.ItemDiscount, q.OrderDiscount, q.Total, string(q.Allocations), q.Trace, q.TraceHash, string(applied)}
+}
+
+// insertQuoteTx writes a quote inside a caller's transaction (checkout's
+// revised and fresh quotes commit with the operation outcome).
+func insertQuoteTx(ctx context.Context, tx pgx.Tx, q *QuoteRow) error {
+	_, err := tx.Exec(ctx, insertQuoteSQL, quoteArgs(q)...)
+	return wrap("insert quote", err)
 }
