@@ -17,17 +17,21 @@
 
 ---
 
-## Evaluation Levels
+## Architecture
 
-| Level | Criteria |
-| :--- | :--- |
-| **Level 1 · Pass** | Support all rule types, enforce item-use and promotion exclusivity, pass all 40 golden carts, and explain each pricing decision. |
-| **Level 2 · Strong** | Publish rule versions atomically and replay old quotes, enforce customer redemption limits across replicas, and reach p95 under 50 ms at the target load. |
-| **Level 3 · Exceptional** | Simulate how draft rules would price past orders, or use property-based tests to prove line discounts always sum to the total discount. |
+- **Single binary (`cmd/p3`)**: one Go binary (`p3`) with subcommands `gateway`, `replica`, `migrate`, `credentials`, `token`, and `healthcheck`.
+- **Pure pricing core (`internal/rules`, `internal/pricing`)**: no HTTP, no SQL, no clock, no randomness. `internal/rules` decodes schema v1 JSON, validates and classifies conditions into 3 stages, canonicalizes with RFC 8785, and builds an inverted candidate index. `internal/pricing` runs exact branch-and-bound (`search_version = 3`, with unit classes and component decomposition), enforces the central compatibility policy, settles integer largest-remainder allocations, and produces a canonical SHA-256 trace.
+- **Gateway & replicas (`internal/gateway`, `internal/httpapi`)**: the gateway authenticates callers (service bearer tokens `p3s_...`, EdDSA customer/SSO JWTs), enforces per-principal token-bucket rate limits, stamps admitted quotes with immutable `(rule_version, catalog_version, semantics_version, search_version, evaluated_at, work_budget)`, and routes HMAC-signed (`P3-Signature`) requests to replicas. Replicas keep compiled rules, catalogs, and a `LISTEN`/`NOTIFY`-backed customer facts cache in memory.
+- **Persistence (`internal/postgres`, `migrations/`)**: PostgreSQL 16 via `pgx/v5` (no ORM), with immutable rule/catalog versions, monotonic `active_pointer` epochs, `quotes`, `orders`, `redemption_events`, `refunds`, `operations`, `drafts`, `simulations`, `credentials`, and `audit_log`.
+- **Observability (`internal/observability`)**: structured `slog` JSON logs, signed `P3-Traceparent` propagation, and Prometheus `/metrics` plus `/debug/pprof/*` on the admin port (`P3_ADMIN_ADDR`, default `:9090`).
+
+See [DESIGN.md](DESIGN.md) for the full architecture and [docs/PHASES.md](docs/PHASES.md) for the build plan.
 
 ---
 
-## Quick Start (`docker compose up`)
+## How to Run
+
+### 1. Start the Compose stack
 
 ```zsh
 ./scripts/dev-secrets.sh
@@ -36,22 +40,53 @@ docker compose up -d --build --wait
 ./scripts/seed-demo.sh
 ```
 
-Then quote, redeem, and refund through the gateway (`:8080`):
+> Adjust `GOARCH` to `amd64` on x86_64 hosts. `dev-secrets.sh` generates git-ignored local secrets in `.env` and `.secrets/`; `seed-demo.sh` bootstraps an admin credential, issues a service token to `.secrets/service.token`, and publishes a demo rule set and catalog.
+
+### 2. Quote, redeem, and refund (`curl`)
+
 ```zsh
 TOK=$(cat .secrets/service.token)
-curl -fsS -X POST http://127.0.0.1:8080/quotes \
+
+# Quote
+QUOTE=$(curl -fsS -X POST http://127.0.0.1:8080/quotes \
   -H "Authorization: Bearer $TOK" -H "Content-Type: application/json" \
-  -d '{"branch":"B04","channel":"app","lines":[{"sku":"shirt-blue","qty":2}]}'
+  -d '{"branch":"B04","channel":"app","lines":[{"sku":"shirt-blue","qty":2}]}')
+QUOTE_ID=$(printf '%s' "$QUOTE" | python3 -c 'import sys,json; print(json.load(sys.stdin)["quote_id"])')
+
+# Redeem
+ORDER=$(curl -fsS -X POST "http://127.0.0.1:8080/quotes/$QUOTE_ID/redeem" \
+  -H "Authorization: Bearer $TOK" -H "Idempotency-Key: redeem-demo-1" \
+  -H "Content-Type: application/json" -d '{}')
+ORDER_ID=$(printf '%s' "$ORDER" | python3 -c 'import sys,json; print(json.load(sys.stdin)["order"]["order_id"])')
+
+# Refund unit 0 of line 0
+curl -fsS -X POST "http://127.0.0.1:8080/orders/$ORDER_ID/refunds" \
+  -H "Authorization: Bearer $TOK" -H "Idempotency-Key: refund-demo-1" \
+  -H "Content-Type: application/json" \
+  -d '{"units":[{"line":0,"unit":0}]}'
 ```
 
-## Measured Results & Known Limits
+### 3. Publish a draft (four-eyes workflow)
 
-See [docs/benchmarks/load.md](docs/benchmarks/load.md) and [docs/benchmarks/benchmarks.md](docs/benchmarks/benchmarks.md):
-- **200 req/s steady & under simulation (10,400-cart sims)**: write-total p95 3.33–4.42 ms (< 8 ms target), end-to-end quote p95 8.70–9.74 ms (< 50 ms target), simulation isolation −3.1% (limit +10%).
-- **Golden carts**: 40/40 pass, 8 proven greedy traps.
-- **PITR restore drill**: RPO = 0 rows, RTO = 1.12 s.
-- **SIGTERM drain & kill-replica under 180 req/s load**: 0% errors.
-- **Known limits**: Dense-overlap adversarial carts that exceed the 200,000-unit work budget return `503 search_budget_exceeded` explicitly; Compose uses plain HTTP on the private Docker network; `k6` was not installed locally (`harness/load/quote_load.js` is included).
+```zsh
+EDITOR_JWT=$(P3_SSO_ISSUER=p3-demo P3_SSO_AUDIENCE=p3-control \
+  go run ./cmd/p3 token --kind sso --key .secrets/demo1.key --sub editor1 --roles marketing.editor)
+PUB_JWT=$(P3_SSO_ISSUER=p3-demo P3_SSO_AUDIENCE=p3-control \
+  go run ./cmd/p3 token --kind sso --key .secrets/demo1.key --sub publisher1 --roles marketing.publisher)
+
+DRAFT_ID=$(python3 -c 'import sys,json; print(json.dumps({"kind":"rules","document":json.load(open(sys.argv[1]))}))' \
+  internal/rules/testdata/spend-x-get-gift.json \
+  | curl -fsS -X POST http://127.0.0.1:8080/control/drafts \
+    -H "Authorization: Bearer $EDITOR_JWT" -H "Content-Type: application/json" -d @- \
+  | python3 -c 'import sys,json; print(json.load(sys.stdin)["draft_id"])')
+
+curl -fsS -X POST "http://127.0.0.1:8080/control/drafts/$DRAFT_ID/validate" \
+  -H "Authorization: Bearer $EDITOR_JWT"
+curl -fsS -X POST "http://127.0.0.1:8080/control/drafts/$DRAFT_ID/simulate" \
+  -H "Authorization: Bearer $EDITOR_JWT" -H "Content-Type: application/json" -d '{}'
+curl -fsS -X POST "http://127.0.0.1:8080/control/drafts/$DRAFT_ID/publish" \
+  -H "Authorization: Bearer $PUB_JWT" -H "Idempotency-Key: pub-demo-1"
+```
 
 ---
 
@@ -61,31 +96,55 @@ See [docs/benchmarks/load.md](docs/benchmarks/load.md) and [docs/benchmarks/benc
 |---|---|---|
 | `DATABASE_URL` | — | PostgreSQL 16 connection string |
 | `P3_ADDR` | `:8080` (gateway) / `:8081` (replica) | Public/internal HTTP listen address |
-| `P3_ADMIN_ADDR` | `:9090` | Admin HTTP listen address (`/metrics`, `/debug/pprof/*`) |
+| `P3_ADMIN_ADDR` | `:9090` | Admin HTTP listen address (`/metrics`, `/debug/pprof/*`; `"off"` disables) |
 | `P3_REPLICAS` | — | Comma-separated replica base URLs (gateway) |
 | `P3_HMAC_KEY` | — | Gateway → replica signing key (`kid:hexsecret`, ≥ 32 bytes) |
 | `P3_HMAC_KEYS` | falls back to `P3_HMAC_KEY` | Replica accepted HMAC keys (`kid:hex,kid:hex` for rotation) |
 | `P3_SSO_JWKS` | — | Marketing SSO EdDSA JWKS file path or URL |
-| `P3_SSO_ISSUER` | — | Expected `iss` for marketing SSO JWTs |
-| `P3_SSO_AUDIENCE` | — | Expected `aud` for marketing SSO JWTs |
+| `P3_SSO_ISSUER` | `p3-sso` (Compose: `p3-demo`) | Expected `iss` for marketing SSO JWTs |
+| `P3_SSO_AUDIENCE` | `p3` (Compose: `p3-control`) | Expected `aud` for marketing SSO JWTs |
 | `P3_CUSTOMER_JWKS` | — | Customer EdDSA JWKS file path or URL |
-| `P3_CUSTOMER_ISSUER` | — | Expected `iss` for customer JWTs |
-| `P3_CUSTOMER_AUDIENCE` | — | Expected `aud` for customer JWTs |
-| `P3_FOUR_EYES` | `on` | Require publisher ≠ draft editors (`off` disables check) |
+| `P3_CUSTOMER_ISSUER` | `p3-customers` (Compose: `p3-demo`) | Expected `iss` for customer JWTs |
+| `P3_CUSTOMER_AUDIENCE` | `p3` (Compose: `p3-checkout`) | Expected `aud` for customer JWTs |
+| `P3_FOUR_EYES` | `on` | Require publisher ≠ draft editors (`false` disables check) |
 | `P3_RATE_SERVICE` | `200/400` | Service principal rate limit (`rate/burst` req/s) |
 | `P3_RATE_USER` | `20/40` | User principal rate limit (`rate/burst` req/s) |
+| `P3_DRAIN_WAIT` | `2s` | Graceful shutdown drain wait before `http.Server.Shutdown` |
 | `P3_LOG_LEVEL` | `info` | `slog` level (`debug`, `info`, `warn`, `error`) |
 | `P3_OBSERVABILITY` | `on` | Enable per-stage metrics, structured logs, and tracing (`on`/`off`) |
 
 ---
 
-## Required Deliverables & Submission Guidelines
-- **Design Document:** 1–2 page design document.
-- **Automated Tests:** Automated tests covering the hardest behavior (golden carts, non-greedy optimization, exact line splitting, versioning/replay, cross-replica redemption limits, load).
-- **Setup:** A `README.md` and a setup that starts with `docker compose up`.
-- **Harness:** Put synthetic data generator, mocks, load script, and invariant checker in `harness/`.
-- **Version Control:** Commit to your own GitHub repo at least every two hours.
-- **Submission:**
-  - **Deadline:** 05 December 2026, 10:00 AM
-  - **Format:** `KapaleKrishnaShivaji_P3.zip`
-  - **Submit to:** [hr.india@aptos.com](mailto:hr.india@aptos.com) or share a Drive link.
+## Measured Results
+
+See [docs/benchmarks/load.md](docs/benchmarks/load.md) and [docs/benchmarks/benchmarks.md](docs/benchmarks/benchmarks.md):
+
+| Check | Target | Achieved | Evidence |
+|---|---|---|---|
+| End-to-end quote load (200 req/s, 500 rules, 30 lines) | p95 < 50 ms | p95 8.70–9.74 ms (write-total p95 3.33–3.58 ms) | [quoteload-final.txt](docs/results/phase-6/quoteload-final.txt) |
+| Simulation isolation (6 × 10,400-cart sims) | ≤ +10% e2e p95 | p95 9.24–9.44 ms (−3.1%) | [quoteload-final.txt](docs/results/phase-6/quoteload-final.txt) |
+| API & gateway overhead (200 req/s, 2 replicas) | < 2 ms API; < 1 ms gw | API p95 0.30 ms (30L); gw p95 −54 µs; 429 p95 112 µs | [api.txt](docs/results/phase-6/api.txt) |
+| Observability overhead (`on` vs `off`) | < 0.2 ms p95 | 30L p95 167.6 µs vs 188.5 µs; `Observe` 4.302 ns/op, 0 allocs | [obs-on.txt](docs/results/phase-7/obs-on.txt), [obs-off.txt](docs/results/phase-7/obs-off.txt) |
+| Golden carts & greedy traps | 40/40 (8 greedy traps) | 40/40 pass, 8 proven greedy traps | `internal/pricing/testdata/golden/` |
+| PITR backup & restore drill | RPO ≤ 5 min, RTO ≤ 30 min | RPO = 0 rows (265/265), RTO = 1.12 s | [restore.txt](docs/results/phase-7/restore.txt) |
+| SIGTERM drain & kill-replica (180 req/s) | 0 failed requests | 1,800/1,800 ok (drain), 2,158/2,158 ok (kill), 0% errors | [sigterm-drain.txt](docs/results/phase-7/sigterm-drain.txt), [gateway-kill-replica.txt](docs/results/phase-8/gateway-kill-replica.txt) |
+
+---
+
+## Known Limits & Next Steps
+
+- **Dense/adversarial search budget**: carts with heavy rule overlap that exceed 200,000 work units or 35 ms return `503 search_budget_exceeded` explicitly rather than a sub-optimal price (documented Phase 2 limit).
+- **Single gateway / Postgres primary**: the Compose deployment runs one gateway and one Postgres primary (production HA path in [ADR 0005](docs/decisions/0005-single-tenant-and-availability.md)).
+- **Plain HTTP on private Compose network**: service-to-service traffic uses `P3-Signature` HMAC over plain HTTP on the internal Docker network; TLS/mTLS termination is expected in front of the gateway and between services in production.
+- **`k6` not installed locally**: `harness/load/quote_load.js` is shipped and ready for `k6`; live Compose gateway load was measured with `harness/chaos`.
+- **Next steps**: enable `opt.memo` / `opt.dominance` after oracle verification to expand dense-overlap coverage, run `k6` with ≥ 4 till credentials (or raised `P3_RATE_SERVICE`), and add TLS/mTLS termination.
+
+---
+
+## Evaluation Levels
+
+| Level | Criteria |
+| :--- | :--- |
+| **Level 1 · Pass** | Support all rule types, enforce item-use and promotion exclusivity, pass all 40 golden carts, and explain each pricing decision. |
+| **Level 2 · Strong** | Publish rule versions atomically and replay old quotes, enforce customer redemption limits across replicas, and reach p95 under 50 ms at the target load. |
+| **Level 3 · Exceptional** | Simulate how draft rules would price past orders, or use property-based tests to prove line discounts always sum to the total discount. |

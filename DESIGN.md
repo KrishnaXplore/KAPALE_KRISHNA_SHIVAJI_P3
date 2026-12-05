@@ -30,7 +30,7 @@ A promotion = **eligibility** (stage 1) + **pattern slots** (stage 2) + **benefi
 
 ## Pricing
 
-Index → stage-1 filter → exact branch-and-bound over per-unit state with safe bounds and a greedy incumbent; unit classes, decomposition, memoization and dominance behind flags, enabled only after oracle evidence → stage-3 and order stage → deterministic tie-break → integer largest-remainder allocation → canonical trace. Optimality unproven within 35 ms / 200k work units → `503 search_budget_exceeded`, never a worse price ([ADR 0004](docs/decisions/0004-exact-search-explicit-failure.md)). Prices come from a pinned catalog version, never from the client ([ADR 0006](docs/decisions/0006-trusted-catalog-prices.md)).
+Index → stage-1 filter → exact branch-and-bound over per-unit state with safe bounds and a greedy incumbent (`search_version = 3` enables `opt.unitclass` and `opt.decompose` by default after oracle verification; `opt.memo` and `opt.dominance` remain future flags) → stage-3 and order stage → deterministic tie-break → integer largest-remainder allocation → canonical trace. Optimality unproven within 35 ms / 200k work units → `503 search_budget_exceeded`, never a worse price ([ADR 0004](docs/decisions/0004-exact-search-explicit-failure.md)). Prices come from a pinned catalog version, never from the client ([ADR 0006](docs/decisions/0006-trusted-catalog-prices.md)).
 
 ## Consistency
 

@@ -110,6 +110,6 @@ Consistency claim: **authoritative at checkout, provisional while quoting.** App
 
 ## 7. Backup, retention and recovery
 
-- Continuous WAL archiving plus a nightly base backup; restore drill script in `harness/chaos/restore.sh`; RPO ≤ 5 min, RTO ≤ 30 min (targets, to be measured).
+- Continuous WAL archiving plus a nightly base backup; restore drill script in `harness/chaos/restore.sh`; target RPO ≤ 5 min, RTO ≤ 30 min (measured in Phase 7: RPO = 0 rows, RTO = 1.12 s, `docs/results/phase-7/restore.txt`).
 - Retention: quotes and orders 400 days (configurable) for audit and replay; rule and catalog versions referenced by retained quotes are never deleted.
 - Customer IDs are pseudonymous; no names or contact data are stored in the pricing schema.

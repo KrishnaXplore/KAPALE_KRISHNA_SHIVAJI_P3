@@ -199,7 +199,7 @@ Inside generation the same bounds are applied to partial choices: each chosen un
 
 ### Speed-ups: preconditions and enablement
 
-Per-unit state, lazy best-first generation, the bound and bitsets are the base search. The four optional techniques below are **off by default**, each behind its own flag, and are switched on only when the evidence in the last column exists. Enabling one changes `search_version`.
+Per-unit state, lazy best-first generation, the bound and bitsets are the base search. `opt.unitclass` and `opt.decompose` are enabled by default in `search_version = 3` after oracle verification ([ADR 0009](decisions/0009-production-solver.md)); `opt.memo` and `opt.dominance` remain off by default, switched on only when the evidence in the last column exists. Enabling one changes `search_version`.
 
 | Flag | Technique | Precondition that preserves the total **and** the tie-break | Evidence to enable |
 |---|---|---|---|
@@ -240,7 +240,7 @@ Unpruned, *k* overlapping include/skip decisions cost 2^*k* leaves (20 → 1 M, 
 - **Publish limits** (§1) bound slots, quantities and repeats per rule; **simulation** rejects a rule set whose benchmark corpus exceeds the budget.
 - What remains — many overlapping rules coupled by an order threshold over many lines — is exactly the adversarial corpus below. It is measured and its budget-error rate reported, not assumed away.
 
-**Benchmark corpora** (fixed seeds, committed under `harness/load/corpora`): *representative* (menu-like catalog, 500 rules, ≤ 30 lines, 3–8 matching rules per cart); *dense overlap* (every line matched by 10–20 rules, shared groups, stacking); *adversarial* (thresholds coupling all components, overlapping `pick` slots, max quantities). Each reports p50/p95/p99, work units and budget-error rate.
+**Benchmark corpora** (fixed seeds in `harness/generator/pricing.go`): *representative* (`PricingRepresentative`, menu-like catalog, 500 rules, ≤ 30 lines); *dense overlap* (`PricingDense`, 500 rules, 10 matches/line, 4 orders); *adversarial* (`PricingAdversarial`, thresholds coupling all components, overlapping `pick` slots, max qty 8). Each reports p50/p95/p99, work units and budget-error rate.
 
 ns per work unit is calibrated by benchmark so 200k units fit in 35 ms; budget errors are a metric with an alert. A rule set whose benchmark corpus exceeds the budget on representative carts fails **simulation** before publish ([api.md](api.md#control-plane)).
 
