@@ -1,0 +1,94 @@
+{
+ "why": "\u00a75 Phase 5: the same family with a FAM claim one second inside the window: the shared key is used up for every rule in the family.",
+ "rules": [
+  {
+   "id": "FAM-A",
+   "limit_key": "FAM",
+   "pattern": [
+    {
+     "slot": "i",
+     "select": {
+      "sku": {
+       "in": [
+        "cola"
+       ]
+      }
+     },
+     "qty": 1,
+     "role": "target",
+     "pick": "any"
+    }
+   ],
+   "benefit": {
+    "type": "amount_off",
+    "slot": "i",
+    "amount": 100
+   },
+   "policy": {
+    "priority": 1,
+    "stackable": true,
+    "customer_limit": {
+     "count": 1,
+     "window_hours": 720
+    }
+   }
+  },
+  {
+   "id": "FAM-B",
+   "limit_key": "FAM",
+   "pattern": [
+    {
+     "slot": "i",
+     "select": {
+      "sku": {
+       "in": [
+        "fries"
+       ]
+      }
+     },
+     "qty": 1,
+     "role": "target",
+     "pick": "any"
+    }
+   ],
+   "benefit": {
+    "type": "amount_off",
+    "slot": "i",
+    "amount": 100
+   },
+   "policy": {
+    "priority": 1,
+    "stackable": true,
+    "customer_limit": {
+     "count": 1,
+     "window_hours": 720
+    }
+   }
+  }
+ ],
+ "cart": [
+  [
+   "cola",
+   "drink",
+   300,
+   1
+  ],
+  [
+   "fries",
+   "side",
+   400,
+   1
+  ]
+ ],
+ "claims": {
+  "FAM": [
+   "2027-03-15T12:00:01Z"
+  ]
+ },
+ "total": 700,
+ "applied": "",
+ "rejected": {
+  "FAM-A": "limit_used",
+  "FAM-B": "limit_used"
+ }
+}

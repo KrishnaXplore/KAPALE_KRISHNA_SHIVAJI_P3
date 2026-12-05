@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"strings"
-	"time"
 
 	"github.com/jackc/pgx/v5"
 
@@ -387,9 +386,9 @@ func (db *DB) Revocations(ctx context.Context) ([]string, error) {
 	return ids, wrap("revocations", err)
 }
 
-// Revoke records an emergency revocation (version-independent).
-func (db *DB) Revoke(ctx context.Context, ruleID, by, reason string, at time.Time) error {
-	_, err := db.Pool.Exec(ctx, `INSERT INTO revocations (rule_id, revoked_at, revoked_by, reason) VALUES ($1, $2, $3, $4) ON CONFLICT (rule_id) DO NOTHING`,
-		ruleID, at, by, reason)
-	return wrap("revoke", err)
+// Revoke records an emergency revocation (version-independent) under the
+// exclusive revocation lock; see RevokeLocked.
+func (db *DB) Revoke(ctx context.Context, ruleID, by, reason string) error {
+	_, err := db.RevokeLocked(ctx, ruleID, by, reason)
+	return err
 }

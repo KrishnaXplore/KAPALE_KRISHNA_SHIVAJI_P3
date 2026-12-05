@@ -37,3 +37,7 @@ CREATE TRIGGER refunds_immutable BEFORE UPDATE OR DELETE ON refunds
   FOR EACH ROW EXECUTE FUNCTION p3_reject_change();
 CREATE TRIGGER refund_units_immutable BEFORE UPDATE OR DELETE ON refund_units
   FOR EACH ROW EXECUTE FUNCTION p3_reject_change();
+
+-- Stored responses are returned byte for byte to retries; jsonb would
+-- reorder keys and change spacing.
+ALTER TABLE operations ALTER COLUMN response TYPE text USING response::text;

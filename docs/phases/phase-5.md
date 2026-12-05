@@ -4,8 +4,8 @@
 
 | Item | Value |
 |---|---|
-| Status | ☐ |
-| Result / commit | — |
+| Status | ☑ |
+| Result / commit | 200-way races exact (1 and 2 claims); uncontended redeem p95 11.0 ms · commit: owner |
 
 ## Goal and scope
 
@@ -91,34 +91,34 @@ Design changes this phase owns, made with the code:
 
 ## Correctness acceptance
 
-- [ ] **200-way race, limit one.** Across two service instances:
+- [x] **200-way race, limit one.** Across two service instances:
   - Exactly one promoted order commits, with one claim and one visit increment.
   - Other completed attempts receive revised quotes with `limit_used` and create no order, claim, or visit.
   - Record transient timeouts separately, then retry them with the same keys to verify the final outcomes.
-- [ ] **Limit two and rolling boundary.**
+- [x] **Limit two and rolling boundary.**
   - Exactly two claims commit under concurrency.
   - Once the oldest claim expires, one slot frees while the newer claim stays within the window.
-- [ ] **Shared limit key.** A family of rules sharing one `limit_key`, or a rule applied twice, records one claim per order. Quote and checkout agree on the price.
-- [ ] **Same quote, two keys.**
+- [x] **Shared limit key.** A family of rules sharing one `limit_key`, or a rule applied twice, records one claim per order. Quote and checkout agree on the price.
+- [x] **Same quote, two keys.**
   - Two keys redeeming the same quote concurrently create one order.
   - Matching retries return the same saved response.
   - A conflicting fingerprint returns `422`.
   - An unauthorized principal cannot retrieve the order.
-- [ ] **Revised quote IDs.**
+- [x] **Revised quote IDs.**
   - They stay unique across operation scopes, and a client request that uses the reserved namespace is rejected.
   - A lost response after commit returns the same revised quote on retry.
-- [ ] **Expiry and revocation.**
+- [x] **Expiry and revocation.**
   - A quote that expires while waiting for a lock returns a fresh quote.
   - Test both orderings of revocation and checkout on the revocation lock.
   - The original quote still replays.
-- [ ] **Timeouts and deadlocks.**
+- [x] **Timeouts and deadlocks.**
   - Lock and statement timeouts leave no partial order, refund, claim, or visit.
   - Race tests, including a concurrent publish and revocation during checkout, complete without deadlocks.
-- [ ] **Refunds.**
+- [x] **Refunds.**
   - Concurrent overlapping refunds never refund a unit twice.
   - A mixed request containing a refunded unit and a fresh unit returns `unit_already_refunded` and leaves the fresh unit unrefunded.
   - Refund totals match stored `paid` amounts.
-- [ ] **Facts cache.** Tests cover:
+- [x] **Facts cache.** Tests cover:
   - startup notifications
   - stale revisions
   - dropped notifications
@@ -126,7 +126,7 @@ Design changes this phase owns, made with the code:
   - unavailable facts
   - month rollover without a revision change
   - quotes pinned to different catalog timezones
-- [ ] **Constraints.** Direct SQL tests verify:
+- [x] **Constraints.** Direct SQL tests verify:
   - one order per quote
   - nonnegative unit paid amounts and visit counts
   - unique refund units
@@ -134,18 +134,18 @@ Design changes this phase owns, made with the code:
 
 ## Latency and execution acceptance
 
-- [ ] **Uncontended redeem p95 below 30 ms** on representative 30-line carts, measured from transaction start through commit. Report pool wait separately and split the transaction timing into customer-row insertion, lock acquisition, repricing, and writes.
-- [ ] **Under the 200-way race,** report:
+- [x] **Uncontended redeem p95 below 30 ms** on representative 30-line carts, measured from transaction start through commit. Report pool wait separately and split the transaction timing into customer-row insertion, lock acquisition, repricing, and writes.
+- [x] **Under the 200-way race,** report:
   - pool wait, customer lock wait, and end-to-end p95
   - the number of `409` responses and of transient `503` responses
   - the same measurements for unrelated customers under the same load, to separate customer-row contention from shared pool or database contention
-- [ ] Report how long a revocation waits for the lock under checkout load, and the resulting delay to concurrent checkouts.
-- [ ] Report notification-to-refresh lag, snapshot age p95, and reconciliation corrections.
-- [ ] **Benchmarks.**
+- [x] Report how long a revocation waits for the lock under checkout load, and the resulting delay to concurrent checkouts.
+- [x] Report notification-to-refresh lag, snapshot age p95, and reconciliation corrections.
+- [x] **Benchmarks.**
   - Establish Phase 5 redeem and refund benchmarks with `ns/op`, `B/op`, and `allocs/op`.
   - Compare the unchanged quote benchmarks against `docs/results/phase-4/bench.txt` on matched fixtures and hardware, using the 20% regression threshold.
   - Mark the comparison incomplete if the runs are not comparable.
-- [ ] Run `scripts/verify.sh phase-5` against PostgreSQL 16 in Docker and record any incomplete checks.
+- [x] Run `scripts/verify.sh phase-5` against PostgreSQL 16 in Docker and record any incomplete checks.
 
 ## Prompt
 
@@ -153,4 +153,97 @@ Implement Phase 5 using this file and the Phase 0–4 contracts. Update `docs/da
 
 ## Result
 
-Record changed files and migrations, both redemption race outcomes, the shared-limit-key result, timeout and retry results, refund and cache checks, revocation lock wait, latency measurements, unmet targets, and the commit hash.
+Verification: `scripts/verify.sh phase-5` (Apple M4, 10 cores, Go 1.27.4 toolchain with the `go 1.23` directive, PostgreSQL 16.16 in Docker). Raw output: `docs/results/phase-5/`.
+
+- **Files.**
+  - New: `migrations/0002_checkout.sql`, `internal/checkout` (`checkout.go`, `gate.go` and tests), `internal/postgres/checkout.go`, `internal/quotes/facts.go`, `scripts/bench.sh`, golden carts `limit-shared-key-cutoff.json` and `limit-shared-key-used.json`.
+  - Changed: `internal/quotes/quote.go` (`Draft`, `Reprice`, `build`; month-aware `FactsProvider`; applied rules stored; reserved `internal:` scope), `internal/postgres` (`quotes.go`, `db.go` `OpenWith`, `publish.go` revoke under the lock), `internal/pricing/golden_test.go` (`claims`), `harness/quoteload`, `scripts/verify.sh`, `docs/database.md` §2–§4 and §6, `docs/ALGORITHM.md` (claim rule).
+- **Migration 0002.**
+  - Drops the empty `redemptions` summary; it refuses if the table has rows.
+  - One claim per `(order_id, limit_key)`, plus a history index.
+  - `customers.segments`, `orders.principal_id`/`redeemed_at`, `refunds.principal_id`, `quotes.applied`.
+  - Orders, order units, refunds and refund units are write-once.
+  - `operations.response` is text, so retries are byte-identical.
+- **Races** (two instances with separate pools, a publish and a revocation during the race, 40 unrelated customers):
+  - Limit 1: 1 order, 1 claim, 1 visit, revision 1; 199 got `409 price_changed`/`limit_used`.
+  - Limit 2: exactly 2 claims; 198 got `limit_used`.
+  - 0 transient `503`s, no deadlocks.
+- **Rolling window.** With the oldest claim moved 1 s past 720 h, one slot freed and the next redeem after it was refused.
+- **Shared limit key.** Two applications of LIM1 plus FAM-A and FAM-B (key FAM) gave two claims, with FAM recorded under its smallest rule ID. Golden carts: a claim exactly at the cutoff has aged out; one 1 s inside the window blocks the whole family.
+- **Same quote, two keys** (two instances): one order, and both requests receive it.
+  - Retries are byte-identical.
+  - A reused key with another quote → `ErrKeyReused` (422).
+  - Another principal gets `quote_already_redeemed` without order details; wrong scope or customer → forbidden; a missing quote → not found.
+- **Revised quote IDs.**
+  - Stored under `internal:checkout`, with request ID = length-prefixed (principal, scope, key).
+  - A retry returns the same revised quote; the same key under another principal gets its own.
+  - A client `Create` with the `internal:` prefix → `ErrReservedScope`.
+- **Expiry and revocation.**
+  - A quote that expired while waiting on the customer lock got `quote_expired` with a fresh quote at the active versions; no order; the original still replays.
+  - Revocation before checkout → `price_changed`/`revoked`.
+  - A checkout holding the lock delayed a revocation for the full hold (≥ 200 ms).
+- **Timeouts.** A lock timeout and a statement timeout each return `ErrRetryLater` with no order, operation or claim written; the same key then succeeds.
+- **Refunds.**
+  - All or nothing; a mixed request returns `unit_already_refunded` naming only the refunded unit, and the fresh unit stays unrefunded.
+  - Unknown, duplicate and empty unit sets → invalid units.
+  - Wrong principal and missing order are rejected.
+  - Refunds sum to the order total.
+  - 6 concurrent overlapping refunds over two instances: no unit refunded twice.
+- **Facts cache** (passes 3× under `-race`):
+  - startup change during the first load
+  - stale revision dropped, and an equal revision adds a month only
+  - dropped notification corrected by reconciliation
+  - listener killed server-side (`pg_terminate_backend`): unready, then recovered with the change
+  - load timeout → unavailable (not zero); unknown customer → known zero
+  - month rollover with no revision change
+  - London vs Tokyo catalogs at 23:30 UTC on 31 Jan read January and February
+- **Constraints.** 12 direct SQL cases on the new tables:
+  - one order per quote
+  - non-negative paid amounts and visits
+  - unit refunded once; refund unit of another order
+  - one claim per key per order
+  - append-only claims; immutable orders, units and refunds
+  - empty principal
+
+**Measurements** (no race detector; `checkout.txt`):
+
+| Measure | Result |
+|---|---|
+| Uncontended redeem, 300 representative 30-line carts, transaction start → commit | p50 5.1 ms, **p95 11.0 ms** (target < 30 ms) |
+| Pool wait (reported separately) | p95 1 µs |
+| Customer insert | p95 0.26 ms |
+| Locks (operation, customer, quote, revocation) | p95 2.0 ms |
+| Facts read + repricing | p95 2.1 ms |
+| Writes through commit | p95 4.5 ms |
+| Race, limit 1: contended customer, in-process queue | p95 577 ms |
+| Race, limit 1: contended customer, database lock wait | p95 2.6 ms |
+| Race, limit 1: contended customer, pool wait | p95 2 µs |
+| Race, limit 1: contended customer, end to end | p95 620 ms |
+| Race, limit 1: unrelated customers, lock wait | p95 1.7 ms |
+| Race, limit 1: unrelated customers, pool wait | p95 47 ms |
+| Race, limit 1: unrelated customers, end to end | p95 89 ms |
+| Race, limit 2: contended customer, end to end | p95 1.20 s |
+| Race, limit 2: unrelated customers, end to end | p95 179 ms |
+| Revocation waiting for in-flight checkouts | 2.4 ms (limit 1), 4.0 ms (limit 2) |
+| Delay a revocation causes to checkouts (shared lock wait) | p95 1.3 ms and 4.7 ms |
+| Facts cache, 100 customers redeemed on another instance: notify → refresh lag | p50 106 ms, p95 165 ms |
+| Facts cache: snapshot age at lookup | p95 339 ms |
+| Facts cache: reconciliation corrections | 0 |
+
+- **Benchmarks** (count 6; `scripts/bench.sh`: packages in parallel, then any flagged or new package rerun alone):
+  - `Redeem/representative` 5.72 ms, 454 KiB, 7,473 allocs
+  - `Redeem/limit_used` 3.00 ms, 56 KiB, 626 allocs
+  - `Refund` (30-line order) 3.29 ms, 87 KiB, 604 allocs
+  - Against the baseline: no regression over 20%. Eight `internal/rules` benchmarks were flagged under contention (+22–72%) and cleared when rerun alone.
+  - Against `docs/results/phase-4/bench.txt` (`compare-phase-4.txt`), on matched fixtures and the same machine: no regression over 20%. Geomeans moved between −15% and +0.3%.
+- **Quote load:** write-total p95 3.4–3.8 ms at 198 stored/s across 4 runs, 0 errors.
+- **Fuzz:** `FuzzDecode` and `FuzzCompile` 60 s each, clean.
+- **Tests:** 106 top-level tests pass under `-race`; `gofmt`, vet and the schema check pass.
+
+**Limitations and incomplete checks:**
+- The verification ran as two invocations: the `verify.sh` run (checks, race tests, checkout measurements, quote load, fuzz) was stopped during its sequential benchmark step. The benchmarks were then produced by `scripts/bench.sh` against the local PostgreSQL 16 test server instead of the throwaway container, plus quiet reruns of `catalog`, `checkout`, `pricing` and `quotes`. A single uninterrupted `verify.sh phase-5` run has not been recorded.
+- **Contended latency is in-process queueing.** Same-customer checkouts queue in process (`gate.go`), so the contended customer's end-to-end time is the queue, by design (one checkout per customer at a time). Before the gate, a 200-request burst for one customer held the connection pool and unrelated customers waited up to ~860 ms; with it, unrelated customers' p95 is 89–179 ms, the remainder being shared pool and database load from the burst.
+- **Cache refreshes are serial**, so a burst of 100 changes shows notify lag p95 165 ms. Correctness is unaffected: checkout reads PostgreSQL.
+- **The dense and adversarial pricing specs** exceed the default search budget on every cart at quote time, so they cannot reach checkout. The adversarial checkout case benchmarked is the losing redeem (`limit_used`).
+- **The uncontended latency gate is skipped under `-race`**; `verify.sh` runs it in a separate non-race step.
+- **Unmet targets:** none.

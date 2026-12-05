@@ -59,7 +59,7 @@ func TestReplay200(t *testing.T) {
 	create(50, 0)
 	e.publish(t, rulesDoc(470, lateRule), nil) // R2
 	create(50, 5)
-	if err := e.db.Revoke(ctx, "P0003", "ops", "test", time.Now()); err != nil { // revoked at creation from here on
+	if err := e.db.Revoke(ctx, "P0003", "ops", "test"); err != nil { // revoked at creation from here on
 		t.Fatal(err)
 	}
 	e.publish(t, nil, generator.CatalogJSON("America/New_York")) // C2
@@ -68,7 +68,7 @@ func TestReplay200(t *testing.T) {
 	create(50, 5)
 	// Subsequently revoked: later revocations never change stored quotes.
 	for _, id := range []string{"P0040", "P0041", "P0010", "LATE"} {
-		if err := e.db.Revoke(ctx, id, "ops", "test", time.Now()); err != nil {
+		if err := e.db.Revoke(ctx, id, "ops", "test"); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -133,7 +133,7 @@ func TestReplay200(t *testing.T) {
 		}
 		var facts *rules.CustomerFacts
 		if row.FactsAvailable {
-			f, _, _ := e.facts.Facts(ctx, row.CustomerID)
+			f, _, _ := e.facts.Facts(ctx, row.CustomerID, row.BusinessMonth)
 			facts = f.Facts
 		}
 		revoked := map[string]bool{}

@@ -4,9 +4,12 @@
 // (pool acquisition through durable commit: the 8 ms p95 target), pricing,
 // successful throughput and errors. Each run is repeated with and without
 // concurrent publishes on the same workload, so the effect of publishing
-// and the run-to-run variation are both visible.
+// and the run-to-run variation are both visible. Mode with-simulations
+// (Phase 6) seeds 10,000 redeemed orders and runs draft simulations of
+// them back to back on the simulation pool during the run.
 //
 //	go run ./harness/quoteload -database-url URL [-rate 200] [-duration 60s] [-repeats 2]
+//	   [-modes steady,with-publishes,with-simulations] [-sim-orders 10000]
 package main
 
 import (
@@ -24,6 +27,7 @@ import (
 
 	"p3/harness/generator"
 	"p3/internal/catalog"
+	"p3/internal/checkout"
 	"p3/internal/control"
 	"p3/internal/postgres"
 	"p3/internal/pricing"
@@ -42,6 +46,8 @@ func main() {
 	repeats := flag.Int("repeats", 2, "runs per mode (run-to-run variation)")
 	conns := flag.Int("conns", 16, "pool size")
 	publishEvery := flag.Duration("publish-every", 5*time.Second, "publish interval in the with-publishes mode")
+	modes := flag.String("modes", "steady,with-publishes", "comma-separated: steady, with-publishes, with-simulations")
+	simOrders := flag.Int("sim-orders", 10000, "orders seeded and simulated in the with-simulations mode")
 	flag.Parse()
 	if *url == "" {
 		fail(errors.New("no -database-url"))
@@ -63,29 +69,54 @@ func main() {
 	fmt.Printf("quoteload: rate %d/s, %v per run, %d runs per mode, pool %d, GOMAXPROCS %d, carts %s (%d lines), publish every %v\n",
 		*rate, *duration, *repeats, *conns, runtime.GOMAXPROCS(0), generator.PricingRepresentative.Name, generator.PricingRepresentative.Lines, *publishEvery)
 	h.run(ctx, "warm-up", *rate, *warmup, 0, false)
+	want := strings.Split(*modes, ",")
+	if slices.Contains(want, "with-simulations") {
+		if err := h.seedOrders(ctx, *simOrders); err != nil {
+			fail(err)
+		}
+	}
 
 	var all []result
 	for r := 0; r < *repeats; r++ {
-		for _, mode := range []struct {
-			name  string
-			every time.Duration
-		}{{"steady", 0}, {"with-publishes", *publishEvery}} {
-			all = append(all, h.run(ctx, fmt.Sprintf("%s #%d", mode.name, r+1), *rate, *duration, mode.every, true))
+		for _, mode := range want {
+			name := fmt.Sprintf("%s #%d", mode, r+1)
+			switch mode {
+			case "steady":
+				all = append(all, h.run(ctx, name, *rate, *duration, 0, true))
+			case "with-publishes":
+				all = append(all, h.run(ctx, name, *rate, *duration, *publishEvery, true))
+			case "with-simulations":
+				h.simulating = *simOrders
+				all = append(all, h.run(ctx, name, *rate, *duration, 0, true))
+				h.simulating = 0
+			default:
+				fail(fmt.Errorf("unknown mode %q", mode))
+			}
 		}
 	}
 	fmt.Println()
 	fmt.Println("summary (write total = pool acquisition through durable commit; target p95 < 8ms):")
 	met := true
-	for _, mode := range []string{"steady", "with-publishes"} {
+	e2e := map[string][]time.Duration{}
+	for _, mode := range want {
 		var p95s []time.Duration
 		for _, r := range all {
 			if strings.HasPrefix(r.name, mode) {
 				p95s = append(p95s, r.writeP95)
+				e2e[mode] = append(e2e[mode], r.e2eP95)
 				met = met && r.writeP95 < targetP95 && r.errors == 0
 			}
 		}
 		lo, hi := slices.Min(p95s), slices.Max(p95s)
-		fmt.Printf("  %-15s write-total p95 per run: %v (spread %v)\n", mode, p95s, hi-lo)
+		fmt.Printf("  %-17s write-total p95 per run: %v (spread %v); end-to-end p95 per run: %v\n", mode, p95s, hi-lo, e2e[mode])
+	}
+	if base, sim := e2e["steady"], e2e["with-simulations"]; len(base) > 0 && len(sim) > 0 {
+		b, s := slices.Max(base), slices.Max(sim)
+		rise := 100 * (float64(s) - float64(b)) / float64(b)
+		ok := rise <= 10
+		fmt.Printf("  simulation isolation: quote end-to-end p95 %v → %v (%+.1f%%, limit +10%%): %v; %d simulations, %d carts each\n",
+			b, s, rise, map[bool]string{true: "met", false: "NOT met"}[ok], h.sims.Load(), h.simCarts.Load())
+		met = met && ok
 	}
 	s := h.store.Stats()
 	fmt.Printf("  version store: active hits %d, cache hits %d, loads %d, coalesced %d\n", s.ActiveHits, s.CacheHits, s.Loads, s.Coalesced)
@@ -104,7 +135,7 @@ func fail(err error) {
 
 type staticFacts struct{}
 
-func (staticFacts) Facts(context.Context, string) (quotes.Facts, bool, error) {
+func (staticFacts) Facts(context.Context, string, time.Time) (quotes.Facts, bool, error) {
 	return quotes.Facts{Facts: &rules.CustomerFacts{VisitsThisMonth: 2}, Revision: 1}, true, nil
 }
 
@@ -118,6 +149,81 @@ type harness struct {
 	extra int      // extra (ineligible) rules added by publishes
 	n     int
 	runID string
+
+	simulating int // > 0: run simulations of this many orders back to back
+	sims       atomic.Int64
+	simCarts   atomic.Int64
+}
+
+// seedOrders redeems n quotes (one customer each, so the per-customer gate
+// never serializes them) to give simulations a 10,000-order history.
+func (h *harness) seedOrders(ctx context.Context, n int) error {
+	co := &checkout.Service{DB: h.db, Quotes: h.svc}
+	p := checkout.Principal{ID: "load", Scope: "load"}
+	start := time.Now()
+	var next atomic.Int64
+	var firstErr atomic.Value
+	var wg sync.WaitGroup
+	for w := 0; w < 12; w++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			for {
+				i := int(next.Add(1)) - 1
+				if i >= n || firstErr.Load() != nil {
+					return
+				}
+				req := h.carts[i%len(h.carts)]
+				req.CustomerID = fmt.Sprintf("seed-%s-%d", h.runID, i)
+				a := h.store.Active()
+				st := quotes.Stamp{CallerScope: "load", RequestID: fmt.Sprintf("%s-seed-%d", h.runID, i),
+					RuleVersion: a.RuleVersion, CatalogVersion: a.CatalogVersion, SemanticsVersion: pricing.SemanticsV1,
+					SearchVersion: pricing.DefaultSearchVersion, EvaluatedAt: time.Now(), WorkBudget: pricing.DefaultWorkBudget}
+				q, err := h.svc.Create(ctx, st, req)
+				if errors.Is(err, pricing.ErrSearchBudget) {
+					continue
+				}
+				if err == nil {
+					_, err = co.Redeem(ctx, p, fmt.Sprintf("%s-seed-%d", h.runID, i), checkout.RedeemRequest{QuoteID: q.Row.QuoteID, CustomerID: req.CustomerID})
+				}
+				if err != nil {
+					firstErr.Store(err)
+				}
+			}
+		}()
+	}
+	wg.Wait()
+	if err, _ := firstErr.Load().(error); err != nil {
+		return fmt.Errorf("seeding orders: %w", err)
+	}
+	var orders int
+	h.db.Pool.QueryRow(ctx, `SELECT count(*) FROM orders`).Scan(&orders) //nolint:errcheck
+	fmt.Printf("seeded orders in %v (%d orders in the database)\n", time.Since(start).Round(time.Millisecond), orders)
+	return nil
+}
+
+// simulate runs draft simulations of the active rules back to back until
+// stop, on the control service's bounded pool.
+func (h *harness) simulate(ctx context.Context, stop <-chan struct{}) error {
+	sim := &control.Service{DB: h.db, Quotes: h.svc}
+	doc := []byte(`{"schema_version":1,"rules":[` + strings.Join(h.rules, ",") + `]}`)
+	d, err := sim.SaveDraft(ctx, "", "rules", doc, "quoteload")
+	if err != nil {
+		return err
+	}
+	for {
+		select {
+		case <-stop:
+			return nil
+		default:
+		}
+		res, err := sim.Simulate(ctx, d, time.Now().Add(-24*time.Hour), h.simulating, "quoteload")
+		if err != nil {
+			return err
+		}
+		h.sims.Add(1)
+		h.simCarts.Store(int64(res.Carts))
+	}
 }
 
 func newHarness(db *postgres.DB) *harness {
@@ -169,6 +275,7 @@ type sample struct{ pricing, poolWait, write, total, e2e time.Duration }
 type result struct {
 	name     string
 	writeP95 time.Duration
+	e2eP95   time.Duration
 	errors   int
 }
 
@@ -183,6 +290,17 @@ func (h *harness) run(ctx context.Context, name string, rate int, d time.Duratio
 		publishes int
 	)
 	stop := make(chan struct{})
+	if h.simulating > 0 {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			if err := h.simulate(ctx, stop); err != nil {
+				mu.Lock()
+				errs["simulate: "+err.Error()]++
+				mu.Unlock()
+			}
+		}()
+	}
 	if publishEvery > 0 {
 		wg.Add(1)
 		go func() {
@@ -270,6 +388,7 @@ func (h *harness) run(ctx context.Context, name string, rate int, d time.Duratio
 		return at(50), at(95), at(99), xs[len(xs)-1]
 	}
 	_, res.writeP95, _, _ = pct(func(s sample) time.Duration { return s.total })
+	_, res.e2eP95, _, _ = pct(func(s sample) time.Duration { return s.e2e })
 	if !report {
 		return res
 	}

@@ -28,11 +28,20 @@ var sessionSettings = map[string]string{
 // Open connects a pool to url (a libpq URL or DSN). maxConns <= 0 keeps the
 // pgxpool default.
 func Open(ctx context.Context, url string, maxConns int32) (*DB, error) {
+	return OpenWith(ctx, url, maxConns, nil)
+}
+
+// OpenWith is Open with session settings overridden (tests use it to make
+// timeouts fire on purpose).
+func OpenWith(ctx context.Context, url string, maxConns int32, settings map[string]string) (*DB, error) {
 	cfg, err := pgxpool.ParseConfig(url)
 	if err != nil {
 		return nil, err
 	}
 	for k, v := range sessionSettings {
+		cfg.ConnConfig.RuntimeParams[k] = v
+	}
+	for k, v := range settings {
 		cfg.ConnConfig.RuntimeParams[k] = v
 	}
 	if maxConns > 0 {

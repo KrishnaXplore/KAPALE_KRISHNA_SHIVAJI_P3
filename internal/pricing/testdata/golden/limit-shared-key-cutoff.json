@@ -1,0 +1,90 @@
+{
+ "why": "\u00a75 Phase 5: two rules share limit_key FAM (once per 720 h). The only claim is exactly 720 h old, at the cutoff: it has aged out (the window counts claims strictly newer than at \u2212 window), so both apply. Checkout records one FAM claim for the order.",
+ "rules": [
+  {
+   "id": "FAM-A",
+   "limit_key": "FAM",
+   "pattern": [
+    {
+     "slot": "i",
+     "select": {
+      "sku": {
+       "in": [
+        "cola"
+       ]
+      }
+     },
+     "qty": 1,
+     "role": "target",
+     "pick": "any"
+    }
+   ],
+   "benefit": {
+    "type": "amount_off",
+    "slot": "i",
+    "amount": 100
+   },
+   "policy": {
+    "priority": 1,
+    "stackable": true,
+    "customer_limit": {
+     "count": 1,
+     "window_hours": 720
+    }
+   }
+  },
+  {
+   "id": "FAM-B",
+   "limit_key": "FAM",
+   "pattern": [
+    {
+     "slot": "i",
+     "select": {
+      "sku": {
+       "in": [
+        "fries"
+       ]
+      }
+     },
+     "qty": 1,
+     "role": "target",
+     "pick": "any"
+    }
+   ],
+   "benefit": {
+    "type": "amount_off",
+    "slot": "i",
+    "amount": 100
+   },
+   "policy": {
+    "priority": 1,
+    "stackable": true,
+    "customer_limit": {
+     "count": 1,
+     "window_hours": 720
+    }
+   }
+  }
+ ],
+ "cart": [
+  [
+   "cola",
+   "drink",
+   300,
+   1
+  ],
+  [
+   "fries",
+   "side",
+   400,
+   1
+  ]
+ ],
+ "claims": {
+  "FAM": [
+   "2027-03-15T12:00:00Z"
+  ]
+ },
+ "total": 500,
+ "applied": "FAM-A FAM-B"
+}

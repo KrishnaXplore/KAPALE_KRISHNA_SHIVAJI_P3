@@ -98,9 +98,9 @@ func TestPricedLines(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := []rules.Line{
-		{Item: rules.Item{SKU: "cola-l", Category: "drinks", Brand: "fizz", Tags: []string{"cold"}, Attrs: []rules.Attr{{"size", "L"}}, UnitPrice: 300}, Qty: 2},
+		{Item: rules.Item{SKU: "cola-l", Category: "drinks", Brand: "fizz", Tags: []string{"cold"}, Attrs: []rules.Attr{{Name: "size", Value: "L"}}, UnitPrice: 300}, Qty: 2},
 		{Item: rules.Item{SKU: "shirt-blue", Category: "shirts", Brand: "acme", Tags: []string{"cotton"}, UnitPrice: 2000}, Qty: 1},
-		{Item: rules.Item{SKU: "cola-l", Category: "drinks", Brand: "fizz", Tags: []string{"cold"}, Attrs: []rules.Attr{{"size", "L"}}, UnitPrice: 300}, Qty: 1},
+		{Item: rules.Item{SKU: "cola-l", Category: "drinks", Brand: "fizz", Tags: []string{"cold"}, Attrs: []rules.Attr{{Name: "size", Value: "L"}}, UnitPrice: 300}, Qty: 1},
 	}
 	got, _ := json.Marshal(lines)
 	exp, _ := json.Marshal(want)

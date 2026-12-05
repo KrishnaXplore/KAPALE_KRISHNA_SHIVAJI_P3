@@ -18,18 +18,19 @@ import (
 // golden is one hand-derived cart (testdata/golden/*.json). Every rule type
 // and every bug fix has one (AGENTS.md).
 type golden struct {
-	Why       string             `json:"why"`
-	Rules     []map[string]any   `json:"rules"`
-	Cart      [][]any            `json:"cart"` // [sku, category, price, qty, brand?, tags?]
-	Total     int64              `json:"total"`
-	Applied   string             `json:"applied"`
-	Rejected  map[string]string  `json:"rejected"`
-	Slots     map[string][][]int `json:"slots"`
-	Discounts []int64            `json:"discounts"`       // item discount per unit
-	OrderDisc []int64            `json:"order_discounts"` // order discount per unit
-	Paid      []int64            `json:"paid"`            // paid per unit
-	Refund    *goldenRefund      `json:"refund"`          // units returned and the amount
-	Greedy    int64              `json:"greedy"`
+	Why       string              `json:"why"`
+	Rules     []map[string]any    `json:"rules"`
+	Cart      [][]any             `json:"cart"` // [sku, category, price, qty, brand?, tags?]
+	Total     int64               `json:"total"`
+	Applied   string              `json:"applied"`
+	Rejected  map[string]string   `json:"rejected"`
+	Slots     map[string][][]int  `json:"slots"`
+	Discounts []int64             `json:"discounts"`       // item discount per unit
+	OrderDisc []int64             `json:"order_discounts"` // order discount per unit
+	Paid      []int64             `json:"paid"`            // paid per unit
+	Refund    *goldenRefund       `json:"refund"`          // units returned and the amount
+	Greedy    int64               `json:"greedy"`
+	Claims    map[string][]string `json:"claims"` // limit_key → committed claim times (RFC 3339)
 }
 
 type goldenRefund struct {
@@ -68,9 +69,22 @@ func loadGolden(t *testing.T, path string) (golden, pricing.Request) {
 		}
 		lines = append(lines, rules.Line{Item: it, Qty: int(c[3].(float64))})
 	}
+	facts := &rules.CustomerFacts{}
+	for k, ts := range g.Claims {
+		if facts.Redemptions == nil {
+			facts.Redemptions = map[string][]time.Time{}
+		}
+		for _, s := range ts {
+			at, err := time.Parse(time.RFC3339, s)
+			if err != nil {
+				t.Fatal(err)
+			}
+			facts.Redemptions[k] = append(facts.Redemptions[k], at)
+		}
+	}
 	return g, pricing.Request{Rules: snap, Input: rules.EvalInput{
 		At: time.Date(2027, 4, 14, 12, 0, 0, 0, time.UTC), Location: time.UTC,
-		Branch: "B1", Channel: "app", Lines: lines, Facts: &rules.CustomerFacts{},
+		Branch: "B1", Channel: "app", Lines: lines, Facts: facts,
 	}}
 }
 

@@ -1,0 +1,30 @@
+goos: darwin
+goarch: arm64
+pkg: p3/internal/quotes
+cpu: Apple M4
+BenchmarkQuoteWrite-10    	    1126	    920155 ns/op	   83244 B/op	      57 allocs/op
+BenchmarkQuoteWrite-10    	    1354	   1212051 ns/op	   83243 B/op	      57 allocs/op
+BenchmarkQuoteWrite-10    	    1214	    937400 ns/op	   83245 B/op	      57 allocs/op
+BenchmarkQuoteWrite-10    	    1297	    975376 ns/op	   83240 B/op	      57 allocs/op
+BenchmarkQuoteWrite-10    	    1269	   1020433 ns/op	   83246 B/op	      57 allocs/op
+BenchmarkQuoteWrite-10    	    1210	   1051570 ns/op	   83245 B/op	      57 allocs/op
+BenchmarkCreate-10        	     625	   1814724 ns/op	  343652 B/op	    3164 allocs/op
+BenchmarkCreate-10        	     622	   2033076 ns/op	  343020 B/op	    3137 allocs/op
+BenchmarkCreate-10        	     669	   1899270 ns/op	  343391 B/op	    3141 allocs/op
+BenchmarkCreate-10        	     297	   3618027 ns/op	  344210 B/op	    3161 allocs/op
+BenchmarkCreate-10        	     717	   1804469 ns/op	  343346 B/op	    3145 allocs/op
+BenchmarkCreate-10        	     709	   1784089 ns/op	  343628 B/op	    3152 allocs/op
+BenchmarkColdLoad/rules=500-10         	     288	   4447833 ns/op	 4799782 B/op	   74971 allocs/op
+BenchmarkColdLoad/rules=500-10         	     270	   4417912 ns/op	 4814918 B/op	   74971 allocs/op
+BenchmarkColdLoad/rules=500-10         	     270	   4262204 ns/op	 4802186 B/op	   74971 allocs/op
+BenchmarkColdLoad/rules=500-10         	     294	   4352102 ns/op	 4798128 B/op	   74971 allocs/op
+BenchmarkColdLoad/rules=500-10         	     274	   4576244 ns/op	 4797512 B/op	   74971 allocs/op
+BenchmarkColdLoad/rules=500-10         	     274	   4254192 ns/op	 4804044 B/op	   74971 allocs/op
+BenchmarkColdLoad/rules=2000-10        	      73	  18740546 ns/op	20218314 B/op	  302168 allocs/op
+BenchmarkColdLoad/rules=2000-10        	      62	  18820758 ns/op	20233491 B/op	  302167 allocs/op
+BenchmarkColdLoad/rules=2000-10        	      75	  16907041 ns/op	20178407 B/op	  302167 allocs/op
+BenchmarkColdLoad/rules=2000-10        	      75	  17101337 ns/op	20234395 B/op	  302167 allocs/op
+BenchmarkColdLoad/rules=2000-10        	      69	  16851662 ns/op	20203283 B/op	  302167 allocs/op
+BenchmarkColdLoad/rules=2000-10        	      56	  18990435 ns/op	20214502 B/op	  302167 allocs/op
+PASS
+ok  	p3/internal/quotes	52.779s

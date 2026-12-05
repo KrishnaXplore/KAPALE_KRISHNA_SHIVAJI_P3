@@ -1,0 +1,24 @@
+=== RUN   TestUncontendedLatency
+    bench_test.go:75: uncontended redeem, 300 representative 30-line carts:
+    bench_test.go:76:   transaction start→commit p50 5.056ms p95 10.994ms max 32.096ms
+    bench_test.go:77:   pool wait p50 0s p95 1µs max 1µs
+    bench_test.go:78:   customer insert p50 170µs p95 264µs max 1.591ms; locks (operation, customer, quote, revocation) p50 1.021ms p95 1.971ms max 3.473ms
+    bench_test.go:79:   facts read + repricing p50 533µs p95 2.059ms max 8.561ms; writes through commit p50 2.636ms p95 4.544ms max 25.009ms
+--- PASS: TestUncontendedLatency (3.34s)
+=== RUN   TestRaceLimitOne
+    race_test.go:165: limit 1: 1 promoted, 199 limit_used, 0 transient retries (same keys), 642ms total, revocation lock wait 2.356ms
+    race_test.go:167:   contended customer: in-process wait p50 320.358ms p95 576.801ms max 592.62ms; db lock wait p50 1.337ms p95 2.558ms max 13.347ms; pool wait p50 1µs p95 2µs max 38.776ms; end to end p50 360.681ms p95 620.008ms max 641.72ms
+    race_test.go:168:   unrelated customers: lock wait p50 942µs p95 1.73ms max 1.743ms; pool wait p50 2.184ms p95 47.151ms max 47.343ms; end to end p50 65.005ms p95 88.539ms max 93.658ms
+    race_test.go:169:   checkouts' shared revocation-lock wait (delay a revocation causes) p50 214µs p95 1.279ms max 2.29ms
+--- PASS: TestRaceLimitOne (1.22s)
+=== RUN   TestRaceLimitTwo
+    race_test.go:165: limit 2: 2 promoted, 198 limit_used, 0 transient retries (same keys), 1.217s total, revocation lock wait 4.03ms
+    race_test.go:167:   contended customer: in-process wait p50 714.965ms p95 1.12428s max 1.142945s; db lock wait p50 2.491ms p95 7.481ms max 15.174ms; pool wait p50 2µs p95 3µs max 61.015ms; end to end p50 781.45ms p95 1.195613s max 1.215441s
+    race_test.go:168:   unrelated customers: lock wait p50 1.775ms p95 3.402ms max 3.457ms; pool wait p50 103.365ms p95 126.381ms max 126.39ms; end to end p50 154.479ms p95 179.106ms max 182.717ms
+    race_test.go:169:   checkouts' shared revocation-lock wait (delay a revocation causes) p50 392µs p95 4.733ms max 7.075ms
+--- PASS: TestRaceLimitTwo (2.09s)
+=== RUN   TestCacheUnderLoad
+    race_test.go:291: facts cache, 100 customers redeemed on another instance: notify→refresh lag p50 106.369ms p95 165.148ms max 181.272ms; snapshot age at lookup p50 37.123ms p95 339.014ms max 366.141ms; reconciliation corrections 0
+--- PASS: TestCacheUnderLoad (0.52s)
+PASS
+ok  	p3/internal/checkout	7.547s

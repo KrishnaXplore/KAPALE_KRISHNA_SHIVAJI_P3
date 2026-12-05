@@ -1,0 +1,12 @@
+goos: darwin
+goarch: arm64
+pkg: p3/internal/catalog
+cpu: Apple M4
+BenchmarkPricedLines-10    	 1541374	       747.2 ns/op	    3456 B/op	       1 allocs/op
+BenchmarkPricedLines-10    	 1622922	       786.6 ns/op	    3456 B/op	       1 allocs/op
+BenchmarkPricedLines-10    	 1482478	       770.2 ns/op	    3456 B/op	       1 allocs/op
+BenchmarkPricedLines-10    	 1570168	      1005 ns/op	    3456 B/op	       1 allocs/op
+BenchmarkPricedLines-10    	 1461465	       776.3 ns/op	    3456 B/op	       1 allocs/op
+BenchmarkPricedLines-10    	 1557417	       773.7 ns/op	    3456 B/op	       1 allocs/op
+PASS
+ok  	p3/internal/catalog	12.568s

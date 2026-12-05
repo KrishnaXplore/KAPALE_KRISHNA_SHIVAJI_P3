@@ -1,0 +1,24 @@
+goos: darwin
+goarch: arm64
+pkg: p3/internal/checkout
+cpu: Apple M4
+BenchmarkRedeem/representative-10         	     188	   6012788 ns/op	  472448 B/op	    7487 allocs/op
+BenchmarkRedeem/representative-10         	     207	   5562676 ns/op	  465158 B/op	    7459 allocs/op
+BenchmarkRedeem/representative-10         	     214	   5684091 ns/op	  463371 B/op	    7434 allocs/op
+BenchmarkRedeem/representative-10         	     217	   6225088 ns/op	  464069 B/op	    7514 allocs/op
+BenchmarkRedeem/representative-10         	     208	   5763994 ns/op	  463049 B/op	    7457 allocs/op
+BenchmarkRedeem/representative-10         	     188	   5532826 ns/op	  465153 B/op	    7486 allocs/op
+BenchmarkRedeem/limit_used-10             	     386	   2936496 ns/op	   57590 B/op	     625 allocs/op
+BenchmarkRedeem/limit_used-10             	     405	   2947900 ns/op	   57546 B/op	     625 allocs/op
+BenchmarkRedeem/limit_used-10             	     402	   3161148 ns/op	   57793 B/op	     626 allocs/op
+BenchmarkRedeem/limit_used-10             	     379	   2860917 ns/op	   57661 B/op	     626 allocs/op
+BenchmarkRedeem/limit_used-10             	     402	   3047623 ns/op	   57741 B/op	     626 allocs/op
+BenchmarkRedeem/limit_used-10             	     375	   3146879 ns/op	   57733 B/op	     626 allocs/op
+BenchmarkRefund-10                        	     368	   3258149 ns/op	   89025 B/op	     604 allocs/op
+BenchmarkRefund-10                        	     369	   3254250 ns/op	   89997 B/op	     604 allocs/op
+BenchmarkRefund-10                        	     355	   3328087 ns/op	   88773 B/op	     604 allocs/op
+BenchmarkRefund-10                        	     373	   3339053 ns/op	   89468 B/op	     604 allocs/op
+BenchmarkRefund-10                        	     354	   3253345 ns/op	   89440 B/op	     605 allocs/op
+BenchmarkRefund-10                        	     374	   3511513 ns/op	   89146 B/op	     605 allocs/op
+PASS
+ok  	p3/internal/checkout	82.832s

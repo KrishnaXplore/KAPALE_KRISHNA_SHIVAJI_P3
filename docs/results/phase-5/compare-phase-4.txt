@@ -1,0 +1,345 @@
+goos: darwin
+goarch: arm64
+pkg: p3/internal/catalog
+cpu: Apple M4
+               │ ../phase-4/bench.txt │           bench.txt           │
+               │        sec/op        │    sec/op     vs base         │
+PricedLines-10            759.9n ± 3%   775.0n ± 30%  ~ (p=0.065 n=6)
+
+               │ ../phase-4/bench.txt │            bench.txt            │
+               │         B/op         │     B/op      vs base           │
+PricedLines-10           3.375Ki ± 0%   3.375Ki ± 0%  ~ (p=1.000 n=6) ¹
+¹ all samples are equal
+
+               │ ../phase-4/bench.txt │           bench.txt           │
+               │      allocs/op       │ allocs/op   vs base           │
+PricedLines-10             1.000 ± 0%   1.000 ± 0%  ~ (p=1.000 n=6) ¹
+¹ all samples are equal
+
+pkg: p3/internal/checkout
+                         │  bench.txt  │
+                         │   sec/op    │
+Redeem/representative-10   5.724m ± 9%
+Redeem/limit_used-10       2.998m ± 5%
+Refund-10                  3.293m ± 7%
+geomean                    3.837m
+
+                         │  bench.txt   │
+                         │     B/op     │
+Redeem/representative-10   453.7Ki ± 2%
+Redeem/limit_used-10       56.34Ki ± 0%
+Refund-10                  87.20Ki ± 1%
+geomean                    130.6Ki
+
+                         │  bench.txt  │
+                         │  allocs/op  │
+Redeem/representative-10   7.473k ± 1%
+Redeem/limit_used-10        626.0 ± 0%
+Refund-10                   604.0 ± 0%
+geomean                    1.414k
+
+pkg: p3/internal/pricing
+                           │ ../phase-4/bench.txt │             bench.txt              │
+                           │        sec/op        │    sec/op     vs base              │
+Settle/representative-10             22.02µ ±  4%   22.87µ ± 10%       ~ (p=0.310 n=6)
+Settle/high-units-10                 81.86µ ±  3%   80.59µ ±  5%       ~ (p=0.818 n=6)
+Price/representative/v1-10           2.455m ±  2%   2.460m ±  5%       ~ (p=0.589 n=6)
+Price/representative/v2-10           1.597m ± 10%   1.605m ±  2%       ~ (p=0.818 n=6)
+Price/representative/v3-10           397.3µ ± 13%   396.4µ ±  3%       ~ (p=0.699 n=6)
+Price/adversarial/v1-10              6.266m ±  4%   6.203m ±  2%       ~ (p=0.699 n=6)
+Price/adversarial/v2-10              6.463m ±  4%   6.344m ±  2%       ~ (p=0.180 n=6)
+Price/adversarial/v3-10              6.426m ±  2%   6.471m ±  3%       ~ (p=0.093 n=6)
+geomean                              961.6µ         962.2µ        +0.07%
+
+                           │ ../phase-4/bench.txt │             bench.txt              │
+                           │         B/op         │     B/op      vs base              │
+Settle/representative-10             51.23Ki ± 0%   51.23Ki ± 0%       ~ (p=1.000 n=6)
+Settle/high-units-10                 191.9Ki ± 0%   191.9Ki ± 0%       ~ (p=0.061 n=6)
+Price/representative/v1-10           245.4Ki ± 4%   245.6Ki ± 1%       ~ (p=0.846 n=6)
+Price/representative/v2-10           182.2Ki ± 5%   185.1Ki ± 6%       ~ (p=0.177 n=6)
+Price/representative/v3-10           184.8Ki ± 0%   184.6Ki ± 0%       ~ (p=0.589 n=6)
+Price/adversarial/v1-10              232.5Ki ± 0%   232.7Ki ± 0%       ~ (p=0.413 n=6)
+Price/adversarial/v2-10              251.6Ki ± 0%   251.3Ki ± 0%       ~ (p=0.331 n=6)
+Price/adversarial/v3-10              365.0Ki ± 1%   365.0Ki ± 1%       ~ (p=0.699 n=6)
+geomean                              190.5Ki        190.9Ki       +0.20%
+
+                           │ ../phase-4/bench.txt │              bench.txt              │
+                           │      allocs/op       │  allocs/op   vs base                │
+Settle/representative-10               395.0 ± 0%    395.0 ± 0%       ~ (p=1.000 n=6) ¹
+Settle/high-units-10                  1.354k ± 0%   1.354k ± 0%       ~ (p=1.000 n=6) ¹
+Price/representative/v1-10            8.586k ± 6%   8.595k ± 1%       ~ (p=1.000 n=6)
+Price/representative/v2-10            5.638k ± 7%   5.777k ± 9%       ~ (p=0.193 n=6)
+Price/representative/v3-10            2.906k ± 1%   2.898k ± 0%       ~ (p=0.498 n=6)
+Price/adversarial/v1-10               3.463k ± 1%   3.471k ± 0%       ~ (p=0.498 n=6)
+Price/adversarial/v2-10               4.823k ± 1%   4.814k ± 0%       ~ (p=0.162 n=6)
+Price/adversarial/v3-10               5.779k ± 2%   5.784k ± 2%       ~ (p=0.738 n=6)
+geomean                               3.038k        3.047k       +0.30%
+¹ all samples are equal
+
+                         │ ../phase-4/bench.txt │                bench.txt                 │
+                         │   discount-records   │ discount-records  vs base                │
+Settle/representative-10             102.4 ± 0%         102.4 ± 0%       ~ (p=1.000 n=6) ¹
+Settle/high-units-10                 511.6 ± 0%         511.6 ± 0%       ~ (p=1.000 n=6) ¹
+geomean                              228.9              228.9       +0.00%
+¹ all samples are equal
+
+                         │ ../phase-4/bench.txt │             bench.txt              │
+                         │       p50-sec        │   p50-sec     vs base              │
+Settle/representative-10           18.96µ ± 11%   18.65µ ± 15%       ~ (p=0.221 n=6)
+Settle/high-units-10               76.63µ ± 12%   73.81µ ±  9%       ~ (p=0.240 n=6)
+geomean                            38.11µ         37.10µ        -2.66%
+
+                         │ ../phase-4/bench.txt │             bench.txt              │
+                         │       p95-sec        │   p95-sec     vs base              │
+Settle/representative-10         34.77µ ±   19%   31.75µ ± 23%       ~ (p=0.818 n=6)
+Settle/high-units-10             96.83µ ± 1225%   98.40µ ± 58%       ~ (p=0.937 n=6)
+geomean                          58.03µ           55.89µ        -3.67%
+
+                         │ ../phase-4/bench.txt │              bench.txt              │
+                         │       p99-sec        │   p99-sec     vs base               │
+Settle/representative-10         88.63µ ±   18%   90.98µ ± 54%        ~ (p=0.818 n=6)
+Settle/high-units-10             301.0µ ± 2606%   212.2µ ± 35%        ~ (p=0.240 n=6)
+geomean                          163.3µ           139.0µ        -14.92%
+
+                         │ ../phase-4/bench.txt │             bench.txt              │
+                         │       samples        │  samples    vs base                │
+Settle/representative-10             198.0 ± 0%   198.0 ± 0%       ~ (p=1.000 n=6) ¹
+Settle/high-units-10                 100.0 ± 0%   100.0 ± 0%       ~ (p=1.000 n=6) ¹
+geomean                              140.7        140.7       +0.00%
+¹ all samples are equal
+
+                         │ ../phase-4/bench.txt │               bench.txt               │
+                         │    trace-entries     │ trace-entries  vs base                │
+Settle/representative-10             134.7 ± 0%      134.7 ± 0%       ~ (p=1.000 n=6) ¹
+Settle/high-units-10                 600.8 ± 0%      600.8 ± 0%       ~ (p=1.000 n=6) ¹
+geomean                              284.5           284.5       +0.00%
+¹ all samples are equal
+
+                         │ ../phase-4/bench.txt │             bench.txt              │
+                         │        units         │   units     vs base                │
+Settle/representative-10             59.71 ± 0%   59.71 ± 0%       ~ (p=1.000 n=6) ¹
+Settle/high-units-10                 298.9 ± 0%   298.9 ± 0%       ~ (p=1.000 n=6) ¹
+geomean                              133.6        133.6       +0.00%
+¹ all samples are equal
+
+                           │ ../phase-4/bench.txt │             bench.txt              │
+                           │     all-p50-sec      │ all-p50-sec   vs base              │
+Price/representative/v1-10           284.2µ ± 36%   278.8µ ±  9%       ~ (p=0.485 n=6)
+Price/representative/v2-10           141.4µ ± 16%   147.0µ ± 71%       ~ (p=0.589 n=6)
+Price/representative/v3-10           67.60µ ±  8%   67.21µ ±  7%       ~ (p=0.589 n=6)
+Price/adversarial/v1-10              6.052m ±  3%   6.068m ±  2%       ~ (p=0.937 n=6)
+Price/adversarial/v2-10              6.032m ±  6%   6.015m ±  4%       ~ (p=0.937 n=6)
+Price/adversarial/v3-10              5.910m ±  3%   5.921m ±  1%       ~ (p=1.000 n=6)
+geomean                              914.7µ         917.2µ        +0.26%
+
+                           │ ../phase-4/bench.txt │              bench.txt              │
+                           │     all-p95-sec      │ all-p95-sec   vs base               │
+Price/representative/v1-10           8.194m ±  9%   8.081m ±  3%        ~ (p=0.310 n=6)
+Price/representative/v2-10           7.618m ±  1%   7.700m ± 21%        ~ (p=0.180 n=6)
+Price/representative/v3-10           1.975m ± 11%   1.945m ±  2%        ~ (p=0.180 n=6)
+Price/adversarial/v1-10              8.340m ±  4%   8.230m ±  1%        ~ (p=0.093 n=6)
+Price/adversarial/v2-10             10.121m ± 10%   8.839m ± 10%  -12.67% (p=0.026 n=6)
+Price/adversarial/v3-10              10.41m ± 13%   10.03m ± 18%        ~ (p=0.699 n=6)
+geomean                              6.904m         6.673m         -3.35%
+
+                           │ ../phase-4/bench.txt │              bench.txt              │
+                           │     all-p99-sec      │  all-p99-sec   vs base              │
+Price/representative/v1-10           10.92m ± 38%   10.11m ±   4%       ~ (p=0.065 n=6)
+Price/representative/v2-10           9.073m ±  6%   9.216m ± 108%       ~ (p=0.240 n=6)
+Price/representative/v3-10           6.393m ±  3%   6.307m ±   1%       ~ (p=0.240 n=6)
+Price/adversarial/v1-10              8.816m ±  8%   8.853m ±  13%       ~ (p=0.818 n=6)
+Price/adversarial/v2-10              12.58m ± 13%   12.54m ±   5%       ~ (p=0.699 n=6)
+Price/adversarial/v3-10              13.81m ± 32%   13.75m ±  29%       ~ (p=1.000 n=6)
+geomean                              9.949m         9.821m         -1.29%
+
+                           │ ../phase-4/bench.txt │             bench.txt              │
+                           │        carts         │   carts     vs base                │
+Price/representative/v1-10             200.0 ± 0%   200.0 ± 0%       ~ (p=1.000 n=6) ¹
+Price/representative/v2-10             200.0 ± 0%   200.0 ± 0%       ~ (p=1.000 n=6) ¹
+Price/representative/v3-10             200.0 ± 0%   200.0 ± 0%       ~ (p=1.000 n=6) ¹
+Price/adversarial/v1-10                200.0 ± 0%   200.0 ± 0%       ~ (p=1.000 n=6) ¹
+Price/adversarial/v2-10                200.0 ± 0%   200.0 ± 0%       ~ (p=1.000 n=6) ¹
+Price/adversarial/v3-10                200.0 ± 0%   200.0 ± 0%       ~ (p=1.000 n=6) ¹
+geomean                                200.0        200.0       +0.00%
+¹ all samples are equal
+
+                           │ ../phase-4/bench.txt │             bench.txt              │
+                           │        proved        │   proved    vs base                │
+Price/representative/v1-10           139.0 ± 0%     139.0 ± 0%       ~ (p=1.000 n=6) ¹
+Price/representative/v2-10           164.0 ± 0%     164.0 ± 0%       ~ (p=1.000 n=6) ¹
+Price/representative/v3-10           198.0 ± 0%     198.0 ± 0%       ~ (p=1.000 n=6) ¹
+Price/adversarial/v1-10              0.000 ± 0%     0.000 ± 0%       ~ (p=1.000 n=6) ¹
+Price/adversarial/v2-10              0.000 ± 0%     0.000 ± 0%       ~ (p=1.000 n=6) ¹
+Price/adversarial/v3-10              0.000 ± 0%     0.000 ± 0%       ~ (p=1.000 n=6) ¹
+geomean                                         ²               +0.00%               ²
+¹ all samples are equal
+² summaries must be >0 to compute geomean
+
+                           │ ../phase-4/bench.txt │              bench.txt               │
+                           │    proved-p50-sec    │ proved-p50-sec  vs base              │
+Price/representative/v1-10           140.5µ ±  7%     140.1µ ±  5%       ~ (p=0.818 n=6)
+Price/representative/v2-10           109.1µ ± 11%     112.4µ ± 26%       ~ (p=0.394 n=6)
+Price/representative/v3-10           67.33µ ±  8%     66.35µ ±  9%       ~ (p=0.589 n=6)
+geomean                              101.1µ           101.5µ        +0.41%
+
+                           │ ../phase-4/bench.txt │              bench.txt               │
+                           │    proved-p95-sec    │ proved-p95-sec  vs base              │
+Price/representative/v1-10            3.408m ± 7%     3.473m ±  3%       ~ (p=0.818 n=6)
+Price/representative/v2-10            1.699m ± 2%     1.704m ± 29%       ~ (p=0.818 n=6)
+Price/representative/v3-10            1.483m ± 3%     1.489m ±  3%       ~ (p=0.937 n=6)
+geomean                               2.048m          2.066m        +0.86%
+
+                           │ ../phase-4/bench.txt │              bench.txt               │
+                           │    proved-p99-sec    │ proved-p99-sec  vs base              │
+Price/representative/v1-10           6.326m ±  6%     6.372m ±  6%       ~ (p=0.937 n=6)
+Price/representative/v2-10           5.226m ± 10%     5.403m ± 51%       ~ (p=0.310 n=6)
+Price/representative/v3-10           5.995m ±  4%     5.955m ±  3%       ~ (p=0.132 n=6)
+geomean                              5.830m           5.897m        +1.14%
+
+pkg: p3/internal/quotes
+                       │ ../phase-4/bench.txt │             bench.txt              │
+                       │        sec/op        │    sec/op     vs base              │
+QuoteWrite-10                    959.6µ ± 10%   997.9µ ± 21%       ~ (p=0.485 n=6)
+Create-10                        1.856m ± 35%   1.857m ± 95%       ~ (p=1.000 n=6)
+ColdLoad/rules=500-10            4.287m ±  5%   4.385m ±  4%       ~ (p=0.818 n=6)
+ColdLoad/rules=2000-10           17.74m ±  9%   17.92m ±  6%       ~ (p=0.937 n=6)
+geomean                          3.411m         3.474m        +1.83%
+
+                       │ ../phase-4/bench.txt │             bench.txt              │
+                       │         B/op         │     B/op      vs base              │
+QuoteWrite-10                    81.04Ki ± 0%   81.29Ki ± 0%  +0.31% (p=0.002 n=6)
+Create-10                        334.4Ki ± 0%   335.5Ki ± 0%  +0.33% (p=0.004 n=6)
+ColdLoad/rules=500-10            4.579Mi ± 0%   4.579Mi ± 0%       ~ (p=0.937 n=6)
+ColdLoad/rules=2000-10           19.28Mi ± 0%   19.28Mi ± 0%       ~ (p=0.485 n=6)
+geomean                          1.229Mi        1.231Mi       +0.15%
+
+                       │ ../phase-4/bench.txt │              bench.txt              │
+                       │      allocs/op       │  allocs/op   vs base                │
+QuoteWrite-10                      55.00 ± 0%    57.00 ± 0%  +3.64% (p=0.002 n=6)
+Create-10                         3.142k ± 1%   3.148k ± 0%       ~ (p=0.420 n=6)
+ColdLoad/rules=500-10             74.97k ± 0%   74.97k ± 0%       ~ (p=1.000 n=6) ¹
+ColdLoad/rules=2000-10            302.2k ± 0%   302.2k ± 0%       ~ (p=1.000 n=6)
+geomean                           7.910k        7.985k       +0.95%
+¹ all samples are equal
+
+pkg: p3/internal/rules
+                                  │ ../phase-4/bench.txt │              bench.txt              │
+                                  │        sec/op        │    sec/op     vs base               │
+Prepare/500-representative-10               2.796m ±  3%   2.863m ± 15%        ~ (p=0.589 n=6)
+Prepare/2000-fallback100-10                 11.66m ±  7%   12.19m ± 32%        ~ (p=0.240 n=6)
+Prepare/2000-cartwide-heavy-10              14.72m ± 63%   12.23m ± 11%        ~ (p=0.093 n=6)
+Candidates/500-representative-10            4.177µ ± 11%   3.179µ ± 18%  -23.89% (p=0.004 n=6)
+Candidates/2000-fallback100-10              5.901µ ±  9%   5.155µ ±  5%  -12.63% (p=0.002 n=6)
+Candidates/2000-cartwide-heavy-10           5.975µ ± 18%   5.568µ ±  5%   -6.81% (p=0.015 n=6)
+Eligible-10                                 1.848µ ± 19%   1.492µ ±  7%  -19.26% (p=0.002 n=6)
+NewEvalContext-10                           35.76n ± 24%   28.93n ±  4%  -19.11% (p=0.002 n=6)
+geomean                                     38.34µ         33.74µ        -11.99%
+
+                                  │ ../phase-4/bench.txt │              bench.txt               │
+                                  │         B/op         │     B/op      vs base                │
+Prepare/500-representative-10             3.924Mi ± 0%     3.924Mi ± 0%       ~ (p=0.619 n=6)
+Prepare/2000-fallback100-10               16.50Mi ± 0%     16.50Mi ± 0%       ~ (p=0.937 n=6)
+Prepare/2000-cartwide-heavy-10            15.42Mi ± 0%     15.42Mi ± 0%       ~ (p=0.240 n=6)
+Candidates/500-representative-10            0.000 ± 0%       0.000 ± 0%       ~ (p=1.000 n=6) ¹
+Candidates/2000-fallback100-10              0.000 ± 0%       0.000 ± 0%       ~ (p=1.000 n=6) ¹
+Candidates/2000-cartwide-heavy-10           0.000 ± 0%       0.000 ± 0%       ~ (p=1.000 n=6) ¹
+Eligible-10                                 0.000 ± 0%       0.000 ± 0%       ~ (p=1.000 n=6) ¹
+NewEvalContext-10                           0.000 ± 0%       0.000 ± 0%       ~ (p=1.000 n=6) ¹
+geomean                                                ²                 +0.00%               ²
+¹ all samples are equal
+² summaries must be >0 to compute geomean
+
+                                  │ ../phase-4/bench.txt │              bench.txt              │
+                                  │      allocs/op       │  allocs/op   vs base                │
+Prepare/500-representative-10              65.56k ± 0%     65.56k ± 0%       ~ (p=1.000 n=6) ¹
+Prepare/2000-fallback100-10                263.6k ± 0%     263.6k ± 0%       ~ (p=1.000 n=6) ¹
+Prepare/2000-cartwide-heavy-10             243.9k ± 0%     243.9k ± 0%       ~ (p=1.000 n=6)
+Candidates/500-representative-10            0.000 ± 0%      0.000 ± 0%       ~ (p=1.000 n=6) ¹
+Candidates/2000-fallback100-10              0.000 ± 0%      0.000 ± 0%       ~ (p=1.000 n=6) ¹
+Candidates/2000-cartwide-heavy-10           0.000 ± 0%      0.000 ± 0%       ~ (p=1.000 n=6) ¹
+Eligible-10                                 0.000 ± 0%      0.000 ± 0%       ~ (p=1.000 n=6) ¹
+NewEvalContext-10                           0.000 ± 0%      0.000 ± 0%       ~ (p=1.000 n=6) ¹
+geomean                                                ²                +0.00%               ²
+¹ all samples are equal
+² summaries must be >0 to compute geomean
+
+                                  │ ../phase-4/bench.txt │              bench.txt              │
+                                  │       p50-sec        │   p50-sec     vs base               │
+Prepare/500-representative-10               2.760m ±  2%   2.838m ± 11%   +2.83% (p=0.009 n=6)
+Prepare/2000-fallback100-10                 11.51m ±  3%   12.39m ±  8%   +7.71% (p=0.026 n=6)
+Prepare/2000-cartwide-heavy-10              13.79m ± 86%   11.96m ±  6%        ~ (p=0.132 n=6)
+Candidates/500-representative-10            3.999µ ± 14%   3.167µ ±  7%  -20.82% (p=0.002 n=6)
+Candidates/2000-fallback100-10              5.792µ ± 17%   5.146µ ±  1%  -11.15% (p=0.002 n=6)
+Candidates/2000-cartwide-heavy-10           5.771µ ± 24%   5.438µ ±  0%   -5.78% (p=0.002 n=6)
+geomean                                     197.0µ         182.8µ         -7.24%
+
+                                  │ ../phase-4/bench.txt │              bench.txt              │
+                                  │       p95-sec        │   p95-sec     vs base               │
+Prepare/500-representative-10              3.012m ±  11%   3.179m ±  8%        ~ (p=0.240 n=6)
+Prepare/2000-fallback100-10                13.80m ±  10%   14.72m ± 15%        ~ (p=0.310 n=6)
+Prepare/2000-cartwide-heavy-10             16.91m ± 236%   14.55m ± 34%        ~ (p=0.240 n=6)
+Candidates/500-representative-10           4.375µ ±  15%   3.604µ ±  5%  -17.62% (p=0.002 n=6)
+Candidates/2000-fallback100-10             6.250µ ±  19%   5.542µ ± 16%  -11.33% (p=0.024 n=6)
+Candidates/2000-cartwide-heavy-10          6.188µ ±  28%   5.854µ ±  1%   -5.40% (p=0.002 n=6)
+geomean                                    221.8µ          207.4µ         -6.47%
+
+                                  │ ../phase-4/bench.txt │              bench.txt              │
+                                  │       p99-sec        │   p99-sec     vs base               │
+Prepare/500-representative-10              3.299m ±  23%   3.593m ± 60%        ~ (p=0.310 n=6)
+Prepare/2000-fallback100-10                17.25m ±  78%   17.50m ± 49%        ~ (p=0.937 n=6)
+Prepare/2000-cartwide-heavy-10             21.62m ± 273%   24.70m ± 25%        ~ (p=0.699 n=6)
+Candidates/500-representative-10           6.229µ ±  44%   3.959µ ± 76%  -36.45% (p=0.013 n=6)
+Candidates/2000-fallback100-10            10.125µ ±  28%   6.667µ ± 49%  -34.15% (p=0.030 n=6)
+Candidates/2000-cartwide-heavy-10         11.188µ ±  43%   7.146µ ± 32%  -36.13% (p=0.009 n=6)
+geomean                                    308.9µ          257.7µ        -16.56%
+
+                                  │ ../phase-4/bench.txt │              bench.txt              │
+                                  │       samples        │   samples    vs base                │
+Prepare/500-representative-10                 300.0 ± 0%    300.0 ± 0%       ~ (p=1.000 n=6) ¹
+Prepare/2000-fallback100-10                   300.0 ± 0%    300.0 ± 0%       ~ (p=1.000 n=6) ¹
+Prepare/2000-cartwide-heavy-10                300.0 ± 0%    300.0 ± 0%       ~ (p=1.000 n=6) ¹
+Candidates/500-representative-10             20.00k ± 0%   20.00k ± 0%       ~ (p=1.000 n=6) ¹
+Candidates/2000-fallback100-10               20.00k ± 0%   20.00k ± 0%       ~ (p=1.000 n=6) ¹
+Candidates/2000-cartwide-heavy-10            20.00k ± 0%   20.00k ± 0%       ~ (p=1.000 n=6) ¹
+geomean                                      2.449k        2.449k       +0.00%
+¹ all samples are equal
+
+                               │ ../phase-4/bench.txt │              bench.txt              │
+                               │         B/s          │      B/s       vs base              │
+Prepare/500-representative-10           49.58Mi ±  3%   48.42Mi ± 13%       ~ (p=0.589 n=6)
+Prepare/2000-fallback100-10             47.68Mi ±  7%   45.61Mi ± 24%       ~ (p=0.240 n=6)
+Prepare/2000-cartwide-heavy-10          35.81Mi ± 39%   43.09Mi ± 10%       ~ (p=0.093 n=6)
+geomean                                 43.91Mi         45.66Mi        +3.99%
+
+                                  │ ../phase-4/bench.txt │               bench.txt               │
+                                  │    candidates/op     │ candidates/op  vs base                │
+Candidates/500-representative-10              188.8 ± 0%      188.8 ± 0%       ~ (p=1.000 n=6) ¹
+Candidates/2000-fallback100-10                773.4 ± 0%      773.4 ± 0%       ~ (p=1.000 n=6) ¹
+Candidates/2000-cartwide-heavy-10             958.4 ± 0%      958.4 ± 0%       ~ (p=1.000 n=6) ¹
+geomean                                       519.2           519.2       +0.00%
+¹ all samples are equal
+
+                                  │ ../phase-4/bench.txt │               bench.txt                │
+                                  │    cartwide-rules    │ cartwide-rules  vs base                │
+Candidates/500-representative-10              20.00 ± 0%       20.00 ± 0%       ~ (p=1.000 n=6) ¹
+Candidates/2000-fallback100-10                40.00 ± 0%       40.00 ± 0%       ~ (p=1.000 n=6) ¹
+Candidates/2000-cartwide-heavy-10             400.0 ± 0%       400.0 ± 0%       ~ (p=1.000 n=6) ¹
+geomean                                       68.40            68.40       +0.00%
+¹ all samples are equal
+
+                                  │ ../phase-4/bench.txt │               bench.txt                │
+                                  │    fallback-rules    │ fallback-rules  vs base                │
+Candidates/500-representative-10              10.00 ± 0%       10.00 ± 0%       ~ (p=1.000 n=6) ¹
+Candidates/2000-fallback100-10                100.0 ± 0%       100.0 ± 0%       ~ (p=1.000 n=6) ¹
+Candidates/2000-cartwide-heavy-10             20.00 ± 0%       20.00 ± 0%       ~ (p=1.000 n=6) ¹
+geomean                                       27.14            27.14       +0.00%
+¹ all samples are equal
+
+            │ ../phase-4/bench.txt │             bench.txt              │
+            │       sec/rule       │  sec/rule    vs base               │
+Eligible-10          12.315n ± 19%   9.947n ± 7%  -19.23% (p=0.002 n=6)
+
+            │ ../phase-4/bench.txt │           bench.txt           │
+            │       rules/op       │  rules/op   vs base           │
+Eligible-10             150.0 ± 0%   150.0 ± 0%  ~ (p=1.000 n=6) ¹
+¹ all samples are equal

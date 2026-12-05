@@ -1,6 +1,6 @@
 // Command p3 is the single service binary: `p3 migrate` applies the
-// database migrations; `p3 gateway` and `p3 replica` arrive with their
-// phases (docs/PHASES.md).
+// database migrations; `p3 gateway` and `p3 replica` serve the API;
+// `p3 credentials issue` and `p3 token` are bootstrap and development tools.
 package main
 
 import (
@@ -23,8 +23,14 @@ func main() {
 	switch os.Args[1] {
 	case "migrate":
 		err = migrate(os.Args[2:])
-	case "gateway", "replica":
-		err = fmt.Errorf("%s is not implemented yet (Phase 6)", os.Args[1])
+	case "gateway":
+		err = gatewayCmd(os.Args[2:])
+	case "replica":
+		err = replica(os.Args[2:])
+	case "credentials":
+		err = credentials(os.Args[2:])
+	case "token":
+		err = token(os.Args[2:])
 	default:
 		usage()
 	}
@@ -35,7 +41,7 @@ func main() {
 }
 
 func usage() {
-	fmt.Fprintln(os.Stderr, "usage: p3 migrate [-database-url URL] | p3 gateway | p3 replica")
+	fmt.Fprintln(os.Stderr, "usage: p3 migrate | gateway | replica | credentials issue | token keygen|mint  (-h for flags)")
 	os.Exit(2)
 }
 

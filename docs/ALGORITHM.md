@@ -112,7 +112,7 @@ Rejected at publish: conditions on another promotion's outcome, on totals after 
 
 - **Unit**: one item of a line; units of a line are identical (same SKU, attributes, catalog price). Unit key = (line, index).
 - **Visit**: one committed, non-cancelled order of the customer, at any branch or channel, in the business-calendar month of the business timezone, which the catalog version carries (pinned per quote; `catalog_versions.timezone`). Multiple orders on one day are multiple visits. ([ADR 0007](decisions/0007-visit-is-committed-order.md))
-- **Customer limit**: at most `count` committed redemptions per `limit_key` in the trailing `window_hours` elapsed hours. Eligible again at exactly `window_hours`. `limit_key` defaults to `id`, cannot change for an existing ID, and IDs are never reused ([security.md](security.md#5-promotion-id-lifecycle)).
+- **Customer limit**: at most `count` committed redemptions per `limit_key` in the trailing `window_hours` elapsed hours: claims strictly newer than `at − window_hours` count, so a claim exactly `window_hours` old has aged out. Eligible again at exactly `window_hours`. An order makes **one claim per `limit_key`** however many times its rules applied and however many applied rules share the key (rules sharing a key form one family; the claim names the smallest applied rule ID). Claims are written at checkout only, from the order's winning combination; history is read for up to 8,784 h (`rules.MaxLimitWindowHours`). `limit_key` defaults to `id`, cannot change for an existing ID, and IDs are never reused ([security.md](security.md#5-promotion-id-lifecycle)).
 - **Validity window**: half-open `[from, to)`.
 
 ## 2. Compatibility policy (the single source of truth)

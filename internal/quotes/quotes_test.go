@@ -63,7 +63,7 @@ type factsMap struct {
 	m  map[string]quotes.Facts
 }
 
-func (f *factsMap) Facts(_ context.Context, id string) (quotes.Facts, bool, error) {
+func (f *factsMap) Facts(_ context.Context, id string, _ time.Time) (quotes.Facts, bool, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	x, ok := f.m[id]

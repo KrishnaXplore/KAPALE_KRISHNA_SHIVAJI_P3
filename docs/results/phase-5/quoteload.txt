@@ -1,0 +1,35 @@
+quoteload: rate 200/s, 1m0s per run, 2 runs per mode, pool 16, GOMAXPROCS 10, carts representative (30 lines), publish every 5s
+
+== steady #1: 12000 sent in 59.995s, 11880 stored (198.0/s), 120 over search budget (expected: unproven carts), 0 errors, 0 publishes, peak in-flight 13
+   pool wait    p50 1µs        p95 3µs        p99 7µs        max 1.837ms
+   db write     p50 1.72ms     p95 3.423ms    p99 6.57ms     max 62.25ms
+   write total  p50 1.722ms    p95 3.425ms    p99 6.584ms    max 62.253ms
+   pricing      p50 1.025ms    p95 5.206ms    p99 14.694ms   max 27.057ms
+   end to end   p50 2.894ms    p95 8.721ms    p99 17.835ms   max 63.97ms
+
+== with-publishes #1: 12000 sent in 59.999s, 11880 stored (198.0/s), 120 over search budget (expected: unproven carts), 0 errors, 11 publishes, peak in-flight 28
+   pool wait    p50 1µs        p95 3µs        p99 7µs        max 17.599ms
+   db write     p50 1.644ms    p95 3.577ms    p99 9.225ms    max 100.014ms
+   write total  p50 1.646ms    p95 3.589ms    p99 10.449ms   max 100.018ms
+   pricing      p50 982µs      p95 5.299ms    p99 15.061ms   max 119.094ms
+   end to end   p50 2.795ms    p95 9.221ms    p99 19.44ms    max 141.238ms
+
+== steady #2: 12000 sent in 59.998s, 11880 stored (198.0/s), 120 over search budget (expected: unproven carts), 0 errors, 0 publishes, peak in-flight 9
+   pool wait    p50 1µs        p95 4µs        p99 6µs        max 12.062ms
+   db write     p50 1.71ms     p95 3.567ms    p99 7.804ms    max 42.516ms
+   write total  p50 1.712ms    p95 3.568ms    p99 7.961ms    max 42.517ms
+   pricing      p50 991µs      p95 4.686ms    p99 14.217ms   max 19.143ms
+   end to end   p50 2.854ms    p95 9.265ms    p99 17.649ms   max 43.306ms
+
+== with-publishes #2: 12000 sent in 59.997s, 11880 stored (198.0/s), 120 over search budget (expected: unproven carts), 0 errors, 11 publishes, peak in-flight 11
+   pool wait    p50 1µs        p95 3µs        p99 6µs        max 9.814ms
+   db write     p50 1.668ms    p95 3.778ms    p99 9.949ms    max 38.353ms
+   write total  p50 1.67ms     p95 3.784ms    p99 10.183ms   max 38.354ms
+   pricing      p50 1ms        p95 5.055ms    p99 14.983ms   max 29.718ms
+   end to end   p50 2.852ms    p95 9.925ms    p99 19.469ms   max 49.476ms
+
+summary (write total = pool acquisition through durable commit; target p95 < 8ms):
+  steady          write-total p95 per run: [3.425333ms 3.568292ms] (spread 142.959µs)
+  with-publishes  write-total p95 per run: [3.589417ms 3.784292ms] (spread 194.875µs)
+  version store: active hits 98022, cache hits 0, loads 24, coalesced 0
+RESULT: target met (every run: write-total p95 < 8ms, no errors)

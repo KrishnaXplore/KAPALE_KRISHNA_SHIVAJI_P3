@@ -73,7 +73,7 @@ func TestConstraints(t *testing.T) {
 		// Publish requests.
 		{"publish changes nothing", `INSERT INTO publish_requests (publish_id, requested_by, payload_fingerprint, expected_epoch) VALUES ('p', 'ops', '` + sum + `', 0)`, "publish_requests_changes_something"},
 		// Credentials and append-only logs.
-		{"credential > 90 days", `INSERT INTO credentials (credential_id, kid, secret_hash, scopes, created_at, expires_at) VALUES ('c', 'k', '\x` + strings.Repeat("00", 32) + `', '{quote}', '2027-01-01Z', '2027-04-02Z')`, "credentials_max_lifetime"},
+		{"credential > 90 days", `INSERT INTO credentials (credential_id, kid, service, secret_hash, scopes, created_at, expires_at) VALUES ('c', 'k', 'svc', '\x` + strings.Repeat("00", 32) + `', '{quote}', '2027-01-01Z', '2027-04-02Z')`, "credentials_max_lifetime"},
 		{"audit update", `INSERT INTO audit_log (actor, action, subject) VALUES ('a', 'b', 'c'); UPDATE audit_log SET actor = 'z'`, "audit_log is immutable"},
 		// Visits and refunds.
 		{"negative visits", `INSERT INTO customers VALUES ('cu1', 0); INSERT INTO customer_visits VALUES ('cu1', '2027-04-01', -1)`, "customer_visits_count_nonnegative"},

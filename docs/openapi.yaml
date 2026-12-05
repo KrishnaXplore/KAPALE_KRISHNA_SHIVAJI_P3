@@ -1,0 +1,573 @@
+openapi: 3.1.0
+# Hand-written (docs/phases/phase-6.md §7). internal/gateway/openapi_test.go
+# checks that every documented route is registered and every registered
+# route is documented, and decodes each request example with the real
+# strict decoder. Keep this file in the subset the test reads: paths at
+# two spaces, methods at four, and examples as one-line JSON.
+info:
+  title: P3 pricing engine
+  version: "6"
+  description: |
+    JSON over HTTP. Money is in integer minor units, times are RFC 3339 UTC.
+    Every public request goes through the gateway, which authenticates the
+    caller, applies the role matrix and rate limits, stamps quotes, and
+    forwards a signed request to a ready replica. Routes tagged `internal`
+    are served only by replicas, only to the gateway (P3-Signature with
+    principal system:gateway), and are not reachable through the gateway.
+servers:
+  - url: http://localhost:8080
+    description: gateway
+tags:
+  - name: data
+  - name: control
+  - name: ops
+  - name: internal
+    description: replica-only, signed by the gateway; never routed publicly
+
+security:
+  - bearer: []
+
+paths:
+  /healthz:
+    get:
+      tags: [ops]
+      security: []
+      summary: Process alive (gateway and replicas)
+      responses:
+        "200": {description: alive, content: {application/json: {schema: {$ref: "#/components/schemas/Status"}}}}
+  /readyz:
+    get:
+      tags: [ops]
+      security: []
+      summary: Ready. Replica - active version loaded, facts cache ready, database answers. Gateway - active pointer loaded and at least one replica ready.
+      responses:
+        "200": {description: ready, content: {application/json: {schema: {$ref: "#/components/schemas/Status"}}}}
+        "503": {$ref: "#/components/responses/Unavailable"}
+
+  /quotes:
+    post:
+      tags: [data]
+      summary: Price a cart and store a write-once quote (role checkout.service; branch and channel must equal the token's bindings)
+      parameters:
+        - $ref: "#/components/parameters/CustomerToken"
+        - $ref: "#/components/parameters/OptionalIdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/QuoteRequest"}
+            example: {"branch":"B04","channel":"app","lines":[{"sku":"shirt-blue","qty":2},{"sku":"cap","qty":1}]}
+      responses:
+        "201": {description: quote created, content: {application/json: {schema: {$ref: "#/components/schemas/Quote"}}}}
+        "200": {description: the existing quote for a retried Idempotency-Key, content: {application/json: {schema: {$ref: "#/components/schemas/Quote"}}}}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthenticated"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "413": {$ref: "#/components/responses/TooLarge"}
+        "422": {$ref: "#/components/responses/Unprocessable"}
+        "429": {$ref: "#/components/responses/RateLimited"}
+        "503": {$ref: "#/components/responses/Unavailable"}
+
+  /quotes/{id}/replay:
+    get:
+      tags: [data]
+      summary: Reprice a stored quote from its saved inputs (checkout.service for its own caller scope, or admin). match false is an incident.
+      parameters:
+        - $ref: "#/components/parameters/QuoteID"
+      responses:
+        "200": {description: replay result, content: {application/json: {schema: {$ref: "#/components/schemas/Replay"}}}}
+        "401": {$ref: "#/components/responses/Unauthenticated"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "503": {$ref: "#/components/responses/Unavailable"}
+
+  /quotes/{id}/redeem:
+    post:
+      tags: [data]
+      summary: Redeem a quote (checkout.service; same caller scope, branch and channel; the quote's customer must be the verified customer or both anonymous)
+      parameters:
+        - $ref: "#/components/parameters/QuoteID"
+        - $ref: "#/components/parameters/CustomerToken"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: {type: object, additionalProperties: false}
+            example: {}
+      responses:
+        "200": {description: order created (the operation's stored response; retries return the same bytes), content: {application/json: {schema: {$ref: "#/components/schemas/RedeemOutcome"}}}}
+        "409": {description: "price_changed (revised quote and reason: revoked, limit_used, facts_unavailable, eligibility_changed), quote_expired (fresh quote) or quote_already_redeemed; stored response", content: {application/json: {schema: {$ref: "#/components/schemas/RedeemOutcome"}}}}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthenticated"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "422": {$ref: "#/components/responses/Unprocessable"}
+        "429": {$ref: "#/components/responses/RateLimited"}
+        "503": {$ref: "#/components/responses/Unavailable"}
+
+  /orders/{id}/refunds:
+    post:
+      tags: [data]
+      summary: Refund exact units, all or nothing (checkout.service for orders it redeemed; refund.branch for its branch; refund.any)
+      parameters:
+        - $ref: "#/components/parameters/OrderID"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/RefundRequest"}
+            example: {"units":[{"line":0,"unit":1}]}
+      responses:
+        "200": {description: refunded (stored response), content: {application/json: {schema: {$ref: "#/components/schemas/RefundOutcome"}}}}
+        "409": {description: "unit_already_refunded, naming the units; nothing refunded (stored response)", content: {application/json: {schema: {$ref: "#/components/schemas/RefundOutcome"}}}}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthenticated"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "422": {$ref: "#/components/responses/Unprocessable"}
+        "429": {$ref: "#/components/responses/RateLimited"}
+        "503": {$ref: "#/components/responses/Unavailable"}
+
+  /control/drafts:
+    post:
+      tags: [control]
+      summary: Store a new rules or catalog draft (marketing.editor; the editor is recorded)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/DraftRequest"}
+            example: {"kind":"rules","document":{"schema_version":1,"rules":[]}}
+      responses:
+        "201": {description: created, content: {application/json: {schema: {$ref: "#/components/schemas/Draft"}}}}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthenticated"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "413": {$ref: "#/components/responses/TooLarge"}
+        "429": {$ref: "#/components/responses/RateLimited"}
+
+  /control/drafts/{id}:
+    get:
+      tags: [control]
+      summary: Read a draft (marketing.editor or marketing.publisher)
+      parameters:
+        - $ref: "#/components/parameters/DraftID"
+      responses:
+        "200": {description: draft, content: {application/json: {schema: {$ref: "#/components/schemas/Draft"}}}}
+        "401": {$ref: "#/components/responses/Unauthenticated"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+    put:
+      tags: [control]
+      summary: Replace a draft's document (marketing.editor; every author is recorded for four-eyes)
+      parameters:
+        - $ref: "#/components/parameters/DraftID"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/DraftRequest"}
+            example: {"kind":"catalog","document":{"schema_version":1,"timezone":"Europe/London","items":[]}}
+      responses:
+        "200": {description: updated, content: {application/json: {schema: {$ref: "#/components/schemas/Draft"}}}}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthenticated"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "413": {$ref: "#/components/responses/TooLarge"}
+
+  /control/drafts/{id}/validate:
+    post:
+      tags: [control]
+      summary: Compile the draft - every error with its JSON path, complexity limits, promotion ID history (marketing.editor)
+      parameters:
+        - $ref: "#/components/parameters/DraftID"
+      responses:
+        "200": {description: valid, content: {application/json: {schema: {$ref: "#/components/schemas/Validation"}}}}
+        "401": {$ref: "#/components/responses/Unauthenticated"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "422": {$ref: "#/components/responses/Unprocessable"}
+
+  /control/drafts/{id}/simulate:
+    post:
+      tags: [control]
+      summary: Reprice the window's historical orders and the benchmark corpus under the draft on the bounded simulation pool; stores the result with the draft checksum (marketing.editor)
+      parameters:
+        - $ref: "#/components/parameters/DraftID"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/SimulateRequest"}
+            example: {"days":7,"max_orders":10000}
+      responses:
+        "200": {description: simulation summary, content: {application/json: {schema: {$ref: "#/components/schemas/Simulation"}}}}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthenticated"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "422": {$ref: "#/components/responses/Unprocessable"}
+        "429": {$ref: "#/components/responses/RateLimited"}
+
+  /control/drafts/{id}/publish:
+    post:
+      tags: [control]
+      summary: Publish (gateway-orchestrated - prepare on every replica, activate, swap the pointer). marketing.publisher; refused 422 without a simulation of this exact checksum with budget-error rate at most 0.1 percent, 403 when the publisher edited the draft (four-eyes).
+      parameters:
+        - $ref: "#/components/parameters/DraftID"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      responses:
+        "200": {description: published (or the stored outcome of this Idempotency-Key), content: {application/json: {schema: {$ref: "#/components/schemas/PublishResult"}}}}
+        "409": {description: "failed (prepare failed or timed out on a replica; the active version is unchanged) or version_conflict", content: {application/json: {schema: {$ref: "#/components/schemas/PublishResult"}}}}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthenticated"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "422": {$ref: "#/components/responses/Unprocessable"}
+
+  /control/revocations/{rule_id}:
+    post:
+      tags: [control]
+      summary: Withdraw a rule immediately (marketing.emergency). Repeating it is a no-op.
+      parameters:
+        - {name: rule_id, in: path, required: true, schema: {type: string, maxLength: 128}}
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/RevokeRequest"}
+            example: {"reason":"wrong discount on the cap bundle"}
+      responses:
+        "200": {description: revoked, content: {application/json: {schema: {$ref: "#/components/schemas/Revocation"}}}}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthenticated"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "503": {$ref: "#/components/responses/Unavailable"}
+
+  /control/versions:
+    get:
+      tags: [control]
+      summary: List immutable rule and catalog versions and the active pair (marketing.editor or marketing.publisher)
+      responses:
+        "200": {description: versions, content: {application/json: {schema: {$ref: "#/components/schemas/Versions"}}}}
+        "401": {$ref: "#/components/responses/Unauthenticated"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+
+  /control/versions/{kind}/{v}:
+    get:
+      tags: [control]
+      summary: Read one immutable version's canonical document
+      parameters:
+        - {name: kind, in: path, required: true, schema: {type: string, enum: [rules, catalog]}}
+        - {name: v, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        "200": {description: version, content: {application/json: {schema: {$ref: "#/components/schemas/Version"}}}}
+        "401": {$ref: "#/components/responses/Unauthenticated"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+
+  /control/audit:
+    get:
+      tags: [control]
+      summary: Read the audit log, newest first (admin)
+      parameters:
+        - {name: before, in: query, schema: {type: integer}, description: entries with a smaller id}
+        - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 1000, default: 100}}
+      responses:
+        "200": {description: entries, content: {application/json: {schema: {$ref: "#/components/schemas/Audit"}}}}
+        "401": {$ref: "#/components/responses/Unauthenticated"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+
+  /control/credentials:
+    post:
+      tags: [control]
+      summary: Issue a service credential; the token is shown once (admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/CredentialRequest"}
+            example: {"service":"till-b04","scopes":["role:checkout.service","branch:B04","channel:app"],"ttl_hours":720}
+      responses:
+        "201": {description: issued, content: {application/json: {schema: {$ref: "#/components/schemas/IssuedCredential"}}}}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthenticated"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+
+  /control/credentials/{kid}/rotate:
+    post:
+      tags: [control]
+      summary: Issue a new credential for the same service and scopes; the old one works until revoked (admin)
+      parameters:
+        - $ref: "#/components/parameters/Kid"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/RotateRequest"}
+            example: {"ttl_hours":720}
+      responses:
+        "201": {description: issued, content: {application/json: {schema: {$ref: "#/components/schemas/IssuedCredential"}}}}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthenticated"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+
+  /control/credentials/{kid}:
+    delete:
+      tags: [control]
+      summary: Revoke a credential; effective at the gateway within 30 s (NOTIFY, 30 s poll backstop). Repeating it is a no-op. (admin)
+      parameters:
+        - $ref: "#/components/parameters/Kid"
+      responses:
+        "200": {description: revoked, content: {application/json: {schema: {type: object, properties: {kid: {type: string}, revoked: {type: boolean}}}}}}
+        "401": {$ref: "#/components/responses/Unauthenticated"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+
+  /internal/prepare:
+    post:
+      tags: [internal]
+      summary: Publish step 2 - load and compile the versions; answer with their checksums (principal system:gateway only)
+      parameters:
+        - $ref: "#/components/parameters/Signature"
+        - $ref: "#/components/parameters/Principal"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/PrepareRequest"}
+            example: {"rule_version":13,"catalog_version":7}
+      responses:
+        "200": {description: prepared, content: {application/json: {schema: {$ref: "#/components/schemas/PrepareResponse"}}}}
+        "401": {$ref: "#/components/responses/Unauthenticated"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "503": {$ref: "#/components/responses/Unavailable"}
+
+components:
+  securitySchemes:
+    bearer:
+      type: http
+      scheme: bearer
+      description: "Service token p3s_<kid>_<secret>, or an SSO JWT (EdDSA) with a roles claim"
+
+  parameters:
+    CustomerToken: {name: X-Customer-Token, in: header, required: false, schema: {type: string}, description: "Customer JWT (EdDSA only; iss, aud, exp, nbf checked with 60 s skew; key by kid from the JWKS). The customer is its sub, never a body field."}
+    IdempotencyKey: {name: Idempotency-Key, in: header, required: true, schema: {type: string, minLength: 1, maxLength: 128, pattern: "^[\\x20-\\x7e]+$"}}
+    OptionalIdempotencyKey: {name: Idempotency-Key, in: header, required: false, schema: {type: string, minLength: 1, maxLength: 128}, description: same key and request returns the same quote}
+    QuoteID: {name: id, in: path, required: true, schema: {type: string, pattern: "^q_[0-9A-HJKMNP-TV-Z]{26}$"}, description: a malformed ID is 404}
+    OrderID: {name: id, in: path, required: true, schema: {type: string, pattern: "^o_[0-9A-HJKMNP-TV-Z]{26}$"}}
+    DraftID: {name: id, in: path, required: true, schema: {type: string, pattern: "^d_[0-9A-HJKMNP-TV-Z]{26}$"}}
+    Kid: {name: kid, in: path, required: true, schema: {type: string}}
+    Signature: {name: P3-Signature, in: header, required: true, schema: {type: string}, description: "kid=<kid>,ts=<unix>,sig=<hex HMAC-SHA256 over method, path, raw query, body SHA-256, sorted P3-* headers, ts>; |now - ts| at most 30 s. Replicas require it on every route but /healthz and /readyz; the gateway sets it."}
+    Principal: {name: P3-Principal, in: header, required: true, schema: {type: string}, description: "compact JSON {id, scope, roles, branch, channel, customer, cred}; set by the gateway, covered by the signature"}
+
+  headers:
+    RetryAfter: {schema: {type: integer}, description: seconds}
+
+  responses:
+    BadRequest: {description: "invalid_request (with JSON path), cart_too_large, price_not_accepted, unknown_sku, invalid_units", content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
+    Unauthenticated: {description: "unauthenticated (gateway) or bad_signature (replica)", content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
+    Forbidden: {description: "forbidden or customer_mismatch", content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
+    NotFound: {description: not_found, content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
+    TooLarge: {description: "payload_too_large (256 KiB; drafts 1 MiB)", content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
+    Unprocessable: {description: "idempotency_key_reused, rule_validation_failed (every error with its JSON path)", content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
+    RateLimited: {description: "rate_limited (per principal; simulation queue full)", headers: {Retry-After: {$ref: "#/components/headers/RetryAfter"}}, content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
+    Unavailable: {description: "search_budget_exceeded, not_ready, retry_later, version_unavailable, replay_unsupported", content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
+
+  schemas:
+    Status: {type: object, properties: {status: {type: string}}}
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code: {type: string, enum: [invalid_request, cart_too_large, price_not_accepted, unknown_sku, invalid_units, unauthenticated, bad_signature, forbidden, customer_mismatch, not_found, version_conflict, payload_too_large, idempotency_key_reused, rule_validation_failed, rate_limited, search_budget_exceeded, not_ready, retry_later, version_unavailable, replay_unsupported, internal]}
+            message: {type: string}
+            details: {description: "e.g. {path} or {errors: [{path, reason}]}"}
+    QuoteRequest:
+      type: object
+      additionalProperties: false
+      required: [branch, channel, lines]
+      properties:
+        branch: {type: string}
+        channel: {type: string}
+        lines:
+          type: array
+          minItems: 1
+          maxItems: 100
+          items:
+            type: object
+            additionalProperties: false
+            required: [sku, qty]
+            properties:
+              sku: {type: string}
+              qty: {type: integer, minimum: 1, maximum: 99}
+      description: "At most 500 units. Any price, unit_price or amount on a line is 400 price_not_accepted; customer_id is not a field (400 invalid_request)."
+    Quote:
+      type: object
+      properties:
+        quote_id: {type: string}
+        rule_version: {type: integer}
+        catalog_version: {type: integer}
+        semantics_version: {type: integer}
+        search_version: {type: integer}
+        evaluated_at: {type: string, format: date-time}
+        redeem_by: {type: string, format: date-time}
+        gross: {type: integer}
+        item_discount: {type: integer}
+        order_discount: {type: integer}
+        total: {type: integer}
+        facts_provisional: {type: boolean}
+        lines:
+          type: array
+          items:
+            type: object
+            properties:
+              line: {type: integer}
+              sku: {type: string}
+              qty: {type: integer}
+              unit_price: {type: integer}
+              discount: {type: integer}
+              paid: {type: integer}
+              units: {type: array, items: {type: object, properties: {unit: {type: integer}, paid: {type: integer}, discounts: {type: array, items: {type: object, properties: {rule: {type: string}, amount: {type: integer}}}}}}}
+        trace: {type: object, description: the stored decision trace}
+        trace_hash: {type: string}
+    Replay:
+      type: object
+      properties:
+        quote_id: {type: string}
+        match: {type: boolean}
+        stored: {type: object, properties: {total: {type: integer}, trace_hash: {type: string}}}
+        replayed: {type: object, properties: {total: {type: integer}, trace_hash: {type: string}}}
+    RedeemOutcome:
+      type: object
+      description: "The operation's stored response, byte-identical on retry: {status, order} or {status, code, reason?, quote?}"
+      properties:
+        status: {type: integer}
+        code: {type: string, enum: [price_changed, quote_expired, quote_already_redeemed]}
+        reason: {type: string, enum: [revoked, limit_used, facts_unavailable, eligibility_changed]}
+        order: {type: object, properties: {order_id: {type: string}, quote_id: {type: string}, total: {type: integer}, units: {type: array, items: {type: object, properties: {line: {type: integer}, unit: {type: integer}, paid: {type: integer}}}}}}
+        quote: {type: object}
+    RefundRequest:
+      type: object
+      additionalProperties: false
+      required: [units]
+      properties:
+        units: {type: array, minItems: 1, maxItems: 500, items: {type: object, additionalProperties: false, required: [line, unit], properties: {line: {type: integer}, unit: {type: integer}}}}
+    RefundOutcome:
+      type: object
+      description: "Stored response: {status, refund} or {status, code: unit_already_refunded, units: [[line, unit]]}"
+      properties:
+        status: {type: integer}
+        code: {type: string}
+        refund: {type: object, properties: {refund_id: {type: string}, order_id: {type: string}, amount: {type: integer}, units: {type: array, items: {type: object}}}}
+        units: {type: array, items: {type: array, items: {type: integer}}}
+    DraftRequest:
+      type: object
+      additionalProperties: false
+      required: [kind, document]
+      properties:
+        kind: {type: string, enum: [rules, catalog]}
+        document: {type: object, description: a rules v1 or catalog v1 document (docs/schema)}
+    Draft:
+      type: object
+      properties:
+        draft_id: {type: string}
+        kind: {type: string}
+        checksum: {type: string}
+        created_by: {type: string}
+        editors: {type: array, items: {type: string}}
+        updated_at: {type: string, format: date-time}
+        document: {type: object}
+    Validation: {type: object, properties: {draft_id: {type: string}, checksum: {type: string}, valid: {type: boolean}}}
+    SimulateRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        days: {type: integer, minimum: 1, maximum: 31, default: 7}
+        max_orders: {type: integer, minimum: 1, maximum: 10000, default: 10000}
+    Simulation:
+      type: object
+      properties:
+        draft_id: {type: string}
+        checksum: {type: string}
+        window: {type: array, items: {type: string, format: date-time}}
+        orders: {type: integer}
+        corpus_carts: {type: integer}
+        carts: {type: integer}
+        budget_errors: {type: integer}
+        budget_error_rate: {type: number}
+        other_errors: {type: object, additionalProperties: {type: integer}}
+        old_total: {type: integer}
+        new_total: {type: integer}
+        rule_usage: {type: object, additionalProperties: {type: integer}}
+        pricing_p95_ns: {type: integer}
+        missing_skus: {type: array, items: {type: string}}
+        publishable: {type: boolean}
+        elapsed_ns: {type: integer}
+    PublishResult:
+      type: object
+      properties:
+        publish_id: {type: string}
+        state: {type: string, enum: [active, failed]}
+        error: {type: string}
+        retry: {type: boolean}
+        rule_version: {type: integer}
+        catalog_version: {type: integer}
+        epoch: {type: integer}
+        draft_checksum: {type: string}
+    RevokeRequest:
+      type: object
+      additionalProperties: false
+      required: [reason]
+      properties:
+        reason: {type: string, minLength: 1, maxLength: 500}
+    Revocation: {type: object, properties: {rule_id: {type: string}, revoked: {type: boolean}, lock_wait_ns: {type: integer}}}
+    Versions:
+      type: object
+      properties:
+        versions: {type: array, items: {type: object, properties: {kind: {type: string}, version: {type: integer}, checksum: {type: string}, created_at: {type: string, format: date-time}}}}
+        active: {type: object, properties: {rule_version: {type: integer}, catalog_version: {type: integer}, epoch: {type: integer}}}
+    Version: {type: object, properties: {kind: {type: string}, version: {type: integer}, checksum: {type: string}, document: {type: object}}}
+    Audit:
+      type: object
+      properties:
+        entries: {type: array, items: {type: object, properties: {id: {type: integer}, at: {type: string, format: date-time}, actor: {type: string}, action: {type: string}, subject: {type: string}, checksum: {type: string}}}}
+    CredentialRequest:
+      type: object
+      additionalProperties: false
+      required: [service, scopes, ttl_hours]
+      properties:
+        service: {type: string, description: "identity svc:<service>, stable across rotation"}
+        scopes: {type: array, items: {type: string}, description: "role:..., branch:..., channel:... (service: is set from service)"}
+        ttl_hours: {type: integer, minimum: 1, maximum: 2160}
+    RotateRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        ttl_hours: {type: integer, minimum: 1, maximum: 2160, default: 720}
+    IssuedCredential:
+      type: object
+      properties:
+        credential_id: {type: string}
+        kid: {type: string}
+        service: {type: string}
+        scopes: {type: array, items: {type: string}}
+        expires_at: {type: string, format: date-time}
+        token: {type: string, description: shown once}
+        replaces: {type: string}
+    PrepareRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        rule_version: {type: integer}
+        catalog_version: {type: integer}
+    PrepareResponse: {type: object, properties: {rule_checksum: {type: string}, catalog_checksum: {type: string}}}

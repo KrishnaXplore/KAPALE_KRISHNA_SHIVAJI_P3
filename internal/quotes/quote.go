@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"slices"
 	"strconv"
+	"strings"
 	"time"
 
 	"p3/internal/catalog"
@@ -42,11 +43,13 @@ type Facts struct {
 	Revision int64
 }
 
-// FactsProvider returns a customer's facts; ok = false means unavailable
-// (not loaded, load failed): rules needing them are rejected with
-// facts_unavailable, never treated as zero.
+// FactsProvider returns a customer's facts with the visit count of the
+// given business month (UTC date of the month's first day, resolved in the
+// pinned catalog's timezone); ok = false means unavailable (not loaded,
+// load failed): rules needing them are rejected with facts_unavailable,
+// never treated as zero.
 type FactsProvider interface {
-	Facts(ctx context.Context, customerID string) (f Facts, ok bool, err error)
+	Facts(ctx context.Context, customerID string, month time.Time) (f Facts, ok bool, err error)
 }
 
 // RevocationProvider returns the revoked rule IDs at admission.
@@ -74,7 +77,15 @@ var (
 	ErrBadStamp     = errors.New("quotes: invalid stamp")
 	ErrIdempotency  = errors.New("quotes: request ID reused with different input") // 422 idempotency_key_reused
 	ErrReplayDiffer = errors.New("quotes: replay differs from the stored quote")
+	// ErrReservedScope: a client request used the internal caller-scope
+	// namespace (InternalScopePrefix).
+	ErrReservedScope = errors.New("quotes: caller scope is reserved")
 )
+
+// InternalScopePrefix marks the caller scopes of quotes the service creates
+// itself (checkout's revised and fresh quotes). Client requests can never
+// use it, so a client request ID cannot collide with an internal quote.
+const InternalScopePrefix = "internal:"
 
 // Service creates and replays quotes.
 type Service struct {
@@ -101,14 +112,76 @@ func supported(semantics, search int) bool {
 // Create prices the request with the stamped versions and stores it once.
 // A matching retry (same caller scope, request ID and input) returns the
 // stored quote; the same request ID with different input is ErrIdempotency.
+// Facts come from the FactsProvider, revocations from the
+// RevocationProvider.
 func (s *Service) Create(ctx context.Context, st Stamp, req Request) (*Quote, error) {
-	if st.CallerScope == "" || st.RequestID == "" || st.WorkBudget <= 0 || st.EvaluatedAt.IsZero() {
-		return nil, ErrBadStamp
-	}
-	if !supported(st.SemanticsVersion, st.SearchVersion) {
-		return nil, fmt.Errorf("%w: semantics %d, search %d", ErrUnsupported, st.SemanticsVersion, st.SearchVersion)
+	if strings.HasPrefix(st.CallerScope, InternalScopePrefix) {
+		return nil, ErrReservedScope
 	}
 	start := time.Now()
+	d, err := s.Draft(ctx, st, req, func(month time.Time) (Inputs, error) { return s.admissionInputs(ctx, req.CustomerID, month) })
+	if err != nil {
+		return nil, err
+	}
+	tm := Timing{Pricing: time.Since(start)}
+	stored, inserted, wt, err := s.DB.InsertQuote(ctx, d.Row)
+	tm.WriteTiming = wt
+	if errors.Is(err, postgres.ErrFingerprint) {
+		return nil, fmt.Errorf("%w: %v", ErrIdempotency, err)
+	}
+	if err != nil {
+		return nil, err
+	}
+	q := &Quote{Row: stored, Timing: tm, Reused: !inserted}
+	if inserted {
+		q.Result = d.Result
+	}
+	return q, nil
+}
+
+func (s *Service) admissionInputs(ctx context.Context, customerID string, month time.Time) (Inputs, error) {
+	var in Inputs
+	if customerID != "" && s.Facts != nil {
+		f, ok, err := s.Facts.Facts(ctx, customerID, month)
+		if err != nil {
+			return in, err
+		}
+		if ok {
+			in.Facts, in.FactsRevision = f.Facts, f.Revision
+		}
+	}
+	if s.Revocations != nil {
+		var err error
+		if in.Revoked, err = s.Revocations.Revoked(ctx); err != nil {
+			return in, err
+		}
+	}
+	return in, nil
+}
+
+// Inputs are the customer facts and revocations a quote is priced with.
+type Inputs struct {
+	Facts         *rules.CustomerFacts // nil: unavailable or anonymous
+	FactsRevision int64
+	Revoked       []string
+}
+
+// InputsFunc supplies the inputs once the business month is known.
+type InputsFunc func(month time.Time) (Inputs, error)
+
+// Draft is a priced quote that is not stored yet.
+type Draft struct {
+	Row    *postgres.QuoteRow
+	Result *pricing.Result
+}
+
+// Draft prices req with the stamped versions without storing it. It is
+// the internal path (no reserved-scope check): checkout stores fresh
+// quotes from it in its own transaction.
+func (s *Service) Draft(ctx context.Context, st Stamp, req Request, inputs InputsFunc) (*Draft, error) {
+	if err := checkStamp(st); err != nil {
+		return nil, err
+	}
 	snap, err := s.Store.Rules(ctx, st.RuleVersion)
 	if err != nil {
 		return nil, err
@@ -121,40 +194,90 @@ func (s *Service) Create(ctx context.Context, st Stamp, req Request) (*Quote, er
 	if err != nil {
 		return nil, err
 	}
-	at := st.EvaluatedAt.UTC().Truncate(time.Microsecond) // timestamptz precision
-	bt := rules.ResolveBusinessTime(at, cat.Location())
-	local := at.In(cat.Location())
+	return s.build(snap, cat.Location(), cat.Timezone(), st, req.Branch, req.Channel, req.CustomerID, fingerprint(req), lines, inputs)
+}
 
+// Reprice prices a stored quote's saved priced lines again with its pinned
+// rule and catalog versions, semantics, search version and work budget, at
+// st.EvaluatedAt under st's caller scope and request ID (checkout's revised
+// quote). Only time, facts and revocations can differ from the original.
+func (s *Service) Reprice(ctx context.Context, q *postgres.QuoteRow, st Stamp, inputs InputsFunc) (*Draft, error) {
+	st.RuleVersion, st.CatalogVersion = q.RuleVersion, q.CatalogVersion
+	st.SemanticsVersion, st.SearchVersion, st.WorkBudget = q.SemanticsVersion, q.SearchVersion, q.WorkBudget
+	if err := checkStamp(st); err != nil {
+		return nil, err
+	}
+	snap, err := s.Store.Rules(ctx, q.RuleVersion)
+	if err != nil {
+		return nil, err
+	}
+	cat, err := s.Store.Catalog(ctx, q.CatalogVersion)
+	if err != nil {
+		return nil, err
+	}
+	lines, err := decodeLines(q.Lines)
+	if err != nil {
+		return nil, err
+	}
+	return s.build(snap, cat.Location(), cat.Timezone(), st, q.Branch, q.Channel, q.CustomerID, q.Fingerprint, lines, inputs)
+}
+
+// SKULines are the SKU and quantity lines of a stored quote (for a fresh
+// quote at the active versions).
+func SKULines(q *postgres.QuoteRow) ([]catalog.SKULine, error) {
+	lines, err := decodeLines(q.Lines)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]catalog.SKULine, len(lines))
+	for i, l := range lines {
+		out[i] = catalog.SKULine{SKU: l.Item.SKU, Qty: l.Qty}
+	}
+	return out, nil
+}
+
+func checkStamp(st Stamp) error {
+	if st.CallerScope == "" || st.RequestID == "" || st.WorkBudget <= 0 || st.EvaluatedAt.IsZero() {
+		return ErrBadStamp
+	}
+	if !supported(st.SemanticsVersion, st.SearchVersion) {
+		return fmt.Errorf("%w: semantics %d, search %d", ErrUnsupported, st.SemanticsVersion, st.SearchVersion)
+	}
+	return nil
+}
+
+// BusinessMonth is the business month of at in loc, as the UTC date of its
+// first day (the customer_visits key).
+func BusinessMonth(at time.Time, loc *time.Location) time.Time {
+	local := at.In(loc)
+	return time.Date(local.Year(), local.Month(), 1, 0, 0, 0, 0, time.UTC)
+}
+
+func (s *Service) build(snap *rules.Snapshot, loc *time.Location, tz string, st Stamp, branch, channel, customer, fp string, lines []rules.Line, inputs InputsFunc) (*Draft, error) {
+	at := st.EvaluatedAt.UTC().Truncate(time.Microsecond) // timestamptz precision
+	bt := rules.ResolveBusinessTime(at, loc)
+	local := at.In(loc)
 	row := &postgres.QuoteRow{
-		QuoteID: newQuoteID(at), CallerScope: st.CallerScope, RequestID: st.RequestID, Fingerprint: fingerprint(req),
+		QuoteID: newQuoteID(at), CallerScope: st.CallerScope, RequestID: st.RequestID, Fingerprint: fp,
 		RuleVersion: st.RuleVersion, CatalogVersion: st.CatalogVersion, SemanticsVersion: st.SemanticsVersion,
 		SearchVersion: st.SearchVersion, WorkBudget: st.WorkBudget,
-		Branch: req.Branch, Channel: req.Channel, CustomerID: req.CustomerID,
-		EvaluatedAt: at, Timezone: cat.Timezone(), BusinessWeekday: int(bt.Weekday), BusinessMinute: bt.Minute,
+		Branch: branch, Channel: channel, CustomerID: customer,
+		EvaluatedAt: at, Timezone: tz, BusinessWeekday: int(bt.Weekday), BusinessMinute: bt.Minute,
 		BusinessDate:  time.Date(local.Year(), local.Month(), local.Day(), 0, 0, 0, 0, time.UTC),
-		BusinessMonth: time.Date(local.Year(), local.Month(), 1, 0, 0, 0, 0, time.UTC),
+		BusinessMonth: BusinessMonth(at, loc),
 		RedeemBy:      at.Add(cmp(s.RedeemWindow, defaultRedeemWindow)),
 	}
-	var facts *rules.CustomerFacts
-	if req.CustomerID != "" && s.Facts != nil {
-		f, ok, err := s.Facts.Facts(ctx, req.CustomerID)
-		if err != nil {
-			return nil, err
-		}
-		if ok {
-			facts, row.FactsAvailable, row.FactsRevision = f.Facts, true, f.Revision
-		}
+	in, err := inputs(row.BusinessMonth)
+	if err != nil {
+		return nil, err
 	}
-	var revoked []string
-	if s.Revocations != nil {
-		if revoked, err = s.Revocations.Revoked(ctx); err != nil {
-			return nil, err
-		}
+	if customer == "" {
+		in.Facts = nil
 	}
-	row.Revoked = slices.Sorted(slices.Values(revoked))
-
-	in := input{Lines: lines, Branch: req.Branch, Channel: req.Channel, At: at, Business: bt, Facts: facts, Revoked: row.Revoked}
-	res, err := price(snap, in, st.SearchVersion, st.WorkBudget, cmp(s.Deadline, defaultDeadline))
+	row.FactsAvailable, row.FactsRevision = in.Facts != nil, in.FactsRevision
+	row.Revoked = slices.Sorted(slices.Values(in.Revoked))
+	res, err := price(snap, input{Lines: lines, Branch: branch, Channel: channel, At: at, Business: bt, Facts: in.Facts, Revoked: row.Revoked},
+		st.SearchVersion, st.WorkBudget, cmp(s.Deadline, defaultDeadline))
 	if err != nil {
 		return nil, err
 	}
@@ -166,22 +289,26 @@ func (s *Service) Create(ctx context.Context, st Stamp, req Request) (*Quote, er
 		return nil, err
 	}
 	row.Gross, row.ItemDiscount, row.OrderDiscount, row.Total = res.Gross, res.ItemSavings, res.OrderSavings, res.Total
-	row.Lines, row.Facts, row.Allocations = encodeLines(lines), encodeFacts(facts), encodeUnits(res.Units)
-	tm := Timing{Pricing: time.Since(start)}
+	row.Lines, row.Facts, row.Allocations, row.Applied = encodeLines(lines), encodeFacts(in.Facts), encodeUnits(res.Units), EncodeApplied(res.Applied)
+	return &Draft{Row: row, Result: res}, nil
+}
 
-	stored, inserted, wt, err := s.DB.InsertQuote(ctx, row)
-	tm.WriteTiming = wt
-	if errors.Is(err, postgres.ErrFingerprint) {
-		return nil, fmt.Errorf("%w: %v", ErrIdempotency, err)
+// AppliedCount is one applied rule with its application count.
+type AppliedCount struct {
+	RuleID string `json:"rule"`
+	Count  int    `json:"count"`
+}
+
+// EncodeApplied is the applied rules with counts, sorted by rule ID (the
+// quotes.applied column; checkout compares it).
+func EncodeApplied(applied []pricing.AppliedRule) []byte {
+	out := make([]AppliedCount, len(applied))
+	for i, a := range applied {
+		out[i] = AppliedCount{a.RuleID, a.Count}
 	}
-	if err != nil {
-		return nil, err
-	}
-	q := &Quote{Row: stored, Timing: tm, Reused: !inserted}
-	if inserted {
-		q.Result = res
-	}
-	return q, nil
+	slices.SortFunc(out, func(a, b AppliedCount) int { return strings.Compare(a.RuleID, b.RuleID) })
+	b, _ := json.Marshal(out)
+	return b
 }
 
 func cmp(v, def time.Duration) time.Duration {

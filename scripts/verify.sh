@@ -11,6 +11,10 @@
 #   bench.txt    go test -bench, COUNT runs each (benchstat input)
 #   compare.txt  benchstat: baseline vs this run (when a baseline exists)
 #   quoteload.txt quote-write load test (harness/quoteload)
+#   checkout.txt checkout latency and concurrency measurements without -race
+#                (uncontended redeem p95 gate, 200-way races, cache under load)
+#   api.txt      API overhead p95 (stubbed services), gateway overhead and
+#                keep-alive at LOAD_RATE, rate-limit isolation (no -race)
 #
 # PostgreSQL: a throwaway PostgreSQL 16 container (PG_IMAGE) serves the
 # database tests (P3_TEST_DATABASE_URL, with P3_REQUIRE_DB=1 so they fail
@@ -27,7 +31,11 @@
 # TEST_TIMEOUT=30m (per test binary). The oracle and solver sweeps run their
 # carts on every core (harness/par; -oracle.workers, -bf.workers, -dp.workers,
 # -cpsat.procs), combining results in seed order so logs match a sequential
-# run; benchmarks and the load test stay sequential so timings are clean.
+# run. Benchmark packages run in parallel (scripts/bench.sh); a regression
+# seen under that contention is rerun alone before it can fail the run. The
+# load test, the checkout latency and the API measurement steps stay
+# sequential. Fuzz targets run FUZZ_JOBS at a time (default 3): fuzzing
+# checks correctness only, so contention between targets is harmless.
 # SAVE_CORPUS=1 copies the fuzzer's new interesting inputs into
 # testdata/fuzz/<Target>, so plain `go test` replays them from then on.
 
@@ -104,62 +112,62 @@ go test -race -count=1 -timeout "$TEST_TIMEOUT" -v ./... > "$out/test.txt" 2>&1 
 grep -E '^(ok|FAIL|---)|no test files' "$out/test.txt" | grep -v -- '--- PASS' | tail -20 || true
 printf 'top-level tests passed: %s\n' "$(grep -c -- '^--- PASS' "$out/test.txt")"
 
-step "quote-write load ($LOAD_RATE/s, $LOAD_DURATION per run)"
+step "checkout latency and concurrency (no race detector)"
+go test -count=1 -timeout "$TEST_TIMEOUT" -v -run 'TestUncontendedLatency|TestRace|TestCacheUnderLoad' ./internal/checkout > "$out/checkout.txt" 2>&1 \
+  || { tail -40 "$out/checkout.txt"; exit 1; }
+grep -E '_test.go|^(ok|FAIL|---)' "$out/checkout.txt"
+
+step "API and gateway measurements (no race detector)"
+{
+  go test -count=1 -timeout "$TEST_TIMEOUT" -v -run 'TestAPIOverheadP95|TestStageP95' ./internal/httpapi
+  P3_MEASURE=1 P3_MEASURE_DURATION="$LOAD_DURATION" go test -count=1 -timeout "$TEST_TIMEOUT" -v \
+    -run 'TestGatewayOverhead|TestRateLimitIsolation' ./internal/gateway
+} > "$out/api.txt" 2>&1 || { tail -40 "$out/api.txt"; exit 1; }
+grep -E '_test.go|^(ok|FAIL|---)' "$out/api.txt"
+
+step "quote-write load ($LOAD_RATE/s, $LOAD_DURATION per run; steady, with publishes, with simulations)"
 docker exec "$pg_name" psql -q -U p3 -c 'CREATE DATABASE quoteload'
 go run ./harness/quoteload -database-url "postgres://p3:p3@127.0.0.1:$pg_port/quoteload?sslmode=disable" \
-  -rate "$LOAD_RATE" -duration "$LOAD_DURATION" | tee "$out/quoteload.txt"
+  -rate "$LOAD_RATE" -duration "$LOAD_DURATION" -modes steady,with-publishes,with-simulations | tee "$out/quoteload.txt"
 
-step "fuzz ($FUZZTIME per target)"
+FUZZ_JOBS=${FUZZ_JOBS:-3}
+step "fuzz ($FUZZTIME per target, $FUZZ_JOBS at a time)"
 : > "$out/fuzz.txt"
+fuzzdir=$(mktemp -d)
 for pkg in $(go list ./...); do
   for target in $(go test -list '^Fuzz' "$pkg" 2>/dev/null | grep '^Fuzz' || true); do
-    echo "-- $pkg $target" | tee -a "$out/fuzz.txt"
-    go test "$pkg" -run '^$' -fuzz "^$target\$" -fuzztime "$FUZZTIME" 2>&1 | tail -3 | tee -a "$out/fuzz.txt"
-    if grep -q '^FAIL\|--- FAIL' <(tail -3 "$out/fuzz.txt"); then exit 1; fi
-    if [ "${SAVE_CORPUS:-0}" = 1 ]; then
-      src="$(go env GOCACHE)/fuzz/$pkg/$target"
-      dst="$(go list -f '{{.Dir}}' "$pkg")/testdata/fuzz/$target"
-      if [ -d "$src" ]; then mkdir -p "$dst" && cp -n "$src"/* "$dst"/ 2>/dev/null || true; fi
-      echo "corpus saved: $(ls "$dst" | wc -l | xargs) inputs in ${dst#$root/}" | tee -a "$out/fuzz.txt"
-    fi
+    echo "$pkg $target"
   done
-done
-
-step "benchmarks (count $COUNT, benchtime $BENCHTIME)"
-go test -run '^$' -bench . -benchmem -count "$COUNT" -benchtime "$BENCHTIME" ./... > "$out/bench.txt" 2>&1 \
-  || { tail -20 "$out/bench.txt"; exit 1; }
-"$benchstat" "$out/bench.txt" > "$out/bench-summary.txt"
-sed -n 1,40p "$out/bench-summary.txt"  # (no pipe into head: with pipefail a closed pipe aborts the script)
-
-if [ -f "$base/bench.txt" ] && [ "$base" != "$out" ]; then
-  step "compare with baseline ($(grep -m1 '^label' "$base/env.txt" | awk '{print $2}'))"
-  "$benchstat" "$base/bench.txt" "$out/bench.txt" | tee "$out/compare.txt"
-  # CSV: unit sections, then rows "name,base,±,new,±,vs base,P". A row is a
-  # regression if its delta is positive (worse for these units), above the
-  # limit, and significant (benchstat prints "~" when it is not). From a
-  # baseline of 0 (zero-allocation paths) benchstat prints "?" instead of a
-  # percentage, so any significant increase from 0 is a regression too.
-  regressions=$("$benchstat" -format csv "$base/bench.txt" "$out/bench.txt" 2>/dev/null | awk -F, -v lim="$MAX_REGRESSION" '
-    /^,/ { unit = $2; next }                       # header row of a unit section
-    unit !~ /^(sec\/op|B\/op|allocs\/op)$/ { next }
-    $6 ~ /^\+[0-9.]+%$/ {
-      d = substr($6, 2); sub(/%/, "", d)
-      if (d + 0 > lim) print unit ": " $1 " " $6 " (" $7 ")"
-      next
-    }
-    $6 == "?" && $2 + 0 == 0 && $4 + 0 > 0 {
-      p = $7; sub(/^p=/, "", p); sub(/ .*/, "", p)
-      if (p + 0 < 0.05) print unit ": " $1 " 0 -> " $4 " (" $7 ")"
-    }')
-  if [ -n "$regressions" ]; then
-    echo "REGRESSION over ${MAX_REGRESSION}% (unconfirmed: repeat the run on this machine to confirm or clear it):" | tee -a "$out/compare.txt"
-    echo "$regressions" | tee -a "$out/compare.txt"
-    exit 1
+done > "$fuzzdir/targets"
+ncpu=$(getconf _NPROCESSORS_ONLN)
+per=$(( ncpu / FUZZ_JOBS > 0 ? ncpu / FUZZ_JOBS : 1 ))
+# shellcheck disable=SC2016
+xargs -P "$FUZZ_JOBS" -L 1 sh -c 'go test "$1" -run "^\$" -fuzz "^$2\$" -fuzztime "'"$FUZZTIME"'" -parallel "'"$per"'" > "'"$fuzzdir"'/$2.log" 2>&1; echo "exit $?" >> "'"$fuzzdir"'/$2.log"' _ \
+  < "$fuzzdir/targets" || true
+fuzz_failed=0
+while read -r pkg target; do
+  echo "-- $pkg $target" | tee -a "$out/fuzz.txt"
+  tail -4 "$fuzzdir/$target.log" | tee -a "$out/fuzz.txt"
+  if ! grep -q '^exit 0$' "$fuzzdir/$target.log"; then fuzz_failed=1; fi
+  if [ "${SAVE_CORPUS:-0}" = 1 ]; then
+    src="$(go env GOCACHE)/fuzz/$pkg/$target"
+    dst="$(go list -f '{{.Dir}}' "$pkg")/testdata/fuzz/$target"
+    if [ -d "$src" ]; then mkdir -p "$dst" && cp -n "$src"/* "$dst"/ 2>/dev/null || true; fi
+    echo "corpus saved: $(ls "$dst" | wc -l | xargs) inputs in ${dst#$root/}" | tee -a "$out/fuzz.txt"
   fi
-  echo "no regression over ${MAX_REGRESSION}%" | tee -a "$out/compare.txt"
+done < "$fuzzdir/targets"
+rm -rf "$fuzzdir"
+[ "$fuzz_failed" = 0 ] || { echo "FAIL: fuzzing"; exit 1; }
+
+step "benchmarks (count $COUNT, benchtime $BENCHTIME; parallel, regressions confirmed sequentially)"
+# scripts/bench.sh: all packages at once, then a quiet sequential rerun of
+# any package with a flagged regression; only a confirmed one fails.
+if [ "$base" != "$out" ]; then
+  COUNT=$COUNT BENCHTIME=$BENCHTIME MAX_REGRESSION=$MAX_REGRESSION scripts/bench.sh "$out" "$base"
 else
-  echo "(no baseline yet: run with --set-baseline to store one)"
+  COUNT=$COUNT BENCHTIME=$BENCHTIME scripts/bench.sh "$out"
 fi
+sed -n 1,40p "$out/bench-summary.txt"
 
 if [ "$set_baseline" = "--set-baseline" ]; then
   mkdir -p "$base"

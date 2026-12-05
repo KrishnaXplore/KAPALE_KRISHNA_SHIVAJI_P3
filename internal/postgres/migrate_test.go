@@ -29,8 +29,8 @@ func TestMigrateTwiceIsNoOp(t *testing.T) {
 	if err != nil || len(first) == 0 {
 		t.Fatalf("first: %v %v", first, err)
 	}
-	if n := countTables(t, db); n != 19 {
-		t.Fatalf("%d tables, want 19 (docs/database.md §1)", n)
+	if n := countTables(t, db); n != 22 {
+		t.Fatalf("%d tables, want 22 (docs/database.md §1)", n)
 	}
 	again, err := postgres.Migrate(ctx, db, migrations.FS)
 	if err != nil || len(again) != 0 {
@@ -82,7 +82,7 @@ func TestMigrateConcurrent(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer db.Close()
-	if n := countTables(t, db); n != 19 {
+	if n := countTables(t, db); n != 22 {
 		t.Fatalf("%d tables", n)
 	}
 }

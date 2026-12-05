@@ -1,0 +1,336 @@
+goos: darwin
+goarch: arm64
+pkg: p3/internal/catalog
+cpu: Apple M4
+               │ /Users/kapalekrishnashivaji/Documents/Aptos/KAPALE_KRISHNA_SHIVAJI_P3/docs/results/phase-5/bench.txt │
+               │                                                sec/op                                                │
+PricedLines-10                                                                                           1.589µ ± 15%
+
+               │ /Users/kapalekrishnashivaji/Documents/Aptos/KAPALE_KRISHNA_SHIVAJI_P3/docs/results/phase-5/bench.txt │
+               │                                                 B/op                                                 │
+PricedLines-10                                                                                           3.376Ki ± 0%
+
+               │ /Users/kapalekrishnashivaji/Documents/Aptos/KAPALE_KRISHNA_SHIVAJI_P3/docs/results/phase-5/bench.txt │
+               │                                              allocs/op                                               │
+PricedLines-10                                                                                             1.000 ± 0%
+
+pkg: p3/internal/checkout
+                         │ /Users/kapalekrishnashivaji/Documents/Aptos/KAPALE_KRISHNA_SHIVAJI_P3/docs/results/phase-5/bench.txt │
+                         │                                                sec/op                                                │
+Redeem/representative-10                                                                                           17.30m ± 27%
+Redeem/limit_used-10                                                                                               9.596m ± 32%
+Refund-10                                                                                                          9.660m ± 33%
+geomean                                                                                                            11.70m
+
+                         │ /Users/kapalekrishnashivaji/Documents/Aptos/KAPALE_KRISHNA_SHIVAJI_P3/docs/results/phase-5/bench.txt │
+                         │                                                 B/op                                                 │
+Redeem/representative-10                                                                                           470.8Ki ± 3%
+Redeem/limit_used-10                                                                                               56.28Ki ± 0%
+Refund-10                                                                                                          90.06Ki ± 5%
+geomean                                                                                                            133.6Ki
+
+                         │ /Users/kapalekrishnashivaji/Documents/Aptos/KAPALE_KRISHNA_SHIVAJI_P3/docs/results/phase-5/bench.txt │
+                         │                                              allocs/op                                               │
+Redeem/representative-10                                                                                            7.449k ± 2%
+Redeem/limit_used-10                                                                                                 625.5 ± 0%
+Refund-10                                                                                                            605.0 ± 0%
+geomean                                                                                                             1.413k
+
+pkg: p3/internal/pricing
+                           │ /Users/kapalekrishnashivaji/Documents/Aptos/KAPALE_KRISHNA_SHIVAJI_P3/docs/results/phase-5/bench.txt │
+                           │                                                sec/op                                                │
+Settle/representative-10                                                                                             39.35µ ± 12%
+Settle/high-units-10                                                                                                 114.9µ ±  6%
+Price/representative/v1-10                                                                                           3.501m ±  8%
+Price/representative/v2-10                                                                                           2.367m ± 13%
+Price/representative/v3-10                                                                                           718.8µ ± 23%
+Price/adversarial/v1-10                                                                                              11.13m ± 14%
+Price/adversarial/v2-10                                                                                              10.69m ± 21%
+Price/adversarial/v3-10                                                                                              8.644m ± 18%
+geomean                                                                                                              1.515m
+
+                         │ /Users/kapalekrishnashivaji/Documents/Aptos/KAPALE_KRISHNA_SHIVAJI_P3/docs/results/phase-5/bench.txt │
+                         │                                               p50-sec                                                │
+Settle/representative-10                                                                                            28.96µ ± 6%
+Settle/high-units-10                                                                                                98.60µ ± 5%
+geomean                                                                                                             53.44µ
+
+                         │ /Users/kapalekrishnashivaji/Documents/Aptos/KAPALE_KRISHNA_SHIVAJI_P3/docs/results/phase-5/bench.txt │
+                         │                                               p95-sec                                                │
+Settle/representative-10                                                                                           65.60µ ± 38%
+Settle/high-units-10                                                                                               147.3µ ± 63%
+geomean                                                                                                            98.29µ
+
+                         │ /Users/kapalekrishnashivaji/Documents/Aptos/KAPALE_KRISHNA_SHIVAJI_P3/docs/results/phase-5/bench.txt │
+                         │                                               p99-sec                                                │
+Settle/representative-10                                                                                           226.6µ ± 38%
+Settle/high-units-10                                                                                               353.3µ ± 62%
+geomean                                                                                                            282.9µ
+
+                         │ /Users/kapalekrishnashivaji/Documents/Aptos/KAPALE_KRISHNA_SHIVAJI_P3/docs/results/phase-5/bench.txt │
+                         │                                               samples                                                │
+Settle/representative-10                                                                                             198.0 ± 0%
+Settle/high-units-10                                                                                                 100.0 ± 0%
+geomean                                                                                                              140.7
+
+                           │ /Users/kapalekrishnashivaji/Documents/Aptos/KAPALE_KRISHNA_SHIVAJI_P3/docs/results/phase-5/bench.txt │
+                           │                                                 B/op                                                 │
+Settle/representative-10                                                                                             51.23Ki ± 0%
+Settle/high-units-10                                                                                                 191.9Ki ± 0%
+Price/representative/v1-10                                                                                           243.4Ki ± 2%
+Price/representative/v2-10                                                                                           177.7Ki ± 2%
+Price/representative/v3-10                                                                                           184.8Ki ± 0%
+Price/adversarial/v1-10                                                                                              237.4Ki ± 0%
+Price/adversarial/v2-10                                                                                              262.7Ki ± 1%
+Price/adversarial/v3-10                                                                                              373.9Ki ± 2%
+geomean                                                                                                              191.8Ki
+
+                           │ /Users/kapalekrishnashivaji/Documents/Aptos/KAPALE_KRISHNA_SHIVAJI_P3/docs/results/phase-5/bench.txt │
+                           │                                              allocs/op                                               │
+Settle/representative-10                                                                                               395.0 ± 0%
+Settle/high-units-10                                                                                                  1.354k ± 0%
+Price/representative/v1-10                                                                                            8.483k ± 3%
+Price/representative/v2-10                                                                                            5.426k ± 2%
+Price/representative/v3-10                                                                                            2.905k ± 1%
+Price/adversarial/v1-10                                                                                               3.623k ± 2%
+Price/adversarial/v2-10                                                                                               5.330k ± 2%
+Price/adversarial/v3-10                                                                                               6.079k ± 4%
+geomean                                                                                                               3.094k
+
+                         │ /Users/kapalekrishnashivaji/Documents/Aptos/KAPALE_KRISHNA_SHIVAJI_P3/docs/results/phase-5/bench.txt │
+                         │                                           discount-records                                           │
+Settle/representative-10                                                                                             102.4 ± 0%
+Settle/high-units-10                                                                                                 511.6 ± 0%
+geomean                                                                                                              228.9
+
+                         │ /Users/kapalekrishnashivaji/Documents/Aptos/KAPALE_KRISHNA_SHIVAJI_P3/docs/results/phase-5/bench.txt │
+                         │                                            trace-entries                                             │
+Settle/representative-10                                                                                             134.7 ± 0%
+Settle/high-units-10                                                                                                 600.8 ± 0%
+geomean                                                                                                              284.5
+
+                         │ /Users/kapalekrishnashivaji/Documents/Aptos/KAPALE_KRISHNA_SHIVAJI_P3/docs/results/phase-5/bench.txt │
+                         │                                                units                                                 │
+Settle/representative-10                                                                                             59.71 ± 0%
+Settle/high-units-10                                                                                                 298.9 ± 0%
+geomean                                                                                                              133.6
+
+                           │ /Users/kapalekrishnashivaji/Documents/Aptos/KAPALE_KRISHNA_SHIVAJI_P3/docs/results/phase-5/bench.txt │
+                           │                                             all-p50-sec                                              │
+Price/representative/v1-10                                                                                           434.8µ ± 14%
+Price/representative/v2-10                                                                                           265.9µ ± 21%
+Price/representative/v3-10                                                                                           130.4µ ± 14%
+Price/adversarial/v1-10                                                                                              10.85m ± 15%
+Price/adversarial/v2-10                                                                                              9.270m ± 15%
+Price/adversarial/v3-10                                                                                              8.378m ± 24%
+geomean                                                                                                              1.527m
+
+                           │ /Users/kapalekrishnashivaji/Documents/Aptos/KAPALE_KRISHNA_SHIVAJI_P3/docs/results/phase-5/bench.txt │
+                           │                                             all-p95-sec                                              │
+Price/representative/v1-10                                                                                           11.69m ± 21%
+Price/representative/v2-10                                                                                           11.52m ±  7%
+Price/representative/v3-10                                                                                           3.369m ± 18%
+Price/adversarial/v1-10                                                                                              15.32m ± 17%
+Price/adversarial/v2-10                                                                                              15.25m ± 24%
+Price/adversarial/v3-10                                                                                              15.21m ± 28%
+geomean                                                                                                              10.83m
+
+                           │ /Users/kapalekrishnashivaji/Documents/Aptos/KAPALE_KRISHNA_SHIVAJI_P3/docs/results/phase-5/bench.txt │
+                           │                                             all-p99-sec                                              │
+Price/representative/v1-10                                                                                           14.42m ± 26%
+Price/representative/v2-10                                                                                           14.42m ±  4%
+Price/representative/v3-10                                                                                           11.30m ± 14%
+Price/adversarial/v1-10                                                                                              17.68m ± 21%
+Price/adversarial/v2-10                                                                                              20.37m ± 33%
+Price/adversarial/v3-10                                                                                              22.02m ± 13%
+geomean                                                                                                              16.28m
+
+                           │ /Users/kapalekrishnashivaji/Documents/Aptos/KAPALE_KRISHNA_SHIVAJI_P3/docs/results/phase-5/bench.txt │
+                           │                                                carts                                                 │
+Price/representative/v1-10                                                                                             200.0 ± 0%
+Price/representative/v2-10                                                                                             200.0 ± 0%
+Price/representative/v3-10                                                                                             200.0 ± 0%
+Price/adversarial/v1-10                                                                                                200.0 ± 0%
+Price/adversarial/v2-10                                                                                                200.0 ± 0%
+Price/adversarial/v3-10                                                                                                200.0 ± 0%
+geomean                                                                                                                200.0
+
+                           │ /Users/kapalekrishnashivaji/Documents/Aptos/KAPALE_KRISHNA_SHIVAJI_P3/docs/results/phase-5/bench.txt │
+                           │                                                proved                                                │
+Price/representative/v1-10                                                                                           139.0 ± 0%
+Price/representative/v2-10                                                                                           164.0 ± 0%
+Price/representative/v3-10                                                                                           198.0 ± 0%
+Price/adversarial/v1-10                                                                                              0.000 ± 0%
+Price/adversarial/v2-10                                                                                              0.000 ± 0%
+Price/adversarial/v3-10                                                                                              0.000 ± 0%
+geomean                                                                                                                         ¹
+¹ summaries must be >0 to compute geomean
+
+                           │ /Users/kapalekrishnashivaji/Documents/Aptos/KAPALE_KRISHNA_SHIVAJI_P3/docs/results/phase-5/bench.txt │
+                           │                                            proved-p50-sec                                            │
+Price/representative/v1-10                                                                                           218.3µ ± 10%
+Price/representative/v2-10                                                                                           190.4µ ± 12%
+Price/representative/v3-10                                                                                           129.7µ ± 16%
+geomean                                                                                                              175.4µ
+
+                           │ /Users/kapalekrishnashivaji/Documents/Aptos/KAPALE_KRISHNA_SHIVAJI_P3/docs/results/phase-5/bench.txt │
+                           │                                            proved-p95-sec                                            │
+Price/representative/v1-10                                                                                           4.883m ± 11%
+Price/representative/v2-10                                                                                           2.551m ±  5%
+Price/representative/v3-10                                                                                           2.589m ± 20%
+geomean                                                                                                              3.183m
+
+                           │ /Users/kapalekrishnashivaji/Documents/Aptos/KAPALE_KRISHNA_SHIVAJI_P3/docs/results/phase-5/bench.txt │
+                           │                                            proved-p99-sec                                            │
+Price/representative/v1-10                                                                                           9.410m ±  8%
+Price/representative/v2-10                                                                                           8.213m ± 16%
+Price/representative/v3-10                                                                                           10.27m ±  8%
+geomean                                                                                                              9.259m
+
+pkg: p3/internal/quotes
+                       │ /Users/kapalekrishnashivaji/Documents/Aptos/KAPALE_KRISHNA_SHIVAJI_P3/docs/results/phase-5/bench.txt │
+                       │                                                sec/op                                                │
+QuoteWrite-10                                                                                                    1.767m ± 43%
+Create-10                                                                                                        3.103m ± 11%
+ColdLoad/rules=500-10                                                                                            8.141m ± 33%
+ColdLoad/rules=2000-10                                                                                           30.76m ±  9%
+geomean                                                                                                          6.087m
+
+                       │ /Users/kapalekrishnashivaji/Documents/Aptos/KAPALE_KRISHNA_SHIVAJI_P3/docs/results/phase-5/bench.txt │
+                       │                                                 B/op                                                 │
+QuoteWrite-10                                                                                                    81.30Ki ± 0%
+Create-10                                                                                                        337.1Ki ± 0%
+ColdLoad/rules=500-10                                                                                            4.579Mi ± 0%
+ColdLoad/rules=2000-10                                                                                           19.27Mi ± 0%
+geomean                                                                                                          1.232Mi
+
+                       │ /Users/kapalekrishnashivaji/Documents/Aptos/KAPALE_KRISHNA_SHIVAJI_P3/docs/results/phase-5/bench.txt │
+                       │                                              allocs/op                                               │
+QuoteWrite-10                                                                                                      57.00 ± 0%
+Create-10                                                                                                         3.165k ± 1%
+ColdLoad/rules=500-10                                                                                             74.97k ± 0%
+ColdLoad/rules=2000-10                                                                                            302.2k ± 0%
+geomean                                                                                                           7.996k
+
+pkg: p3/internal/rules
+                                  │ docs/results/baseline/bench.txt │ /Users/kapalekrishnashivaji/Documents/Aptos/KAPALE_KRISHNA_SHIVAJI_P3/docs/results/phase-5/bench.txt │
+                                  │             sec/op              │                                    sec/op                                      vs base               │
+Prepare/500-representative-10                           2.790m ± 4%                                                                    2.863m ± 15%        ~ (p=0.310 n=6)
+Prepare/2000-fallback100-10                             11.36m ± 1%                                                                    12.19m ± 32%   +7.27% (p=0.004 n=6)
+Prepare/2000-cartwide-heavy-10                          10.87m ± 4%                                                                    12.23m ± 11%  +12.47% (p=0.004 n=6)
+Candidates/500-representative-10                        3.267µ ± 2%                                                                    3.179µ ± 18%        ~ (p=0.370 n=6)
+Candidates/2000-fallback100-10                          5.193µ ± 4%                                                                    5.155µ ±  5%        ~ (p=0.394 n=6)
+Candidates/2000-cartwide-heavy-10                       5.267µ ± 1%                                                                    5.568µ ±  5%   +5.72% (p=0.002 n=6)
+Eligible-10                                             1.429µ ± 4%                                                                    1.492µ ±  7%   +4.37% (p=0.028 n=6)
+NewEvalContext-10                                       27.64n ± 1%                                                                    28.93n ±  4%   +4.65% (p=0.002 n=6)
+geomean                                                 32.41µ                                                                         33.74µ         +4.12%
+
+                               │ docs/results/baseline/bench.txt │ /Users/kapalekrishnashivaji/Documents/Aptos/KAPALE_KRISHNA_SHIVAJI_P3/docs/results/phase-5/bench.txt │
+                               │               B/s               │                                      B/s                                       vs base               │
+Prepare/500-representative-10                       49.71Mi ± 4%                                                                   48.42Mi ± 13%        ~ (p=0.331 n=6)
+Prepare/2000-fallback100-10                         48.93Mi ± 1%                                                                   45.61Mi ± 24%   -6.78% (p=0.004 n=6)
+Prepare/2000-cartwide-heavy-10                      48.46Mi ± 4%                                                                   43.09Mi ± 10%  -11.08% (p=0.004 n=6)
+geomean                                             49.03Mi                                                                        45.66Mi         -6.88%
+
+                                  │ docs/results/baseline/bench.txt │ /Users/kapalekrishnashivaji/Documents/Aptos/KAPALE_KRISHNA_SHIVAJI_P3/docs/results/phase-5/bench.txt │
+                                  │             p50-sec             │                                    p50-sec                                     vs base               │
+Prepare/500-representative-10                           2.768m ± 1%                                                                    2.838m ± 11%   +2.54% (p=0.009 n=6)
+Prepare/2000-fallback100-10                             11.43m ± 1%                                                                    12.39m ±  8%        ~ (p=0.065 n=6)
+Prepare/2000-cartwide-heavy-10                          10.75m ± 1%                                                                    11.96m ±  6%  +11.30% (p=0.002 n=6)
+Candidates/500-representative-10                        3.250µ ± 3%                                                                    3.167µ ±  7%        ~ (p=0.214 n=6)
+Candidates/2000-fallback100-10                          5.167µ ± 0%                                                                    5.146µ ±  1%        ~ (p=0.513 n=6)
+Candidates/2000-cartwide-heavy-10                       5.271µ ± 1%                                                                    5.438µ ±  0%   +3.16% (p=0.002 n=6)
+geomean                                                 176.4µ                                                                         182.8µ         +3.63%
+
+                                  │ docs/results/baseline/bench.txt │ /Users/kapalekrishnashivaji/Documents/Aptos/KAPALE_KRISHNA_SHIVAJI_P3/docs/results/phase-5/bench.txt │
+                                  │             p95-sec             │                                    p95-sec                                     vs base               │
+Prepare/500-representative-10                          2.988m ± 32%                                                                    3.179m ±  8%        ~ (p=0.485 n=6)
+Prepare/2000-fallback100-10                            12.56m ±  5%                                                                    14.72m ± 15%  +17.25% (p=0.026 n=6)
+Prepare/2000-cartwide-heavy-10                         11.66m ±  5%                                                                    14.55m ± 34%  +24.80% (p=0.002 n=6)
+Candidates/500-representative-10                       3.500µ ± 10%                                                                    3.604µ ±  5%        ~ (p=0.805 n=6)
+Candidates/2000-fallback100-10                         5.500µ ±  1%                                                                    5.542µ ± 16%        ~ (p=0.669 n=6)
+Candidates/2000-cartwide-heavy-10                      5.646µ ± 12%                                                                    5.854µ ±  1%        ~ (p=0.052 n=6)
+geomean                                                190.3µ                                                                          207.4µ         +8.98%
+
+                                  │ docs/results/baseline/bench.txt │ /Users/kapalekrishnashivaji/Documents/Aptos/KAPALE_KRISHNA_SHIVAJI_P3/docs/results/phase-5/bench.txt │
+                                  │             p99-sec             │                                    p99-sec                                     vs base               │
+Prepare/500-representative-10                         3.109m ± 146%                                                                    3.593m ± 60%        ~ (p=0.180 n=6)
+Prepare/2000-fallback100-10                           14.19m ±  13%                                                                    17.50m ± 49%  +23.34% (p=0.015 n=6)
+Prepare/2000-cartwide-heavy-10                        12.66m ±  32%                                                                    24.70m ± 25%  +95.13% (p=0.002 n=6)
+Candidates/500-representative-10                      4.105µ ±  11%                                                                    3.959µ ± 76%        ~ (p=0.699 n=6)
+Candidates/2000-fallback100-10                        6.083µ ±   5%                                                                    6.667µ ± 49%   +9.60% (p=0.032 n=6)
+Candidates/2000-cartwide-heavy-10                     6.521µ ±  16%                                                                    7.146µ ± 32%   +9.58% (p=0.028 n=6)
+geomean                                               212.1µ                                                                           257.7µ        +21.53%
+
+                                  │ docs/results/baseline/bench.txt │ /Users/kapalekrishnashivaji/Documents/Aptos/KAPALE_KRISHNA_SHIVAJI_P3/docs/results/phase-5/bench.txt │
+                                  │             samples             │                                   samples                                     vs base                │
+Prepare/500-representative-10                            300.0 ± 0%                                                                     300.0 ± 0%       ~ (p=1.000 n=6) ¹
+Prepare/2000-fallback100-10                              300.0 ± 0%                                                                     300.0 ± 0%       ~ (p=1.000 n=6) ¹
+Prepare/2000-cartwide-heavy-10                           300.0 ± 0%                                                                     300.0 ± 0%       ~ (p=1.000 n=6) ¹
+Candidates/500-representative-10                        20.00k ± 0%                                                                    20.00k ± 0%       ~ (p=1.000 n=6) ¹
+Candidates/2000-fallback100-10                          20.00k ± 0%                                                                    20.00k ± 0%       ~ (p=1.000 n=6) ¹
+Candidates/2000-cartwide-heavy-10                       20.00k ± 0%                                                                    20.00k ± 0%       ~ (p=1.000 n=6) ¹
+geomean                                                 2.449k                                                                         2.449k       +0.00%
+¹ all samples are equal
+
+                                  │ docs/results/baseline/bench.txt │ /Users/kapalekrishnashivaji/Documents/Aptos/KAPALE_KRISHNA_SHIVAJI_P3/docs/results/phase-5/bench.txt │
+                                  │              B/op               │                                     B/op                                      vs base                │
+Prepare/500-representative-10                        3.924Mi ± 0%                                                                     3.924Mi ± 0%       ~ (p=0.394 n=6)
+Prepare/2000-fallback100-10                          16.50Mi ± 0%                                                                     16.50Mi ± 0%       ~ (p=0.485 n=6)
+Prepare/2000-cartwide-heavy-10                       15.42Mi ± 0%                                                                     15.42Mi ± 0%       ~ (p=0.855 n=6)
+Candidates/500-representative-10                       0.000 ± 0%                                                                       0.000 ± 0%       ~ (p=1.000 n=6) ¹
+Candidates/2000-fallback100-10                         0.000 ± 0%                                                                       0.000 ± 0%       ~ (p=1.000 n=6) ¹
+Candidates/2000-cartwide-heavy-10                      0.000 ± 0%                                                                       0.000 ± 0%       ~ (p=1.000 n=6) ¹
+Eligible-10                                            0.000 ± 0%                                                                       0.000 ± 0%       ~ (p=1.000 n=6) ¹
+NewEvalContext-10                                      0.000 ± 0%                                                                       0.000 ± 0%       ~ (p=1.000 n=6) ¹
+geomean                                                           ²                                                                                 +0.00%               ²
+¹ all samples are equal
+² summaries must be >0 to compute geomean
+
+                                  │ docs/results/baseline/bench.txt │ /Users/kapalekrishnashivaji/Documents/Aptos/KAPALE_KRISHNA_SHIVAJI_P3/docs/results/phase-5/bench.txt │
+                                  │            allocs/op            │                                  allocs/op                                    vs base                │
+Prepare/500-representative-10                         65.56k ± 0%                                                                      65.56k ± 0%       ~ (p=1.000 n=6) ¹
+Prepare/2000-fallback100-10                           263.6k ± 0%                                                                      263.6k ± 0%       ~ (p=1.000 n=6)
+Prepare/2000-cartwide-heavy-10                        243.9k ± 0%                                                                      243.9k ± 0%       ~ (p=1.000 n=6)
+Candidates/500-representative-10                       0.000 ± 0%                                                                       0.000 ± 0%       ~ (p=1.000 n=6) ¹
+Candidates/2000-fallback100-10                         0.000 ± 0%                                                                       0.000 ± 0%       ~ (p=1.000 n=6) ¹
+Candidates/2000-cartwide-heavy-10                      0.000 ± 0%                                                                       0.000 ± 0%       ~ (p=1.000 n=6) ¹
+Eligible-10                                            0.000 ± 0%                                                                       0.000 ± 0%       ~ (p=1.000 n=6) ¹
+NewEvalContext-10                                      0.000 ± 0%                                                                       0.000 ± 0%       ~ (p=1.000 n=6) ¹
+geomean                                                           ²                                                                                 +0.00%               ²
+¹ all samples are equal
+² summaries must be >0 to compute geomean
+
+                                  │ docs/results/baseline/bench.txt │ /Users/kapalekrishnashivaji/Documents/Aptos/KAPALE_KRISHNA_SHIVAJI_P3/docs/results/phase-5/bench.txt │
+                                  │          candidates/op          │                                candidates/op                                  vs base                │
+Candidates/500-representative-10                         188.8 ± 0%                                                                     188.8 ± 0%       ~ (p=1.000 n=6) ¹
+Candidates/2000-fallback100-10                           773.4 ± 0%                                                                     773.4 ± 0%       ~ (p=1.000 n=6) ¹
+Candidates/2000-cartwide-heavy-10                        958.4 ± 0%                                                                     958.4 ± 0%       ~ (p=1.000 n=6) ¹
+geomean                                                  519.2                                                                          519.2       +0.00%
+¹ all samples are equal
+
+                                  │ docs/results/baseline/bench.txt │ /Users/kapalekrishnashivaji/Documents/Aptos/KAPALE_KRISHNA_SHIVAJI_P3/docs/results/phase-5/bench.txt │
+                                  │         cartwide-rules          │                                cartwide-rules                                 vs base                │
+Candidates/500-representative-10                         20.00 ± 0%                                                                     20.00 ± 0%       ~ (p=1.000 n=6) ¹
+Candidates/2000-fallback100-10                           40.00 ± 0%                                                                     40.00 ± 0%       ~ (p=1.000 n=6) ¹
+Candidates/2000-cartwide-heavy-10                        400.0 ± 0%                                                                     400.0 ± 0%       ~ (p=1.000 n=6) ¹
+geomean                                                  68.40                                                                          68.40       +0.00%
+¹ all samples are equal
+
+                                  │ docs/results/baseline/bench.txt │ /Users/kapalekrishnashivaji/Documents/Aptos/KAPALE_KRISHNA_SHIVAJI_P3/docs/results/phase-5/bench.txt │
+                                  │         fallback-rules          │                                fallback-rules                                 vs base                │
+Candidates/500-representative-10                         10.00 ± 0%                                                                     10.00 ± 0%       ~ (p=1.000 n=6) ¹
+Candidates/2000-fallback100-10                           100.0 ± 0%                                                                     100.0 ± 0%       ~ (p=1.000 n=6) ¹
+Candidates/2000-cartwide-heavy-10                        20.00 ± 0%                                                                     20.00 ± 0%       ~ (p=1.000 n=6) ¹
+geomean                                                  27.14                                                                          27.14       +0.00%
+¹ all samples are equal
+
+            │ docs/results/baseline/bench.txt │ /Users/kapalekrishnashivaji/Documents/Aptos/KAPALE_KRISHNA_SHIVAJI_P3/docs/results/phase-5/bench.txt │
+            │            sec/rule             │                                    sec/rule                                     vs base              │
+Eligible-10                       9.529n ± 4%                                                                      9.947n ± 7%  +4.38% (p=0.026 n=6)
+
+            │ docs/results/baseline/bench.txt │ /Users/kapalekrishnashivaji/Documents/Aptos/KAPALE_KRISHNA_SHIVAJI_P3/docs/results/phase-5/bench.txt │
+            │            rules/op             │                                     rules/op                                       vs base           │
+Eligible-10                        150.0 ± 0%                                                                          150.0 ± 0%  ~ (p=1.000 n=6) ¹
+¹ all samples are equal
+no regression over 20%
