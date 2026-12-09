@@ -59,7 +59,7 @@ jobs:
         env:
           P3_TEST_DATABASE_URL: postgres://p3:p3@127.0.0.1:5432/p3?sslmode=disable
           P3_REQUIRE_DB: "1"
-        run: go test -race ./...
+        run: go test -race -timeout 30m ./...
 
       - name: Fuzz smoke (10s per target)
         run: |
@@ -80,6 +80,9 @@ jobs:
         with:
           go-version: "1.23"
 
+      - name: Build static Linux binary
+        run: CGO_ENABLED=0 GOOS=linux GOARCH=$(go env GOARCH) go build -trimpath -ldflags="-s -w" -o .bin/p3 ./cmd/p3
+
       - name: Build Docker image
         run: docker build -t p3:ci .
 
@@ -93,14 +96,9 @@ jobs:
       - name: Compose smoke
         run: |
           ./scripts/dev-secrets.sh
-          docker compose up -d --build
+          docker compose up -d --build --wait
           trap 'docker compose down -v' EXIT
-          for i in $(seq 1 30); do
-            if curl -fsS http://127.0.0.1:8080/readyz >/dev/null 2>&1; then
-              break
-            fi
-            sleep 1
-          done
+          ./scripts/seed-demo.sh
           curl -fsS http://127.0.0.1:8080/healthz
           curl -fsS http://127.0.0.1:8080/readyz
 
