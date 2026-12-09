@@ -19,7 +19,7 @@ rand_hex() {
 }
 
 mkdir -p .secrets
-chmod 700 .secrets
+chmod 755 .secrets
 
 hmac_secret=$(rand_hex 32)
 pg_password=$(rand_hex 16)
